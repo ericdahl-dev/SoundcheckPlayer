@@ -1,0 +1,98 @@
+import AVFoundation
+import Observation
+
+/// Plays a test pattern on every output of the USB audio interface: output n repeats n short beeps, then a pause,
+/// so each USB return is easy to tell apart on the desk's meters. One output can be played alone.
+@MainActor @Observable
+final class ToneEngine {
+    private(set) var report = "Not started"
+    private(set) var outputChannels = 0
+    private(set) var sampleRate = 0.0
+    private(set) var isPlaying = false
+    /// Output to play alone (from 1), or nil for all of them.
+    var solo: Int? { didSet { state.solo = solo ?? 0 } }
+
+    private let engine = AVAudioEngine()
+    private let state = RenderState()
+    private var source: AVAudioSourceNode?
+
+    func prepare() {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playback, mode: .default)
+            try session.setActive(true)
+            let most = session.maximumOutputNumberOfChannels
+            try? session.setPreferredOutputNumberOfChannels(most)
+            outputChannels = session.outputNumberOfChannels
+            sampleRate = session.sampleRate
+            let ports = session.currentRoute.outputs
+                .map { "\($0.portName) (\($0.portType.rawValue), \($0.channels?.count ?? 0) ch)" }
+                .joined(separator: ", ")
+            report = "Route: \(ports.isEmpty ? "none" : ports)\nMaximum outputs: \(most), using: \(outputChannels)\n"
+                + "Sample rate: \(Int(sampleRate)) Hz\nIO buffer: \(Int(session.ioBufferDuration * 1000)) ms"
+        } catch {
+            report = "Audio session failed: \(error.localizedDescription)"
+        }
+    }
+
+    func play() {
+        guard !isPlaying else { return }
+        prepare()
+        let channels = AVAudioChannelCount(max(outputChannels, 1))
+        guard let layout = AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | channels) else {
+            report += "\nNo channel layout for \(channels) outputs"; return
+        }
+        let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate, interleaved: false,
+                                   channelLayout: layout)
+        state.sampleRate = sampleRate
+        state.frame = 0
+        let state = self.state
+        let node = AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList -> OSStatus in
+            state.render(frameCount: Int(frameCount), into: UnsafeMutableAudioBufferListPointer(audioBufferList))
+            return noErr
+        }
+        engine.attach(node)
+        engine.connect(node, to: engine.outputNode, format: format)
+        source = node
+        do {
+            try engine.start()
+            isPlaying = true
+            report += "\nEngine output format: \(engine.outputNode.outputFormat(forBus: 0).channelCount) ch"
+        } catch {
+            report += "\nEngine failed: \(error.localizedDescription)"
+            stop()
+        }
+    }
+
+    func stop() {
+        engine.stop()
+        if let source { engine.detach(source) }
+        source = nil
+        isPlaying = false
+    }
+}
+
+/// What the audio thread reads. Plain stored values only: nothing here allocates or locks while rendering.
+final class RenderState: @unchecked Sendable {
+    var sampleRate = 48_000.0
+    var frame = 0
+    var solo = 0
+
+    func render(frameCount: Int, into buffers: UnsafeMutableAudioBufferListPointer) {
+        let beep = 0.15, gap = 0.15, rest = 1.5
+        for (index, buffer) in buffers.enumerated() {
+            guard let data = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
+            let channel = index + 1
+            let beeps = Double(channel)
+            let cycle = beeps * (beep + gap) + rest
+            for i in 0..<frameCount {
+                let t = Double(frame + i) / sampleRate
+                let inCycle = t.truncatingRemainder(dividingBy: cycle)
+                let slot = inCycle.truncatingRemainder(dividingBy: beep + gap)
+                let on = inCycle < beeps * (beep + gap) && slot < beep && (solo == 0 || solo == channel)
+                data[i] = on ? Float(0.25 * sin(2 * Double.pi * 1_000 * t)) : 0
+            }
+        }
+        frame += frameCount
+    }
+}

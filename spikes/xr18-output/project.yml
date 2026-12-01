@@ -1,0 +1,30 @@
+# Throwaway spike (VirtualSoundcheck #13): does iOS send one signal to each of an XR18's USB returns?
+# Generate with `xcodegen` in this folder, open XR18OutputSpike.xcodeproj, pick Eric's iPhone and Run.
+name: XR18OutputSpike
+options:
+  bundleIdPrefix: dev.ericdahl
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: 5HR8E5CWR7
+    CODE_SIGN_STYLE: Automatic
+targets:
+  XR18OutputSpike:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: XR18 Out
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.ericdahl.VirtualSoundcheck.spike
+        GENERATE_INFOPLIST_FILE: NO
