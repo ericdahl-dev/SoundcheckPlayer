@@ -6,9 +6,13 @@ import Synchronization
 ///
 /// A feeder (a thread of its own, or `fill()` called directly) reads every Stem ahead into one lock-free ring per output;
 /// the output handler only reads those rings, so the audio thread never touches the disk, allocates or locks (ADR 0002).
-/// The feeder always writes the same number of frames to every ring and the handler always reads the same number
-/// from each, so the outputs stay sample-aligned. Paused, the handler plays silence and reads nothing, so resuming
-/// goes on from the exact frame it stopped at.
+/// The feeder writes the same frames to every ring and only then counts them as ready; the handler reads only frames
+/// that are ready, the same number from each ring, so the outputs stay sample-aligned. Paused, the handler plays
+/// silence and reads nothing, so resuming goes on from the exact frame it stopped at.
+///
+/// A jump (`seek(toFrame:)`, #4) moves every Stem's reader, then asks the audio thread to drop what is waiting in the
+/// rings, which only the audio thread may do. Until it has, the feeder writes nothing new, so nothing from before the
+/// jump plays after it and the first frame played is the exact frame jumped to.
 public final class PlaybackSession: @unchecked Sendable {
     /// Read-ahead per output: about 2.7 s at 48 kHz.
     public static let ringFrames = 1 << 17
@@ -31,12 +35,28 @@ public final class PlaybackSession: @unchecked Sendable {
     /// What the audio thread shares with the rest: a class, since atomics can't be copied into the handler.
     private final class Transport: Sendable {
         let paused = Atomic<Bool>(true)
+        /// The Take frame the outputs have played up to.
         let played = Atomic<Int>(0)
+        /// Frames written to every ring since the session began, counted once all rings have them. Only the feeder
+        /// stores it.
+        let ready = Atomic<Int>(0)
+        /// Frames read from every ring since the session began. Only the audio thread stores it.
+        let consumed = Atomic<Int>(0)
+        /// A jump is asked for by moving `jumpAsked` on; the audio thread answers by dropping what's in the rings,
+        /// setting `played` to `jumpTarget` and storing the same number in `jumpDone`.
+        let jumpAsked = Atomic<Int>(0)
+        let jumpDone = Atomic<Int>(0)
+        let jumpTarget = Atomic<Int>(0)
+
+        var jumpPending: Bool { jumpAsked.load(ordering: .acquiring) != jumpDone.load(ordering: .acquiring) }
     }
     private let transport = Transport()
+    /// The Take frame the feeder has read up to.
     private let fed = Atomic<Int>(0)
     private let readAllStems = Atomic<Bool>(false)
     private let stopFeeding = Atomic<Bool>(false)
+    /// Held by `fill()` and `seek(toFrame:)`, so a jump never lands in the middle of a read-ahead.
+    private let fillLock = NSLock()
     private let feederLock = NSLock()
     private var feeder: Thread?
 
@@ -78,12 +98,29 @@ public final class PlaybackSession: @unchecked Sendable {
     public func play() { transport.paused.store(false, ordering: .releasing) }
     public func pause() { transport.paused.store(true, ordering: .releasing) }
 
-    /// Frames the outputs have played since the start.
-    public var playedFrames: Int { transport.played.load(ordering: .acquiring) }
-    /// Frames read from the Stems into the rings so far.
+    /// The Take frame the outputs have played up to; right after a jump, the frame jumped to.
+    public var playedFrames: Int {
+        transport.jumpPending ? transport.jumpTarget.load(ordering: .acquiring) : transport.played.load(ordering: .acquiring)
+    }
+    /// The Take frame read from the Stems into the rings so far.
     public var fedFrames: Int { fed.load(ordering: .acquiring) }
     /// Every Stem has been read to its end and everything read has played.
-    public var isFinished: Bool { readAllStems.load(ordering: .acquiring) && playedFrames >= fedFrames }
+    public var isFinished: Bool {
+        !transport.jumpPending && readAllStems.load(ordering: .acquiring) && playedFrames >= fedFrames
+    }
+
+    /// Jumps to Take frame `frame` (#4), playing or paused. The outputs go on from exactly that frame; until the
+    /// read-ahead catches up they play silence and the position stays put. Never on the audio thread.
+    public func seek(toFrame frame: Int) throws {
+        let target = max(frame, 0)
+        fillLock.lock()
+        defer { fillLock.unlock() }
+        for stem in stems { try stem.reader.seek(toFrame: target) }
+        fed.store(target, ordering: .releasing)
+        readAllStems.store(false, ordering: .releasing)
+        transport.jumpTarget.store(target, ordering: .releasing)
+        transport.jumpAsked.add(1, ordering: .releasing)
+    }
 
     // MARK: - Output (the audio thread)
 
@@ -96,20 +133,36 @@ public final class PlaybackSession: @unchecked Sendable {
     private static func handler(rings: [MonitorRing?], transport: Transport) -> AudioOutputHandler {
         // The array is never changed after init, so reading it on the audio thread neither allocates nor locks.
         return { block in
+            let asked = transport.jumpAsked.load(ordering: .acquiring)
+            if asked != transport.jumpDone.load(ordering: .relaxed) {
+                // The feeder writes nothing while a jump waits, so everything in the rings is from before it.
+                for ring in rings { ring?.drain() }
+                transport.consumed.store(transport.ready.load(ordering: .acquiring), ordering: .relaxed)
+                transport.played.store(transport.jumpTarget.load(ordering: .acquiring), ordering: .releasing)
+                transport.jumpDone.store(asked, ordering: .releasing)
+            }
             guard !transport.paused.load(ordering: .acquiring) else { return }  // the buffers arrive zeroed: silence
+            let consumed = transport.consumed.load(ordering: .relaxed)
+            let n = min(block.frameCount, transport.ready.load(ordering: .acquiring) - consumed)
+            guard n > 0 else { return }
             let count = min(block.channelCount, rings.count)
             for index in 0..<count {
-                rings[index]?.read(into: block.channels[index], count: block.frameCount, latencyLimit: .max)
+                rings[index]?.read(into: block.channels[index], count: n, latencyLimit: .max)
             }
-            transport.played.add(block.frameCount, ordering: .releasing)
+            transport.consumed.store(consumed + n, ordering: .relaxed)
+            transport.played.add(n, ordering: .releasing)
         }
     }
 
     // MARK: - Feeding (never the audio thread)
 
-    /// Reads ahead into the rings until they are full or every Stem is at its end. Returns the frames added.
+    /// Reads ahead into the rings until they are full or every Stem is at its end. Returns the frames added. Adds
+    /// nothing while a jump waits for the audio thread.
     @discardableResult
     public func fill() throws -> Int {
+        fillLock.lock()
+        defer { fillLock.unlock() }
+        guard !transport.jumpPending else { return 0 }
         var added = 0
         let chunk = Self.chunkFrames
         while !readAllStems.load(ordering: .relaxed), rings.allSatisfy({ $0 == nil || $0!.capacity - $0!.availableFrames >= chunk }) {
@@ -139,20 +192,23 @@ public final class PlaybackSession: @unchecked Sendable {
             for (index, ring) in rings.enumerated() where ring != nil && !wrote[index] {
                 ring!.write(silence, count: longest)
             }
+            // Only now, with every ring written, may the audio thread read these frames.
+            transport.ready.add(longest, ordering: .releasing)
             fed.add(longest, ordering: .releasing)
             added += longest
         }
         return added
     }
 
-    /// Starts a feeder thread that keeps the rings topped up until every Stem is read or `stopFeeder()`.
+    /// Starts a feeder thread that keeps the rings topped up until `stopFeeder()`. It stays on after the Stems end, so
+    /// a jump back plays again.
     public func startFeeder(onError: @escaping @Sendable (Error) -> Void = { _ in }) {
         feederLock.lock()
         defer { feederLock.unlock() }
         guard feeder == nil else { return }
         stopFeeding.store(false, ordering: .releasing)
         let thread = Thread { [weak self] in
-            while let self, !self.stopFeeding.load(ordering: .acquiring), !self.readAllStems.load(ordering: .acquiring) {
+            while let self, !self.stopFeeding.load(ordering: .acquiring) {
                 do { try self.fill() } catch { onError(error); return }
                 Thread.sleep(forTimeInterval: 0.01)
             }

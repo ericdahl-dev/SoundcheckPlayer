@@ -5,6 +5,8 @@ public protocol StemReading: AnyObject {
     /// Reads up to `frames` frames into `channels` (one buffer per channel, each at least `frames` long, planar) and
     /// returns how many it read: fewer near the end, 0 at the end.
     func read(into channels: [UnsafeMutablePointer<Float>], frames: Int) throws -> Int
+    /// Moves to `frame` (from 0) for the next `read`. Past the end, the next read returns 0.
+    func seek(toFrame frame: Int) throws
 }
 
 /// One Stem to play: the USB Channels it was recorded from (from 1; two for a stereo pair, left then right) and its

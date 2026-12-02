@@ -84,7 +84,7 @@ struct TakesView: View {
                         .buttonStyle(.borderless)
                     }
                     if current {
-                        Text(String(format: "%d:%02d", Int(player.seconds) / 60, Int(player.seconds) % 60)).monospacedDigit()
+                        JumpBar(player: player)
                     }
                     if current || player.takeFolder == nil, let status = player.status {
                         Text(status).font(.footnote).foregroundStyle(.secondary)
@@ -139,6 +139,51 @@ struct TakesView: View {
             let opened = await library.takes(of: show)
             player.play(take, access: opened.access)
         }
+    }
+}
+
+/// The position, jumps to the start and between Markers, and each Marker to jump to (#4).
+struct JumpBar: View {
+    let player: Player
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 20) {
+                Text(clock(player.seconds)).monospacedDigit()
+                if let transport = player.transport {
+                    Text("of \(clock(transport.lengthSeconds))").monospacedDigit().foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button { player.jumpToStart() } label: { Image(systemName: "backward.end.fill") }
+                    .accessibilityLabel("Jump to the start")
+                Button { player.previousMarker() } label: { Image(systemName: "chevron.backward.2") }
+                    .accessibilityLabel("Previous Marker")
+                Button { player.nextMarker() } label: { Image(systemName: "chevron.forward.2") }
+                    .accessibilityLabel("Next Marker")
+            }
+            .buttonStyle(.borderless)
+            if let transport = player.transport, !transport.markers.isEmpty {
+                ForEach(Array(transport.markers.enumerated()), id: \.offset) { _, marker in
+                    Button {
+                        player.jump(toFrame: marker.position)
+                    } label: {
+                        HStack {
+                            Image(systemName: "flag.fill").foregroundStyle(.orange)
+                            Text(marker.name.isEmpty ? "Marker" : marker.name)
+                            Spacer()
+                            Text(clock(Double(marker.position) / Double(transport.sampleRate))).monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .buttonStyle(.borderless)
+                }
+            }
+        }
+    }
+
+    private func clock(_ seconds: Double) -> String {
+        let whole = Int(seconds)
+        return String(format: "%d:%02d", whole / 60, whole % 60)
     }
 }
 
