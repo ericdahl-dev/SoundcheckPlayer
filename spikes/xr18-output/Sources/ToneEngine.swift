@@ -84,7 +84,7 @@ final class RenderState: @unchecked Sendable {
     var solo = 0
 
     func render(frameCount: Int, into buffers: UnsafeMutableAudioBufferListPointer) {
-        let beep = 0.15, gap = 0.15, rest = 1.5
+        let beep = 0.07, gap = 0.05, rest = 0.35
         for (index, buffer) in buffers.enumerated() {
             guard let data = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
             let channel = index + 1
