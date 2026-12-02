@@ -15,6 +15,6 @@ Pick Eric's iPhone (cable) and Run. Signing is automatic for team 5HR8E5CWR7, bu
 ## Test
 
 1. Connect the XR18 to the iPhone over USB-C. Open the app; the Interface section shows the route, the maximum and used output count, and the sample rate.
-2. On the XR18 (X-AIR Edit or its app), set channels 1-16 and Aux to their USB return sources.
+2. Put the iPhone on the XR18's network (Wi-Fi), enter its address under XR18 inputs and press **All inputs to USB** (allow Local Network when asked). It reads each channel's USB switch (`/ch/NN/preamp/rtnsw`, and `/rtn/aux/preamp/rtnsw` for Aux) first, so **Restore inputs** puts back what was there. X-AIR Edit works too.
 3. Press Play. Output n repeats n beeps (1 kHz) and then a pause, so channel 5 shows 5 blips on its meter. Type a number to play one output alone.
 4. Record on #13: what the app reported, which channels got their own pattern, and any that were missing or swapped.

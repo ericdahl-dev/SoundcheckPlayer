@@ -23,6 +23,7 @@ targets:
         CFBundleDisplayName: XR18 Out
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
+        NSLocalNetworkUsageDescription: Switches the XR18's inputs to USB and back over OSC.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
     settings:
       base:

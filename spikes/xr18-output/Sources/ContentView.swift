@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var tones = ToneEngine()
     @State private var soloText = ""
+    @State private var mixer = MixerUSB()
 
     var body: some View {
         NavigationStack {
@@ -10,6 +11,21 @@ struct ContentView: View {
                 Section("Interface") {
                     Text(tones.report).font(.footnote.monospaced())
                     Button("Read the interface again") { tones.prepare() }
+                }
+                Section("XR18 inputs") {
+                    Text("Switches channels 1-16 and Aux to their USB return, over the mixer's network. Restore puts back what was there.")
+                        .font(.footnote)
+                    TextField("XR18 address", text: $mixer.host)
+                        .keyboardType(.numbersAndPunctuation)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                    Button("All inputs to USB") { Task { await mixer.allToUSB() } }
+                        .disabled(mixer.busy)
+                    Button("Restore inputs") { Task { await mixer.restore() } }
+                        .disabled(mixer.busy || mixer.saved == nil)
+                    Button("Read the switches") { Task { await mixer.readOnly() } }
+                        .disabled(mixer.busy)
+                    Text(mixer.status).font(.footnote.monospaced())
                 }
                 Section("Test pattern") {
                     Text("Output n plays n beeps, then a pause. On the XR18, set channels 1-16 and Aux to their USB return and watch the meters.")
