@@ -11,6 +11,13 @@ final class ToneEngine {
     private(set) var isPlaying = false
     /// Output to play alone (from 1), or nil for all of them.
     var solo: Int? { didSet { state.solo = solo ?? 0 } }
+    /// How the app's channels are handed to the interface. Outputs 1-2 were silent with Discrete (2026-12-01): the
+    /// interface may label them Left/Right, and a format whose channels are all "discrete" can lose them.
+    enum Layout: String, CaseIterable, Identifiable {
+        case device = "Device layout", discrete = "Discrete", channelMap = "Discrete + map"
+        var id: String { rawValue }
+    }
+    var layout: Layout = .device
 
     private let engine = AVAudioEngine()
     private let state = RenderState()
@@ -28,8 +35,11 @@ final class ToneEngine {
             let ports = session.currentRoute.outputs
                 .map { "\($0.portName) (\($0.portType.rawValue), \($0.channels?.count ?? 0) ch)" }
                 .joined(separator: ", ")
+            let labels = (session.currentRoute.outputs.first?.channels ?? [])
+                .map { "\($0.channelNumber):\($0.channelLabel)" }.joined(separator: " ")
             report = "Route: \(ports.isEmpty ? "none" : ports)\nMaximum outputs: \(most), using: \(outputChannels)\n"
-                + "Sample rate: \(Int(sampleRate)) Hz\nIO buffer: \(Int(session.ioBufferDuration * 1000)) ms"
+                + "Sample rate: \(Int(sampleRate)) Hz\nIO buffer: \(Int(session.ioBufferDuration * 1000)) ms\n"
+                + "Channel labels: \(labels.isEmpty ? "none" : labels)"
         } catch {
             report = "Audio session failed: \(error.localizedDescription)"
         }
@@ -39,11 +49,24 @@ final class ToneEngine {
         guard !isPlaying else { return }
         prepare()
         let channels = AVAudioChannelCount(max(outputChannels, 1))
-        guard let layout = AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | channels) else {
-            report += "\nNo channel layout for \(channels) outputs"; return
+        let hardware = engine.outputNode.outputFormat(forBus: 0)
+        let hardwareTag = hardware.channelLayout.map { String(format: "0x%08X", $0.layoutTag) } ?? "none"
+        report += "\nHardware layout: \(hardwareTag), \(hardware.channelCount) ch"
+        let chosen: AVAudioChannelLayout?
+        if layout == .device, let device = hardware.channelLayout, hardware.channelCount == channels {
+            chosen = device
+        } else {
+            chosen = AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | channels)
         }
+        guard let chosen else { report += "\nNo channel layout for \(channels) outputs"; return }
         let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate, interleaved: false,
-                                   channelLayout: layout)
+                                   channelLayout: chosen)
+        if layout == .channelMap {
+            engine.outputNode.auAudioUnit.channelMap = (0..<Int(channels)).map { NSNumber(value: $0) }
+        } else {
+            engine.outputNode.auAudioUnit.channelMap = nil
+        }
+        report += "\nPlaying with: \(layout.rawValue)"
         state.sampleRate = sampleRate
         state.frame = 0
         let node = Self.makeSource(format: format, state: state)

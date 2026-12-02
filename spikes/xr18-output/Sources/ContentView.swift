@@ -35,6 +35,11 @@ struct ContentView: View {
                 Section("Test pattern") {
                     Text("Output n plays n beeps, then a pause. On the XR18, set channels 1-16 and Aux to their USB return and watch the meters.")
                         .font(.footnote)
+                    Picker("Channel layout", selection: $tones.layout) {
+                        ForEach(ToneEngine.Layout.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .disabled(tones.isPlaying)
                     TextField("Play one output alone (blank = all)", text: $soloText)
                         .keyboardType(.numberPad)
                         .onChange(of: soloText) { tones.solo = Int(soloText) }
