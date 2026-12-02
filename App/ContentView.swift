@@ -321,9 +321,20 @@ struct RestoreBanner: View {
     var body: some View {
         if let pending = routing.pending, !player.isPlaying {
             HStack {
-                Text("\(pending.change.summary) still on USB").font(.subheadline)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(pending.change.summary) still on USB").font(.subheadline)
+                    if let problem = routing.restoreProblem {
+                        Text(problem).font(.footnote)
+                    }
+                }
                 Spacer()
-                Button("Restore") { Task { await routing.restore() } }.buttonStyle(.borderedProminent)
+                Button {
+                    Task { await routing.restore() }
+                } label: {
+                    if routing.isRestoring { ProgressView() } else { Text("Restore") }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(routing.isRestoring)
                 Menu {
                     Button("I put them back myself") { routing.forgetPending() }
                 } label: { Image(systemName: "ellipsis.circle") }

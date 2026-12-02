@@ -3,12 +3,15 @@ import PackageDescription
 
 // SoundcheckPlayer's own code, apart from the app so it can be tested with `swift test`. Shared code is in ShowKit,
 // pinned exactly as in ShowRecorder.
+let apple: [Platform] = [.macOS, .iOS, .macCatalyst, .visionOS]
+
 let package = Package(
     name: "SoundcheckKit",
     platforms: [.iOS("26.0"), .macOS("26.0")],
     products: [
         .library(name: "Playback", targets: ["Playback"]),
         .library(name: "StemFolder", targets: ["StemFolder"]),
+        .library(name: "MixerSwitch", targets: ["MixerSwitch"]),
     ],
     dependencies: [
         .package(url: "https://github.com/ericdahl-dev/ShowKit", exact: "0.1.0"),
@@ -21,6 +24,12 @@ let package = Package(
         // is tested anywhere, with no device or mixer.
         .target(name: "StemFolder"),
         .testTarget(name: "StemFolderTests", dependencies: ["StemFolder"]),
+        // Switching the Mixer's inputs to USB and back, confirmed by reading the Mixer again (#8; UX review,
+        // 2026-12-02: a Restore that never reached the Mixer used to look done).
+        // MixerLink needs Apple's Network framework, so on Linux these build empty and their tests run in macOS CI.
+        .target(name: "MixerSwitch", dependencies: [.product(name: "MixerLink", package: "ShowKit", condition: .when(platforms: apple))]),
+        .testTarget(name: "MixerSwitchTests",
+                    dependencies: ["MixerSwitch", .product(name: "MixerLink", package: "ShowKit", condition: .when(platforms: apple))]),
         // Fixtures are read from disk by path (#filePath), not bundled.
         .testTarget(name: "PlaybackTests", dependencies: ["Playback", .product(name: "AudioIO", package: "ShowKit")],
                     exclude: ["Fixtures"]),

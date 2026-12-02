@@ -1,20 +1,19 @@
 import Foundation
 import MixerLink
+import MixerSwitch
 import Observation
 
 /// Switching the Mixer's inputs to USB for playback, and putting them back (#8). X-Air mixers (XR18, MR18) for now.
 ///
 /// Nothing is sent before the operator agrees. What was read and what was changed are saved before anything is
-/// written, so a restore is offered after playback and again at the next launch, even after a crash.
+/// written, so a restore is offered after playback and again at the next launch, even after a crash. Every switch and
+/// restore is confirmed by reading the Mixer back (MixerSwitch): the restore offer goes away only when the Mixer reads
+/// back as it was.
 @MainActor
 @Observable
 final class MixerRouting {
-    /// What a switch changed, kept until it's restored.
-    struct Pending: Codable, Equatable {
-        var host: String
-        var read: USBReturnRouting
-        var change: USBReturnRouting
-    }
+    /// What a switch changed, kept until it's restored. Same stored form as before MixerSwitch.
+    typealias Pending = PendingSwitch
 
     enum Plan: Equatable {
         /// The Mixer couldn't be read; play without switching, or fix the address.
@@ -31,6 +30,9 @@ final class MixerRouting {
     private(set) var found: [FoundMixer] = []
     private(set) var isSearching = false
     private(set) var message: String?
+    /// Why the last restore didn't go through, shown on the restore banner until it does.
+    private(set) var restoreProblem: String?
+    private(set) var isRestoring = false
 
     private static let addressKey = "mixerAddress"
     private static let pendingKey = "pendingRestore"
@@ -62,20 +64,42 @@ final class MixerRouting {
     /// Saves what will change, then switches. Only after the operator agreed.
     func apply(read: USBReturnRouting, change: USBReturnRouting) async {
         save(Pending(host: address, read: read, change: change))
-        await driver(address).setUSBReturns(change)
-        message = "Switched \(change.summary) to USB."
+        restoreProblem = nil
+        switch await MixerSwitch.apply(change, to: driver(address)) {
+        case .confirmed:
+            message = "Switched \(change.summary.lowercasedFirst) to USB."
+        case .notConfirmed(let off):
+            message = "\(off.summary) didn't switch to USB. Check them on the mixer."
+        case .unreachable:
+            message = "The mixer stopped answering, so the switch isn't confirmed. Check the inputs on the mixer."
+        }
     }
 
     /// Puts back what the last switch changed, exactly as it was read.
     func restore() async {
-        guard let pending else { return }
-        await driver(pending.host).setUSBReturns(pending.read.restoring(pending.change))
-        message = "Put \(pending.change.summary.lowercasedFirst) back."
-        save(nil)
+        guard let pending, !isRestoring else { return }
+        isRestoring = true
+        defer { isRestoring = false }
+        switch await MixerSwitch.restore(pending, to: driver(pending.host)) {
+        case .confirmed:
+            let summary = pending.change.summary
+            let plural = summary.hasPrefix("Channels") || summary.contains(" and ")
+            message = "\(summary) \(plural ? "are" : "is") back on \(plural ? "their" : "its") inputs."
+            restoreProblem = nil
+            save(nil)
+        case .notConfirmed(let off):
+            // The Mixer answered but these didn't change: keep the offer.
+            restoreProblem = "\(off.summary) didn't go back. Check the mixer, then press Restore again."
+        case .unreachable:
+            restoreProblem = "Couldn't reach the mixer at \(pending.host). Join its network, then press Restore again."
+        }
     }
 
     /// Forgets a pending restore without sending anything (the operator put the inputs back themselves).
-    func forgetPending() { save(nil) }
+    func forgetPending() {
+        restoreProblem = nil
+        save(nil)
+    }
 
     func findMixers() async {
         guard let network = ScanRange.currentNetwork() else {
