@@ -21,6 +21,8 @@ let package = Package(
         // is tested anywhere, with no device or mixer.
         .target(name: "StemFolder"),
         .testTarget(name: "StemFolderTests", dependencies: ["StemFolder"]),
-        .testTarget(name: "PlaybackTests", dependencies: ["Playback", .product(name: "AudioIO", package: "ShowKit")]),
+        // Fixtures are read from disk by path (#filePath), not bundled.
+        .testTarget(name: "PlaybackTests", dependencies: ["Playback", .product(name: "AudioIO", package: "ShowKit")],
+                    exclude: ["Fixtures"]),
     ]
 )

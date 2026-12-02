@@ -1,5 +1,5 @@
 #if canImport(AVFAudio)
-import AVFAudio
+@preconcurrency import AVFAudio
 import Foundation
 
 /// Reads a Stem file (Broadcast WAV, mono or a stereo pair) as planar Float, for the feeder thread, at the output's
@@ -88,31 +88,41 @@ public final class AudioFileStemReader: StemReading {
 
     /// Fills `buffer` with converted output, reading the file as the converter asks.
     private func convert(with converter: AVAudioConverter, from fileBuffer: AVAudioPCMBuffer) throws {
-        var failure: Error?
-        let status = converter.convert(to: buffer, error: nil) { [self] packets, inputStatus in
-            if fileEnded {
-                inputStatus.pointee = .endOfStream
-                return nil
-            }
-            let remaining = file.length - file.framePosition
-            guard remaining > 0 else {
-                fileEnded = true
-                inputStatus.pointee = .endOfStream
-                return nil
-            }
-            let count = min(Int64(packets), Int64(fileBuffer.frameCapacity), remaining)
-            do {
-                try file.read(into: fileBuffer, frameCount: AVAudioFrameCount(count))
-            } catch {
-                failure = error
-                inputStatus.pointee = .endOfStream
-                return nil
-            }
-            inputStatus.pointee = .haveData
-            return fileBuffer
+        // AVFAudio marks the input block @Sendable, but `convert` calls it synchronously, on this (the feeder) thread,
+        // before returning: nothing here is shared with another thread.
+        nonisolated(unsafe) var failure: Error?
+        nonisolated(unsafe) let reader = self
+        nonisolated(unsafe) let fileBuffer = fileBuffer
+        let status = converter.convert(to: buffer, error: nil) { packets, inputStatus in
+            reader.supply(into: fileBuffer, packets: packets, status: inputStatus, failure: &failure)
         }
         if let failure { throw failure }
         if status == .error { throw Failure.noConverter }
+    }
+
+    /// The converter's input: the next file frames into `fileBuffer`, or the end.
+    private func supply(into fileBuffer: AVAudioPCMBuffer, packets: AVAudioPacketCount,
+                        status inputStatus: UnsafeMutablePointer<AVAudioConverterInputStatus>, failure: inout Error?) -> AVAudioBuffer? {
+        if fileEnded {
+            inputStatus.pointee = .endOfStream
+            return nil
+        }
+        let remaining = file.length - file.framePosition
+        guard remaining > 0 else {
+            fileEnded = true
+            inputStatus.pointee = .endOfStream
+            return nil
+        }
+        let count = min(Int64(packets), Int64(fileBuffer.frameCapacity), remaining)
+        do {
+            try file.read(into: fileBuffer, frameCount: AVAudioFrameCount(count))
+        } catch {
+            failure = error
+            inputStatus.pointee = .endOfStream
+            return nil
+        }
+        inputStatus.pointee = .haveData
+        return fileBuffer
     }
 
     public func seek(toFrame frame: Int) throws {
