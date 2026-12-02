@@ -1,3 +1,4 @@
+import MixerLink
 import Shows
 import SwiftUI
 import UniformTypeIdentifiers
@@ -6,7 +7,9 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @State private var library = ShowsLibrary()
     @State private var player = Player()
+    @State private var routing = MixerRouting()
     @State private var choosingFolder = false
+    @State private var showingMixer = false
 
     var body: some View {
         NavigationStack {
@@ -17,7 +20,7 @@ struct ContentView: View {
                             Text("No ShowRecorder Shows in \(library.folderName ?? "this folder").").foregroundStyle(.secondary)
                         }
                         ForEach(library.shows) { show in
-                            NavigationLink(show.name) { TakesView(show: show, library: library, player: player) }
+                            NavigationLink(show.name) { TakesView(show: show, library: library, player: player, routing: routing) }
                         }
                     }
                     .refreshable { await library.reload() }
@@ -38,11 +41,14 @@ struct ContentView: View {
                 if library.hasFolder {
                     Button("Folder") { choosingFolder = true }
                 }
+                Button("Mixer") { showingMixer = true }
             }
+            .sheet(isPresented: $showingMixer) { MixerView(routing: routing) }
             .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
                 if case .success(let url) = result { library.choose(url) }
             }
             .task { await library.reload() }
+            .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player) }
             .safeAreaInset(edge: .bottom) {
                 if let problem = library.problem { Text(problem).font(.footnote).foregroundStyle(.red).padding() }
             }
@@ -55,7 +61,11 @@ struct TakesView: View {
     let show: ShowSummary
     let library: ShowsLibrary
     let player: Player
+    let routing: MixerRouting
     @State private var takes: [TakeContents] = []
+    /// A switch waiting for the operator's yes, and the Take it's for.
+    @State private var asking: (take: TakeContents, read: USBReturnRouting, change: USBReturnRouting)?
+    @State private var note: String?
 
     var body: some View {
         List {
@@ -82,6 +92,27 @@ struct TakesView: View {
                 }
             }
         }
+        .safeAreaInset(edge: .bottom) {
+            if let note { Text(note).font(.footnote).foregroundStyle(.secondary).padding() }
+        }
+        .confirmationDialog(
+            asking.map { "Switch \($0.change.summary) to USB?" } ?? "",
+            isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let asking {
+                Button("Switch and play") {
+                    Task {
+                        await routing.apply(read: asking.read, change: asking.change)
+                        start(asking.take)
+                    }
+                }
+                Button("Play without switching") { start(asking.take) }
+            }
+            Button("Cancel", role: .cancel) { asking = nil }
+        } message: {
+            Text("SoundcheckPlayer remembers what it changes and offers to put it back when you're done.")
+        }
         .navigationTitle(show.name)
         .task {
             let opened = await library.takes(of: show)
@@ -91,10 +122,73 @@ struct TakesView: View {
         .onDisappear { player.stop() }
     }
 
+    /// Asks to switch the Mixer's inputs for this Take first, when anything needs switching.
     private func play(_ take: TakeContents) {
+        Task {
+            switch await routing.plan(usbChannels: Set(take.stems.flatMap(\.usbChannels))) {
+            case .switchNeeded(let read, let change): asking = (take, read, change)
+            case .nothingToSwitch: note = nil; start(take)
+            case .unreachable(let why): note = why + " Playing without switching."; start(take)
+            }
+        }
+    }
+
+    private func start(_ take: TakeContents) {
+        asking = nil
         Task {
             let opened = await library.takes(of: show)
             player.play(take, access: opened.access)
+        }
+    }
+}
+
+/// Offers to put the Mixer's inputs back while a switch is pending and nothing plays (#8): after playback, and at
+/// launch after a crash.
+struct RestoreBanner: View {
+    let routing: MixerRouting
+    let player: Player
+
+    var body: some View {
+        if let pending = routing.pending, !player.isPlaying {
+            HStack {
+                Text("\(pending.change.summary) still on USB").font(.subheadline)
+                Spacer()
+                Button("Restore") { Task { await routing.restore() } }.buttonStyle(.borderedProminent)
+                Menu {
+                    Button("I put them back myself") { routing.forgetPending() }
+                } label: { Image(systemName: "ellipsis.circle") }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(.yellow.opacity(0.25))
+        }
+    }
+}
+
+/// The Mixer's address, with Find Mixers on the current network.
+struct MixerView: View {
+    @Bindable var routing: MixerRouting
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("X-Air mixer (XR18, MR18)") {
+                    TextField("Address", text: $routing.address)
+                        .autocorrectionDisabled()
+                    Button("Use the XR18's own Wi-Fi (\(MixerRouting.xr18WiFi))") { routing.address = MixerRouting.xr18WiFi }
+                    Button(routing.isSearching ? "Finding mixers…" : "Find mixers") { Task { await routing.findMixers() } }
+                        .disabled(routing.isSearching)
+                    ForEach(routing.found, id: \.host) { mixer in
+                        Button("\(mixer.identity.networkName) (\(mixer.identity.model)) at \(mixer.host)") { routing.address = mixer.host }
+                    }
+                }
+                if let message = routing.message {
+                    Section { Text(message).font(.footnote) }
+                }
+            }
+            .navigationTitle("Mixer")
+            .toolbar { Button("Done") { dismiss() } }
         }
     }
 }
