@@ -46,11 +46,7 @@ final class ToneEngine {
                                    channelLayout: layout)
         state.sampleRate = sampleRate
         state.frame = 0
-        let state = self.state
-        let node = AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList -> OSStatus in
-            state.render(frameCount: Int(frameCount), into: UnsafeMutableAudioBufferListPointer(audioBufferList))
-            return noErr
-        }
+        let node = Self.makeSource(format: format, state: state)
         engine.attach(node)
         engine.connect(node, to: engine.outputNode, format: format)
         source = node
@@ -61,6 +57,15 @@ final class ToneEngine {
         } catch {
             report += "\nEngine failed: \(error.localizedDescription)"
             stop()
+        }
+    }
+
+    /// Built outside the main actor: a closure made inside a @MainActor method is main-actor isolated, and Swift 6
+    /// traps (dispatch_assert_queue) when the audio thread calls it.
+    nonisolated private static func makeSource(format: AVAudioFormat, state: RenderState) -> AVAudioSourceNode {
+        AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList -> OSStatus in
+            state.render(frameCount: Int(frameCount), into: UnsafeMutableAudioBufferListPointer(audioBufferList))
+            return noErr
         }
     }
 
