@@ -83,7 +83,8 @@ struct MixerSwitchTests {
         #expect(await MixerSwitch.apply(change, to: mixer, pause: .zero) == .confirmed)
         let pending = PendingSwitch(host: "fake", read: read, change: change)
         #expect(await MixerSwitch.restore(pending, to: mixer, pause: .zero) == .confirmed)
-        #expect(await mixer.state.channels[1] == false && mixer.state.channels[2] == true && mixer.state.channels[3] == false)
+        let after = await mixer.state
+        #expect(after.channels[1] == false && after.channels[2] == true && after.channels[3] == false)
     }
 
     @Test("Off the Mixer's network, a restore is unreachable, never confirmed (UX review, 2026-12-02)")
