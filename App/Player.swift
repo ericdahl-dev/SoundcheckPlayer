@@ -1,0 +1,99 @@
+import AVFAudio
+import AudioIO
+import CoreAudioIO
+import Destinations
+import Foundation
+import Observation
+import Playback
+import Shows
+
+/// Plays one Take out of the interface, each Stem to the USB return of its channel (#3), through ShowKit's
+/// EngineOutputDevice and a PlaybackSession. Never records.
+@MainActor
+@Observable
+final class Player {
+    private(set) var takeFolder: URL?
+    private(set) var isPlaying = false
+    private(set) var seconds: Double = 0
+    /// What the operator should know: the outputs found, channels that won't play, or what went wrong.
+    private(set) var status: String?
+
+    @ObservationIgnored private var session: PlaybackSession?
+    @ObservationIgnored private var device: EngineOutputDevice?
+    @ObservationIgnored private var access: DriveAccess?
+    @ObservationIgnored private var ticker: Task<Void, Never>?
+    @ObservationIgnored private var sampleRate: Double = 48_000
+
+    func play(_ take: TakeContents, access: DriveAccess?) {
+        stop()
+        self.access = access
+        takeFolder = take.folder
+        do {
+            #if os(iOS)
+            let audio = AVAudioSession.sharedInstance()
+            try audio.setCategory(.playback, mode: .default)
+            try audio.setActive(true)
+            try? audio.setPreferredOutputNumberOfChannels(audio.maximumOutputNumberOfChannels)
+            #endif
+            let device = try EngineOutputDevice(name: "Interface")
+            guard Double(take.sampleRate) == device.sampleRate else {
+                status = "This Take is at \(take.sampleRate) Hz and the interface at \(Int(device.sampleRate)) Hz."
+                return
+            }
+            let stems = try take.stems.map { PlaybackStem(usbChannels: $0.usbChannels, reader: try AudioFileStemReader(url: $0.file)) }
+            let session = PlaybackSession(stems: stems, outputChannelCount: device.outputChannelCount)
+            try session.fill()
+            session.startFeeder()
+            try device.start(output: session.makeOutputHandler())
+            session.play()
+            self.session = session
+            self.device = device
+            sampleRate = device.sampleRate
+            isPlaying = true
+            var note = "\(device.outputChannelCount) outputs at \(Int(device.sampleRate)) Hz."
+            if !session.unplayableUSBChannels.isEmpty {
+                note += " No output for USB \(session.unplayableUSBChannels.map(String.init).joined(separator: ", "))."
+            }
+            status = note
+            startTicker()
+        } catch {
+            status = "Couldn't play: \(error.localizedDescription)"
+            stop()
+        }
+    }
+
+    func togglePause() {
+        guard let session else { return }
+        if session.isPlaying { session.pause() } else { session.play() }
+        isPlaying = session.isPlaying
+    }
+
+    func stop() {
+        ticker?.cancel()
+        ticker = nil
+        device?.stopOutput()
+        session?.stopFeeder()
+        device = nil
+        session = nil
+        access?.end()
+        access = nil
+        isPlaying = false
+        seconds = 0
+        takeFolder = nil
+    }
+
+    private func startTicker() {
+        ticker = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard let self, let session = self.session else { return }
+                self.seconds = Double(session.playedFrames) / self.sampleRate
+                if session.isFinished {
+                    self.status = "Finished."
+                    self.stop()
+                    return
+                }
+            }
+        }
+    }
+}
