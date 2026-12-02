@@ -1,15 +1,20 @@
+import AVFAudio
 import Destinations
 import Foundation
 import Observation
 import Shows
+import StemFolder
 
-/// The Shows folder the operator chose in Files (#3, Eric 2026-12-02): On My iPhone > ShowRecorder for the Shows
-/// ShowRecorder keeps on the Device, or the Drive folder. Remembered with a security-scoped bookmark, the same way
-/// ShowRecorder remembers its Drive folder.
+/// The folder the operator chose in Files (#3, #23): a DAW's folder of Stems, a folder of such folders, or
+/// ShowRecorder's (On My iPhone > ShowRecorder, or its Drive folder), or one holding both. ShowRecorder's Shows are
+/// read by ShowKit's ShowList, everything else that holds audio by StemFolderScan. Remembered with a security-scoped
+/// bookmark, the same way ShowRecorder remembers its Drive folder.
 @MainActor
 @Observable
 final class ShowsLibrary {
     private(set) var shows: [ShowSummary] = []
+    /// Folders of Stems that aren't ShowRecorder's: DAW exports (#23).
+    private(set) var stemFolders: [StemFolderSummary] = []
     private(set) var folderName: String?
     private(set) var problem: String?
     private(set) var isLoading = false
@@ -33,12 +38,14 @@ final class ShowsLibrary {
         isLoading = true
         defer { isLoading = false }
         let store = store
-        let found: (shows: [ShowSummary], name: String?) = await Task.detached {
-            guard let access = store.beginAccess() else { return ([], nil) }
+        let found: (shows: [ShowSummary], folders: [StemFolderSummary], name: String?) = await Task.detached {
+            guard let access = store.beginAccess() else { return ([], [], nil) }
             defer { access.end() }
-            return (ShowList.read(device: Self.showsFolder(in: access.folder), drive: nil), access.folder.lastPathComponent)
+            return (ShowList.read(device: Self.showsFolder(in: access.folder), drive: nil),
+                    StemFolderScan.stemFolders(in: access.folder), access.folder.lastPathComponent)
         }.value
         shows = found.shows
+        stemFolders = found.folders
         folderName = found.name
     }
 
@@ -49,6 +56,27 @@ final class ShowsLibrary {
             guard let access = store.beginAccess() else { return ([], nil) }
             let folder = Self.showsFolder(in: access.folder).appending(path: show.name, directoryHint: .isDirectory)
             return (ShowList.takes(deviceShow: folder, driveShow: nil), access)
+        }.value
+    }
+
+    /// The picked folder, held open, for playing a folder of Stems in it.
+    func openFolder() async -> DriveAccess? {
+        let store = store
+        return await Task.detached { store.beginAccess() }.value
+    }
+
+    /// The automatic channels for `folder`'s files (#23), reading each file's channel count. A file that can't be
+    /// opened counts as mono; playing it then says what's wrong.
+    func assignments(for folder: StemFolderSummary) async -> [ChannelAssignment] {
+        let store = store
+        return await Task.detached {
+            let access = store.beginAccess()
+            defer { access?.end() }
+            let infos = folder.files.map { url in
+                StemFileInfo(name: url.lastPathComponent,
+                             channelCount: (try? AVAudioFile(forReading: url)).map { Int($0.fileFormat.channelCount) } ?? 1)
+            }
+            return ChannelRules.automatic(infos)
         }.value
     }
 

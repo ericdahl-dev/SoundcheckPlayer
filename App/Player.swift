@@ -6,9 +6,10 @@ import Foundation
 import Observation
 import Playback
 import Shows
+import StemFolder
 
-/// Plays one Take out of the interface, each Stem to the USB return of its channel (#3), through ShowKit's
-/// EngineOutputDevice and a PlaybackSession. Never records. Jumps to the start or a Marker go to its exact sample (#4);
+/// Plays one Take, or a folder of Stems from a DAW (#23), out of the interface, each Stem to the USB return of its
+/// channel (#3), through ShowKit's EngineOutputDevice and a PlaybackSession. Never records. Jumps to the start or a Marker go to its exact sample (#4);
 /// ShowKit's TakeTransport picks the Marker, as in ShowRecorder.
 @MainActor
 @Observable
@@ -28,9 +29,23 @@ final class Player {
     @ObservationIgnored private var sampleRate: Double = 48_000
 
     func play(_ take: TakeContents, access: DriveAccess?) {
+        start(folder: take.folder, access: access, stems: take.stems.map { ($0.file, $0.usbChannels) },
+              transport: TakeTransport.open(take))
+    }
+
+    /// Plays a folder of Stems on the channels `assignments` give (#23). No Markers: jumps go to the start only.
+    func play(_ folder: StemFolderSummary, assignments: [ChannelAssignment], access: DriveAccess?) {
+        let stems = StemFolderPlan.stems(files: folder.files, assignments: assignments)
+        let unassigned = assignments.filter(\.channels.isEmpty).count
+        start(folder: folder.folder, access: access, stems: stems, transport: nil,
+              extraNote: unassigned == 0 ? nil : "\(unassigned) file\(unassigned == 1 ? " has" : "s have") no channel and won't play.")
+    }
+
+    private func start(folder: URL, access: DriveAccess?, stems files: [(file: URL, channels: [Int])], transport: TakeTransport?,
+                       extraNote: String? = nil) {
         stop()
         self.access = access
-        takeFolder = take.folder
+        takeFolder = folder
         do {
             #if os(iOS)
             let audio = AVAudioSession.sharedInstance()
@@ -41,10 +56,8 @@ final class Player {
             let device = try EngineOutputDevice(name: "Interface")
             // A Take at another rate than the interface is converted as it's read; the interface's rate is never
             // changed, since the mixer's clock belongs to the gig (Eric, 2026-12-02).
-            let stems = try take.stems.map {
-                PlaybackStem(usbChannels: $0.usbChannels,
-                             reader: try AudioFileStemReader(url: $0.file, outputSampleRate: device.sampleRate))
-            }
+            let readers = try files.map { try AudioFileStemReader(url: $0.file, outputSampleRate: device.sampleRate) }
+            let stems = zip(files, readers).map { PlaybackStem(usbChannels: $0.channels, reader: $1) }
             let session = PlaybackSession(stems: stems, outputChannelCount: device.outputChannelCount)
             try session.fill()
             session.startFeeder()
@@ -54,13 +67,15 @@ final class Player {
             self.device = device
             sampleRate = device.sampleRate
             isPlaying = true
-            transport = TakeTransport.open(take)
+            self.transport = transport
             var note = "\(device.outputChannelCount) outputs at \(Int(device.sampleRate)) Hz."
-            if Double(take.sampleRate) != device.sampleRate {
-                note += " Converting from the Take's \(take.sampleRate) Hz."
+            let otherRates = Set(readers.map(\.fileSampleRate).filter { $0 != device.sampleRate }).sorted()
+            if !otherRates.isEmpty {
+                note += " Converting from \(otherRates.map { "\(Int($0)) Hz" }.joined(separator: " and "))."
             }
+            if let extraNote { note += " " + extraNote }
             if !session.unplayableUSBChannels.isEmpty {
-                note += " No output for USB \(session.unplayableUSBChannels.map(String.init).joined(separator: ", "))."
+                note += " No output for channel \(session.unplayableUSBChannels.map(String.init).joined(separator: ", "))."
             }
             status = note
             startTicker()
@@ -90,7 +105,17 @@ final class Player {
         seconds = transport.seconds
     }
 
-    func jumpToStart() { jump(toFrame: 0) }
+    func jumpToStart() {
+        guard transport == nil else { jump(toFrame: 0); return }
+        // A folder of Stems has no Take transport: go to the start directly.
+        guard let session else { return }
+        do {
+            try session.seek(toFrame: 0)
+            seconds = 0
+        } catch {
+            status = "Couldn't jump: \(error.localizedDescription)"
+        }
+    }
     func nextMarker() { move { $0.nextMarker() } }
     func previousMarker() { move { $0.previousMarker() } }
 
