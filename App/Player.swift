@@ -36,13 +36,12 @@ final class Player {
     /// Plays a folder of Stems on the channels `assignments` give (#23). No Markers: jumps go to the start only.
     func play(_ folder: StemFolderSummary, assignments: [ChannelAssignment], access: DriveAccess?) {
         let stems = StemFolderPlan.stems(files: folder.files, assignments: assignments)
-        let unassigned = assignments.filter(\.channels.isEmpty).count
         start(folder: folder.folder, access: access, stems: stems, transport: nil,
-              extraNote: unassigned == 0 ? nil : "\(unassigned) file\(unassigned == 1 ? " has" : "s have") no channel and won't play.")
+              unassignedFiles: assignments.filter(\.channels.isEmpty).count)
     }
 
     private func start(folder: URL, access: DriveAccess?, stems files: [(file: URL, channels: [Int])], transport: TakeTransport?,
-                       extraNote: String? = nil) {
+                       unassignedFiles: Int = 0) {
         stop()
         self.access = access
         takeFolder = folder
@@ -68,16 +67,9 @@ final class Player {
             sampleRate = device.sampleRate
             isPlaying = true
             self.transport = transport
-            var note = "\(device.outputChannelCount) outputs at \(Int(device.sampleRate)) Hz."
-            let otherRates = Set(readers.map(\.fileSampleRate).filter { $0 != device.sampleRate }).sorted()
-            if !otherRates.isEmpty {
-                note += " Converting from \(otherRates.map { "\(Int($0)) Hz" }.joined(separator: " and "))."
-            }
-            if let extraNote { note += " " + extraNote }
-            if !session.unplayableUSBChannels.isEmpty {
-                note += " No output for channel \(session.unplayableUSBChannels.map(String.init).joined(separator: ", "))."
-            }
-            status = note
+            status = PlaybackStatus.text(outputs: device.outputChannelCount, outputRate: device.sampleRate,
+                                         sourceRates: readers.map(\.fileSampleRate), usedChannels: files.flatMap(\.channels),
+                                         unplayableChannels: session.unplayableUSBChannels, unassignedFiles: unassignedFiles)
             startTicker()
         } catch {
             status = "Couldn't play: \(error.localizedDescription)"
