@@ -78,7 +78,7 @@ final class MixerRouting {
     func forgetPending() { save(nil) }
 
     func findMixers() async {
-        guard let network = MixerScanner.currentNetwork() else {
+        guard let network = ScanRange.currentNetwork() else {
             message = "Join the mixer's Wi-Fi or network first."
             return
         }
