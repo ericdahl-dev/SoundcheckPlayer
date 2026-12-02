@@ -1,0 +1,60 @@
+# SoundcheckPlayer (#2). Generate the Xcode project with `xcodegen generate`; it isn't committed (CI generates it too).
+name: SoundcheckPlayer
+options:
+  bundleIdPrefix: dev.ericdahl
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "26.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: 5HR8E5CWR7
+
+targets:
+  SoundcheckPlayer:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: App
+    entitlements:
+      path: App/SoundcheckPlayer.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        # The Mixer Link, to switch the Mixer's inputs to USB and back (#8).
+        com.apple.security.network.client: true
+        # The Drive folder ShowRecorder wrote the Show to, chosen by the operator and remembered (#3).
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.files.bookmarks.app-scope: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: SoundcheckPlayer
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.music
+        NSLocalNetworkUsageDescription: SoundcheckPlayer switches your mixer's inputs to USB for playback, over the local network.
+        UILaunchScreen: {}
+        # Playback keeps going with the screen locked (#6).
+        UIBackgroundModes:
+          - audio
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.ericdahl.SoundcheckPlayer
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: false
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_HARDENED_RUNTIME: true

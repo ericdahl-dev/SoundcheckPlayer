@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: App (${{ matrix.platform }})
+    # Standard GitHub-hosted runner: free for public repositories. Never -large/-xlarge (always billed).
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [iOS Simulator, macOS]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Generate the project
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate
+
+      # Unsigned: CI only proves the app compiles. Signing happens in the release workflow, with the repo's secrets.
+      - name: Build
+        run: |
+          if [ "${{ matrix.platform }}" = "macOS" ]; then
+            destination='platform=macOS'
+          else
+            destination='generic/platform=iOS Simulator'
+          fi
+          xcodebuild -project SoundcheckPlayer.xcodeproj -scheme SoundcheckPlayer -destination "$destination" \
+            -derivedDataPath build/dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGNING_REQUIRED=NO build
