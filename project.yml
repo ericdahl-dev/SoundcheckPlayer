@@ -54,6 +54,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.ericdahl.SoundcheckPlayer
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The release workflow signs by hand with the profile it names; local builds sign automatically.
+        PROVISIONING_PROFILE_SPECIFIER: $(APP_PROFILE_NAME)
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: false
         CODE_SIGN_STYLE: Automatic
