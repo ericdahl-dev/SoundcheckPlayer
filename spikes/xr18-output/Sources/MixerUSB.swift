@@ -8,7 +8,8 @@ import Observation
 /// what was there.
 @MainActor @Observable
 final class MixerUSB {
-    var host = "192.168.1.146"
+    /// 192.168.1.1 when the iPhone is on the XR18's own Wi-Fi (access point mode, the default).
+    var host = "192.168.1.1"
     private(set) var status = "Not connected"
     private(set) var busy = false
     /// The switches as they were before "To USB", by OSC address; nil until read.

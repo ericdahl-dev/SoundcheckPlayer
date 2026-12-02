@@ -15,6 +15,11 @@ struct ContentView: View {
                 Section("XR18 inputs") {
                     Text("Switches channels 1-16 and Aux to their USB return, over the mixer's network. Restore puts back what was there.")
                         .font(.footnote)
+                    Picker("Network", selection: $mixer.host) {
+                        Text("XR18 Wi-Fi").tag("192.168.1.1")
+                        Text("Home (.146)").tag("192.168.1.146")
+                    }
+                    .pickerStyle(.segmented)
                     TextField("XR18 address", text: $mixer.host)
                         .keyboardType(.numbersAndPunctuation)
                         .autocorrectionDisabled()
