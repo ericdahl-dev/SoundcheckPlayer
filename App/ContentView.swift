@@ -1,9 +1,11 @@
 import MixerLink
 import Shows
+import StemFolder
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Pick the Shows folder, a Show and a Take, and play it into the mixer (#3).
+/// Pick a folder, then a folder of Stems or a ShowRecorder Show and Take, and play it into the mixer (#3, #23).
+/// Worded for people who've never used ShowRecorder: its Shows are one kind of thing in the folder, not a requirement.
 struct ContentView: View {
     @State private var library = ShowsLibrary()
     @State private var player = Player()
@@ -16,21 +18,43 @@ struct ContentView: View {
             Group {
                 if library.hasFolder {
                     List {
-                        if library.shows.isEmpty, !library.isLoading {
-                            Text("No ShowRecorder Shows in \(library.folderName ?? "this folder").").foregroundStyle(.secondary)
+                        if library.shows.isEmpty, library.stemFolders.isEmpty, !library.isLoading {
+                            Text("No audio files in \(library.folderName ?? "this folder"). Choose the folder your DAW exported the Stems to.")
+                                .foregroundStyle(.secondary)
                         }
-                        ForEach(library.shows) { show in
-                            NavigationLink(show.name) { TakesView(show: show, library: library, player: player, routing: routing) }
+                        if !library.stemFolders.isEmpty {
+                            Section("Stems") {
+                                ForEach(library.stemFolders) { folder in
+                                    NavigationLink {
+                                        StemFolderView(folder: folder, library: library, player: player, routing: routing)
+                                    } label: {
+                                        HStack {
+                                            Text(folder.name)
+                                            Spacer()
+                                            Text("\(folder.files.count) files").foregroundStyle(.secondary)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if !library.shows.isEmpty {
+                            Section("ShowRecorder Shows") {
+                                ForEach(library.shows) { show in
+                                    NavigationLink(show.name) { TakesView(show: show, library: library, player: player, routing: routing) }
+                                }
+                            }
                         }
                     }
                     .refreshable { await library.reload() }
                 } else {
                     VStack(spacing: 16) {
                         Image(systemName: "folder.badge.questionmark").font(.system(size: 48)).foregroundStyle(.tint)
-                        Text("Where are your Shows?").font(.title2.bold())
-                        Text("Choose On My iPhone › ShowRecorder for the Shows on this iPhone, or the Drive folder ShowRecorder records to.")
+                        Text("Where are your Stems?").font(.title2.bold())
+                        Text("Choose the folder your DAW exported the Stems to, or a folder of such folders.")
                             .multilineTextAlignment(.center).foregroundStyle(.secondary)
-                        Button("Choose Shows folder") { choosingFolder = true }.buttonStyle(.borderedProminent)
+                        Text("Recording with ShowRecorder? Choose On My iPhone › ShowRecorder, or its Drive folder, to play its Shows too.")
+                            .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                        Button("Choose folder") { choosingFolder = true }.buttonStyle(.borderedProminent)
                     }
                     .padding(24)
                     .frame(maxWidth: 520)
@@ -142,6 +166,105 @@ struct TakesView: View {
     }
 }
 
+/// A folder of Stems from a DAW (#23): each file with the channel it plays on, and Play. The channels come from the
+/// automatic rules for now; changing them is the next slice.
+struct StemFolderView: View {
+    let folder: StemFolderSummary
+    let library: ShowsLibrary
+    let player: Player
+    let routing: MixerRouting
+    @State private var assignments: [ChannelAssignment] = []
+    @State private var asking: (read: USBReturnRouting, change: USBReturnRouting)?
+    @State private var note: String?
+
+    private var current: Bool { player.takeFolder == folder.folder }
+
+    var body: some View {
+        List {
+            Section {
+                HStack {
+                    Text("\(folder.files.count) Stems").font(.headline)
+                    Spacer()
+                    Button {
+                        if current { player.togglePause() } else { play() }
+                    } label: {
+                        Image(systemName: current && player.isPlaying ? "pause.fill" : "play.fill").font(.title2)
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(assignments.isEmpty)
+                    .accessibilityLabel(current && player.isPlaying ? "Pause" : "Play")
+                }
+                if current { JumpBar(player: player) }
+                if let status = player.status, current || player.takeFolder == nil {
+                    Text(status).font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            Section("Channels") {
+                ForEach(assignments, id: \.file) { assignment in
+                    HStack {
+                        Text(assignment.channels.isEmpty ? "–" : assignment.channels.map(String.init).joined(separator: "-"))
+                            .monospacedDigit().frame(minWidth: 44, alignment: .leading)
+                        VStack(alignment: .leading) {
+                            Text(assignment.file)
+                            if let why = Self.describe(assignment.note) {
+                                Text(why).font(.footnote).foregroundStyle(.orange)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let note { Text(note).font(.footnote).foregroundStyle(.secondary).padding() }
+        }
+        .confirmationDialog(
+            asking.map { "Switch \($0.change.summary) to USB?" } ?? "",
+            isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let asking {
+                Button("Switch and play") {
+                    Task {
+                        await routing.apply(read: asking.read, change: asking.change)
+                        start()
+                    }
+                }
+                Button("Play without switching") { start() }
+            }
+            Button("Cancel", role: .cancel) { asking = nil }
+        } message: {
+            Text("SoundcheckPlayer remembers what it changes and offers to put it back when you're done.")
+        }
+        .navigationTitle(folder.name)
+        .task { assignments = await library.assignments(for: folder) }
+        .onDisappear { player.stop() }
+    }
+
+    static func describe(_ note: ChannelAssignment.Note?) -> String? {
+        switch note {
+        case .numberTaken(let n): "Another file has number \(n); moved to the next free channel."
+        case .pairDidNotFit(let n): "Stereo, but \(n) and \(n + 1) aren't both free; moved."
+        case .noFreeChannel: "No free channel: won't play."
+        case nil: nil
+        }
+    }
+
+    private func play() {
+        Task {
+            switch await routing.plan(usbChannels: Set(assignments.flatMap(\.channels))) {
+            case .switchNeeded(let read, let change): asking = (read, change)
+            case .nothingToSwitch: note = nil; start()
+            case .unreachable(let why): note = why + " Playing without switching."; start()
+            }
+        }
+    }
+
+    private func start() {
+        asking = nil
+        Task { player.play(folder, assignments: assignments, access: await library.openFolder()) }
+    }
+}
+
 /// The position, jumps to the start and between Markers, and each Marker to jump to (#4).
 struct JumpBar: View {
     let player: Player
@@ -156,10 +279,12 @@ struct JumpBar: View {
                 Spacer()
                 Button { player.jumpToStart() } label: { Image(systemName: "backward.end.fill") }
                     .accessibilityLabel("Jump to the start")
-                Button { player.previousMarker() } label: { Image(systemName: "chevron.backward.2") }
-                    .accessibilityLabel("Previous Marker")
-                Button { player.nextMarker() } label: { Image(systemName: "chevron.forward.2") }
-                    .accessibilityLabel("Next Marker")
+                if player.transport != nil {
+                    Button { player.previousMarker() } label: { Image(systemName: "chevron.backward.2") }
+                        .accessibilityLabel("Previous Marker")
+                    Button { player.nextMarker() } label: { Image(systemName: "chevron.forward.2") }
+                        .accessibilityLabel("Next Marker")
+                }
             }
             .buttonStyle(.borderless)
             if let transport = player.transport, !transport.markers.isEmpty {

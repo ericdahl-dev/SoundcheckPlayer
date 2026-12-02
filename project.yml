@@ -32,6 +32,8 @@ targets:
     dependencies:
       - package: SoundcheckKit
         product: Playback
+      - package: SoundcheckKit
+        product: StemFolder
       - package: ShowKit
         product: Shows
       - package: ShowKit
