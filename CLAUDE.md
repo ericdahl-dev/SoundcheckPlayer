@@ -1,6 +1,8 @@
-# VirtualSoundcheck: notes for agents
+# SoundcheckPlayer: notes for agents
 
-An iPhone, iPad and Mac app that plays a ShowRecorder Take's Stems back into the mixer, a virtual soundcheck. The spec is issue #1; decisions are in ShowRecorder #531. Built on ShowKit at an exact version. It never records.
+SoundcheckPlayer is an iPhone, iPad and Mac app that plays a ShowRecorder Take's Stems back into the mixer, a virtual soundcheck. The spec is issue #1; decisions are in ShowRecorder #531. Built on ShowKit at an exact version. It never records.
+
+The name is SoundcheckPlayer (Eric, 2026-12-01, on a lawyer friend's advice): "VIRTUAL SOUNDCHECK" is Yamaha's US trademark (reg. 3535630). Use "virtual soundcheck" only as a description of what the app does, never as its name.
 
 ## Rules
 
