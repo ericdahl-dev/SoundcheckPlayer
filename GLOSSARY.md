@@ -1,6 +1,6 @@
 # Glossary
 
-The terms VirtualSoundcheck shares with ShowRecorder, copied from ShowRecorder's CONTEXT.md (at dd446d82). Use these words in code, issues and docs. A term that changes meaning in ShowRecorder changes here too.
+The terms SoundcheckPlayer shares with ShowRecorder, copied from ShowRecorder's CONTEXT.md (at dd446d82). Use these words in code, issues and docs. A term that changes meaning in ShowRecorder changes here too.
 
 ## Recording
 
