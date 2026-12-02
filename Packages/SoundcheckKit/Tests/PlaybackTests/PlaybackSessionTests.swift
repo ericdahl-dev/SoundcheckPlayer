@@ -23,6 +23,8 @@ final class ArrayStem: StemReading {
         position += n
         return n
     }
+
+    func seek(toFrame frame: Int) throws { position = min(max(frame, 0), samples[0].count) }
 }
 
 @Suite("Playback session")
@@ -116,6 +118,97 @@ struct PlaybackSessionTests {
             if checked > frames + 4096 { break }
         }
         #expect(session.isFinished && session.fedFrames == frames)
+    }
+
+    @Test("A jump while playing goes on from the exact frame jumped to, and the position follows the frames played")
+    func jumpWhilePlaying() throws {
+        let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 1)
+        let session = PlaybackSession(stems: [PlaybackStem(usbChannels: [1], reader: ArrayStem(base: 0, frames: 5000))],
+                                      outputChannelCount: 1)
+        try session.fill()
+        try device.start(output: session.makeOutputHandler())
+        session.play()
+        #expect(device.pull(frameCount: 4)[0] == [0, 1, 2, 3])
+
+        try session.seek(toFrame: 1000)
+        #expect(session.playedFrames == 1000)
+        #expect(try session.fill() == 0, "nothing new is read until the audio thread drops what's waiting")
+        #expect(device.pull(frameCount: 4)[0] == [0, 0, 0, 0], "nothing from before the jump plays after it")
+        #expect(session.playedFrames == 1000, "silence while the read-ahead catches up doesn't move the position")
+        try session.fill()
+        #expect(device.pull(frameCount: 4)[0] == [1000, 1001, 1002, 1003])
+        #expect(session.playedFrames == 1004)
+    }
+
+    @Test("A jump while paused plays from that frame on Play")
+    func jumpWhilePaused() throws {
+        let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 1)
+        let session = PlaybackSession(stems: [PlaybackStem(usbChannels: [1], reader: ArrayStem(base: 0, frames: 100))],
+                                      outputChannelCount: 1)
+        try session.fill()
+        try device.start(output: session.makeOutputHandler())
+        try session.seek(toFrame: 40)
+        #expect(device.pull(frameCount: 2)[0] == [0, 0])
+        try session.fill()
+        session.play()
+        #expect(device.pull(frameCount: 3)[0] == [40, 41, 42])
+    }
+
+    @Test("Every output jumps together: stereo pairs and separate Stems stay sample-aligned")
+    func jumpKeepsOutputsInStep() throws {
+        let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 3)
+        let left = (0..<300).map { Float($0) }
+        let session = PlaybackSession(stems: [
+            PlaybackStem(usbChannels: [1, 2], reader: ArrayStem([left, left.map { -$0 }])),
+            PlaybackStem(usbChannels: [3], reader: ArrayStem(base: 5000, frames: 300)),
+        ], outputChannelCount: 3)
+        try session.fill()
+        try device.start(output: session.makeOutputHandler())
+        session.play()
+        _ = device.pull(frameCount: 7)
+        try session.seek(toFrame: 123)
+        _ = device.pull(frameCount: 5)
+        try session.fill()
+        let out = device.pull(frameCount: 3)
+        #expect(out[0] == [123, 124, 125] && out[1] == [-123, -124, -125] && out[2] == [5123, 5124, 5125])
+    }
+
+    @Test("Jumping back to the start after the end plays the Take again")
+    func jumpBackAfterTheEnd() throws {
+        let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 1)
+        let session = PlaybackSession(stems: [PlaybackStem(usbChannels: [1], reader: ArrayStem(base: 0, frames: 5))],
+                                      outputChannelCount: 1)
+        try session.fill()
+        try device.start(output: session.makeOutputHandler())
+        session.play()
+        _ = device.pull(frameCount: 8)
+        try session.fill()
+        #expect(session.isFinished && session.playedFrames == 5)
+
+        try session.seek(toFrame: 0)
+        #expect(!session.isFinished)
+        _ = device.pull(frameCount: 1)
+        try session.fill()
+        #expect(device.pull(frameCount: 5)[0] == [0, 1, 2, 3, 4])
+    }
+
+    @Test("A jump into a long Take refills the rings from there and plays on through, frame by frame")
+    func jumpIntoALongTake() throws {
+        let frames = PlaybackSession.ringFrames * 2
+        let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 1)
+        let session = PlaybackSession(stems: [PlaybackStem(usbChannels: [1], reader: ArrayStem(base: 0, frames: frames))],
+                                      outputChannelCount: 1)
+        try session.fill()
+        try device.start(output: session.makeOutputHandler())
+        session.play()
+        let target = frames - 3000
+        try session.seek(toFrame: target)
+        _ = device.pull(frameCount: 256)
+        try session.fill()
+        #expect(session.fedFrames == frames)
+        let out = device.pull(frameCount: 3000)[0]
+        #expect(out == (target..<frames).map(Float.init))
+        #expect(session.isFinished)
     }
 
     @Test("USB Channels the interface has no output for are reported and don't play")

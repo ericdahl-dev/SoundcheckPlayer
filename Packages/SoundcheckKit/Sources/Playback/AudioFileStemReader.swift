@@ -32,5 +32,9 @@ public final class AudioFileStemReader: StemReading {
         for c in 0..<min(channelCount, channels.count) { channels[c].update(from: data[c], count: n) }
         return n
     }
+
+    public func seek(toFrame frame: Int) throws {
+        file.framePosition = AVAudioFramePosition(min(max(frame, 0), Int(clamping: file.length)))
+    }
 }
 #endif

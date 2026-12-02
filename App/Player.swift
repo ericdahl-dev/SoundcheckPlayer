@@ -8,13 +8,16 @@ import Playback
 import Shows
 
 /// Plays one Take out of the interface, each Stem to the USB return of its channel (#3), through ShowKit's
-/// EngineOutputDevice and a PlaybackSession. Never records.
+/// EngineOutputDevice and a PlaybackSession. Never records. Jumps to the start or a Marker go to its exact sample (#4);
+/// ShowKit's TakeTransport picks the Marker, as in ShowRecorder.
 @MainActor
 @Observable
 final class Player {
     private(set) var takeFolder: URL?
     private(set) var isPlaying = false
     private(set) var seconds: Double = 0
+    /// The Take's Markers, length and where to jump, for the Take loaded.
+    private(set) var transport: TakeTransport?
     /// What the operator should know: the outputs found, channels that won't play, or what went wrong.
     private(set) var status: String?
 
@@ -50,6 +53,7 @@ final class Player {
             self.device = device
             sampleRate = device.sampleRate
             isPlaying = true
+            transport = TakeTransport.open(take)
             var note = "\(device.outputChannelCount) outputs at \(Int(device.sampleRate)) Hz."
             if !session.unplayableUSBChannels.isEmpty {
                 note += " No output for USB \(session.unplayableUSBChannels.map(String.init).joined(separator: ", "))."
@@ -68,6 +72,32 @@ final class Player {
         isPlaying = session.isPlaying
     }
 
+    /// Jumps to `frame` of the Take, playing or paused (#4).
+    func jump(toFrame frame: Int) {
+        guard let session, var transport else { return }
+        transport.seek(toFrame: frame)
+        do {
+            try session.seek(toFrame: transport.position)
+        } catch {
+            status = "Couldn't jump: \(error.localizedDescription)"
+            return
+        }
+        self.transport = transport
+        seconds = Double(transport.position) / sampleRate
+    }
+
+    func jumpToStart() { jump(toFrame: 0) }
+    func nextMarker() { move { $0.nextMarker() } }
+    func previousMarker() { move { $0.previousMarker() } }
+
+    /// Moves from where playback is now, as the transport's Marker rules say.
+    private func move(_ change: (inout TakeTransport) -> Void) {
+        guard let session, var transport else { return }
+        transport.seek(toFrame: session.playedFrames)
+        change(&transport)
+        jump(toFrame: transport.position)
+    }
+
     func stop() {
         ticker?.cancel()
         ticker = nil
@@ -79,6 +109,7 @@ final class Player {
         access = nil
         isPlaying = false
         seconds = 0
+        transport = nil
         takeFolder = nil
     }
 
