@@ -39,11 +39,12 @@ final class Player {
             try? audio.setPreferredOutputNumberOfChannels(audio.maximumOutputNumberOfChannels)
             #endif
             let device = try EngineOutputDevice(name: "Interface")
-            guard Double(take.sampleRate) == device.sampleRate else {
-                status = "This Take is at \(take.sampleRate) Hz and the interface at \(Int(device.sampleRate)) Hz."
-                return
+            // A Take at another rate than the interface is converted as it's read; the interface's rate is never
+            // changed, since the mixer's clock belongs to the gig (Eric, 2026-12-02).
+            let stems = try take.stems.map {
+                PlaybackStem(usbChannels: $0.usbChannels,
+                             reader: try AudioFileStemReader(url: $0.file, outputSampleRate: device.sampleRate))
             }
-            let stems = try take.stems.map { PlaybackStem(usbChannels: $0.usbChannels, reader: try AudioFileStemReader(url: $0.file)) }
             let session = PlaybackSession(stems: stems, outputChannelCount: device.outputChannelCount)
             try session.fill()
             session.startFeeder()
@@ -55,6 +56,9 @@ final class Player {
             isPlaying = true
             transport = TakeTransport.open(take)
             var note = "\(device.outputChannelCount) outputs at \(Int(device.sampleRate)) Hz."
+            if Double(take.sampleRate) != device.sampleRate {
+                note += " Converting from the Take's \(take.sampleRate) Hz."
+            }
             if !session.unplayableUSBChannels.isEmpty {
                 note += " No output for USB \(session.unplayableUSBChannels.map(String.init).joined(separator: ", "))."
             }
@@ -77,13 +81,13 @@ final class Player {
         guard let session, var transport else { return }
         transport.seek(toFrame: frame)
         do {
-            try session.seek(toFrame: transport.position)
+            try session.seek(toFrame: outputFrame(transport.position))
         } catch {
             status = "Couldn't jump: \(error.localizedDescription)"
             return
         }
         self.transport = transport
-        seconds = Double(transport.position) / sampleRate
+        seconds = transport.seconds
     }
 
     func jumpToStart() { jump(toFrame: 0) }
@@ -93,9 +97,20 @@ final class Player {
     /// Moves from where playback is now, as the transport's Marker rules say.
     private func move(_ change: (inout TakeTransport) -> Void) {
         guard let session, var transport else { return }
-        transport.seek(toFrame: session.playedFrames)
+        transport.seek(toFrame: takeFrame(session.playedFrames))
         change(&transport)
         jump(toFrame: transport.position)
+    }
+
+    /// A Take frame as a frame at the interface's rate, and back.
+    private func outputFrame(_ takeFrame: Int) -> Int {
+        guard let rate = transport?.sampleRate else { return takeFrame }
+        return Int((Double(takeFrame) * sampleRate / Double(rate)).rounded())
+    }
+
+    private func takeFrame(_ outputFrame: Int) -> Int {
+        guard let rate = transport?.sampleRate else { return outputFrame }
+        return Int((Double(outputFrame) * Double(rate) / sampleRate).rounded())
     }
 
     func stop() {
