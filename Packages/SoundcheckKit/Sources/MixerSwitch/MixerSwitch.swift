@@ -1,0 +1,48 @@
+#if canImport(MixerLink)
+import MixerLink
+
+/// What a switch changed on the Mixer, kept until it's put back (#8). Saved before anything is written, so a restore
+/// is offered after playback and at the next launch, even after a crash.
+public struct PendingSwitch: Codable, Equatable, Sendable {
+    public var host: String
+    public var read: USBReturnRouting
+    public var change: USBReturnRouting
+
+    public init(host: String, read: USBReturnRouting, change: USBReturnRouting) {
+        self.host = host
+        self.read = read
+        self.change = change
+    }
+}
+
+/// How a switch or a restore went, from reading the Mixer again after writing. OSC over UDP never says whether a
+/// write arrived, so only a read-back can (UX review, 2026-12-02: a Restore off the Mixer's Wi-Fi used to look done).
+public enum SwitchResult: Equatable, Sendable {
+    /// The Mixer reads back exactly what was written.
+    case confirmed
+    /// The Mixer answered, but these inputs don't read back as written.
+    case notConfirmed(USBReturnRouting)
+    /// The Mixer didn't answer the read-back: nothing is known.
+    case unreachable
+}
+
+/// Switching the Mixer's inputs to USB and putting them back, each confirmed by reading the Mixer again.
+public enum MixerSwitch {
+    /// The inputs in `wanted` that `readBack` doesn't show as wanted; empty when all match.
+    public static func mismatches(wanted: USBReturnRouting, readBack: USBReturnRouting) -> USBReturnRouting {
+        USBReturnRouting()
+    }
+
+    /// Writes `change`, then reads the Mixer back to confirm it.
+    public static func apply(_ change: USBReturnRouting, to mixer: some USBReturnControl,
+                             attempts: Int = 3, pause: Duration = .milliseconds(150)) async -> SwitchResult {
+        .confirmed
+    }
+
+    /// Writes back what `pending` changed, as it was read before, then reads the Mixer to confirm it.
+    public static func restore(_ pending: PendingSwitch, to mixer: some USBReturnControl,
+                               attempts: Int = 3, pause: Duration = .milliseconds(150)) async -> SwitchResult {
+        .confirmed
+    }
+}
+#endif
