@@ -30,19 +30,37 @@ public enum SwitchResult: Equatable, Sendable {
 public enum MixerSwitch {
     /// The inputs in `wanted` that `readBack` doesn't show as wanted; empty when all match.
     public static func mismatches(wanted: USBReturnRouting, readBack: USBReturnRouting) -> USBReturnRouting {
-        USBReturnRouting()
+        var off = USBReturnRouting()
+        for (channel, on) in wanted.channels where readBack.channels[channel] != on { off.channels[channel] = on }
+        if let aux = wanted.auxReturn, readBack.auxReturn != aux { off.auxReturn = aux }
+        return off
     }
 
     /// Writes `change`, then reads the Mixer back to confirm it.
     public static func apply(_ change: USBReturnRouting, to mixer: some USBReturnControl,
                              attempts: Int = 3, pause: Duration = .milliseconds(150)) async -> SwitchResult {
-        .confirmed
+        await write(change, to: mixer, attempts: attempts, pause: pause)
     }
 
     /// Writes back what `pending` changed, as it was read before, then reads the Mixer to confirm it.
     public static func restore(_ pending: PendingSwitch, to mixer: some USBReturnControl,
                                attempts: Int = 3, pause: Duration = .milliseconds(150)) async -> SwitchResult {
-        .confirmed
+        await write(pending.read.restoring(pending.change), to: mixer, attempts: attempts, pause: pause)
+    }
+
+    /// Writes `wanted`, then reads it back up to `attempts` times, `pause` apart, until it matches. A Mixer that
+    /// stops answering is `unreachable`; one that answers but never matches is `notConfirmed` with what's off.
+    private static func write(_ wanted: USBReturnRouting, to mixer: some USBReturnControl, attempts: Int,
+                              pause: Duration) async -> SwitchResult {
+        await mixer.setUSBReturns(wanted)
+        var off = wanted
+        for attempt in 0..<max(attempts, 1) {
+            if attempt > 0 || pause > .zero { try? await Task.sleep(for: pause) }
+            guard let readBack = try? await mixer.usbReturns() else { return .unreachable }
+            off = mismatches(wanted: wanted, readBack: readBack)
+            if off.isEmpty { return .confirmed }
+        }
+        return .notConfirmed(off)
     }
 }
 #endif
