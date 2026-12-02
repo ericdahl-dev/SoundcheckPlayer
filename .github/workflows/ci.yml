@@ -13,6 +13,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  package-tests:
+    name: Package tests
+    # Standard GitHub-hosted runner, free for public repositories.
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test SoundcheckKit
+        working-directory: Packages/SoundcheckKit
+        run: swift test
+
   build:
     name: App (${{ matrix.platform }})
     # Standard GitHub-hosted runner: free for public repositories. Never -large/-xlarge (always billed).
