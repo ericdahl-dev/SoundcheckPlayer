@@ -55,7 +55,7 @@ final class MixerRouting {
             let change = read.switchingOn(usbChannels: usbChannels)
             return change.isEmpty ? .nothingToSwitch : .switchNeeded(read: read, change: change)
         } catch {
-            return .unreachable("The mixer at \(address) didn't answer: \(error).")
+            return .unreachable("No mixer answered at \(address).")
         }
     }
 

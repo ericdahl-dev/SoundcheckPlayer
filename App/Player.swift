@@ -35,12 +35,16 @@ final class Player {
             #if os(iOS)
             let audio = AVAudioSession.sharedInstance()
             try audio.setCategory(.playback, mode: .default)
+            // Ask for the Take's rate before the output starts: the iPhone's own speaker runs at 44.1 kHz until asked,
+            // and a 48 kHz Take then couldn't play (Eric's iPhone, 2026-12-02). An interface that can't change keeps
+            // its rate, and the check below says so.
+            try? audio.setPreferredSampleRate(Double(take.sampleRate))
             try audio.setActive(true)
             try? audio.setPreferredOutputNumberOfChannels(audio.maximumOutputNumberOfChannels)
             #endif
             let device = try EngineOutputDevice(name: "Interface")
             guard Double(take.sampleRate) == device.sampleRate else {
-                status = "This Take is at \(take.sampleRate) Hz and the interface at \(Int(device.sampleRate)) Hz."
+                status = "This Take is at \(take.sampleRate) Hz and the output at \(Int(device.sampleRate)) Hz, which can't change to match."
                 return
             }
             let stems = try take.stems.map { PlaybackStem(usbChannels: $0.usbChannels, reader: try AudioFileStemReader(url: $0.file)) }
