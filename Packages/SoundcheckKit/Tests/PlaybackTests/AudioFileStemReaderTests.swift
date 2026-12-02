@@ -7,6 +7,9 @@ import Testing
 
 /// A Take recorded at one rate plays into a mixer at another (Eric, 2026-12-02: a show recorded at 44.1 kHz, a gig
 /// mixer at 96 kHz). These read real WAV files through AVAudioConverter, so they run on macOS only.
+/// The rates shows are most often recorded and mixed at (Eric, 2026-12-02).
+let commonRates: [Double] = [44_100, 48_000, 88_200, 96_000]
+
 @Suite("Stem reader sample rates")
 struct AudioFileStemReaderTests {
     /// Writes a mono 32-bit float WAV of `seconds` of a `hz` sine at amplitude 0.5, and returns its URL.
@@ -43,16 +46,16 @@ struct AudioFileStemReaderTests {
         zip(samples, samples.dropFirst()).filter { ($0 < 0) != ($1 < 0) }.count
     }
 
-    @Test("At the file's own rate the samples come through untouched")
-    func sameRate() throws {
-        let url = try Self.sineFile(rate: 48_000, seconds: 0.25)
-        let samples = try Self.readAll(try AudioFileStemReader(url: url, outputSampleRate: 48_000))
-        #expect(samples.count == 12_000)
-        #expect(abs(samples[12] - 0.5 * Float(sin(2 * .pi * 1000 * 12 / 48_000.0))) < 1e-6)
+    @Test("At the file's own rate the samples come through untouched", arguments: commonRates)
+    func sameRate(rate: Double) throws {
+        let url = try Self.sineFile(rate: rate, seconds: 0.25)
+        let samples = try Self.readAll(try AudioFileStemReader(url: url, outputSampleRate: rate))
+        #expect(samples.count == Int(rate / 4))
+        #expect(abs(samples[12] - 0.5 * Float(sin(2 * .pi * 1000 * 12 / rate))) < 1e-6)
     }
 
-    @Test("A 44.1 kHz Take plays into a 96 kHz mixer: same length in seconds, same pitch, same level",
-          arguments: [(44_100.0, 96_000.0), (96_000.0, 44_100.0), (48_000.0, 44_100.0), (44_100.0, 48_000.0)])
+    @Test("A Take at any common rate plays at any other: same length in seconds, same pitch, same level",
+          arguments: commonRates.flatMap { from in commonRates.filter { $0 != from }.map { (from, $0) } })
     func converts(rates: (Double, Double)) throws {
         let (fileRate, outputRate) = rates
         let url = try Self.sineFile(rate: fileRate)
