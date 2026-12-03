@@ -199,10 +199,12 @@ final class Player {
     private func refresh() {
         var now = controller.snapshot()
         let levels = now.levels
+        let stemLevels = now.stemLevels
         now.levels = []
+        now.stemLevels = []
         // Only a change redraws what reads the snapshot; the levels go to the meters alone.
         if now != snapshot { snapshot = now }
-        let fresh = MeterLanes.lanes(stems: meterStems, outputs: now.output?.channelCount)
+        let fresh = MeterLanes.lanes(stems: meterStems, outputs: now.output?.channelCount, previewMix: now.previewMixing)
         if fresh != lanes {
             lanes = fresh
             meterModel.reset(channelCount: fresh.count)
@@ -211,9 +213,11 @@ final class Player {
         let elapsed = (clock - lastMeterRead).components
         lastMeterRead = clock
         let seconds = min(max(Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18, 0.001), 0.25)
-        // Lane n shows output n; paused, nothing plays, so the meters fall.
+        // Lane n shows output n, or in the preview mix its own Stem's level before the mix (#65); paused, nothing
+        // plays, so the meters fall.
+        let source = now.previewMixing ? stemLevels : levels
         meterModel.update(from: fresh.map { lane in
-            let level = levels.indices.contains(lane.channel - 1) ? levels[lane.channel - 1] : OutputLevel(peak: 0, meanRectified: 0, frames: 0)
+            let level = source.indices.contains(lane.channel - 1) ? source[lane.channel - 1] : OutputLevel(peak: 0, meanRectified: 0, frames: 0)
             return ChannelLevel(peak: level.peak, meanRectified: level.meanRectified, frames: level.frames)
         }, seconds: seconds)
     }

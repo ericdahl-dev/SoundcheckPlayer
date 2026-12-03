@@ -49,6 +49,15 @@ struct MeterLanesTests {
         #expect(lanes.map(\.kind) == [.empty, .playing, .unplayable])
     }
 
+    @Test("In the preview mix (#65), every Stem's lane is in the mix, past the outputs too; empty channels stay empty")
+    func previewInMix() {
+        let lanes = MeterLanes.lanes(stems: [.init(name: "Drums", usbChannels: [1, 2]), .init(name: "Synth", usbChannels: [22])],
+                                     outputs: 2, previewMix: true)
+        let expected: [MeterLane.Kind] = [.inMix, .inMix] + Array(repeating: MeterLane.Kind.empty, count: 19) + [.inMix]
+        #expect(lanes.map(\.kind) == expected)
+        #expect(lanes.prefix(2).map(\.pair) == [MeterLane.Pair.left, .right], "still a linked pair")
+    }
+
     @Test("No Stems, no lanes")
     func none() {
         #expect(MeterLanes.lanes(stems: [], outputs: 18).isEmpty)

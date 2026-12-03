@@ -209,7 +209,7 @@ private struct LaneMarks: View {
             let start = (geometry.size.width - total) / 2
             ForEach(lanes, id: \.channel) { lane in
                 let x = start + Double(lane.channel - 1) * step
-                if lane.kind != .playing {
+                if lane.kind == .empty || lane.kind == .unplayable {
                     Rectangle()
                         .fill(Color.screenBackground.opacity(0.6))
                         .frame(width: width, height: geometry.size.height)
@@ -249,6 +249,8 @@ private struct LaneMarks: View {
         if !unplayable.isEmpty, let outputs {
             parts.append("Channel\(unplayable.count == 1 ? "" : "s") \(PlaybackStatus.ranges(unplayable)) won't play: the interface has \(outputs) output\(outputs == 1 ? "" : "s").")
         }
+        let mixed = lanes.filter { $0.kind == .inMix }.map(\.channel)
+        if !mixed.isEmpty { parts.append("Channel\(mixed.count == 1 ? "" : "s") \(PlaybackStatus.ranges(mixed)) in the preview mix.") }
         for lane in lanes where lane.pair == .left {
             parts.append("\(lane.name ?? "A Stem") is a stereo pair on channels \(lane.channel) and \(lane.channel + 1).")
         }
@@ -288,7 +290,7 @@ private struct LaneNameMarks: View {
                         .frame(width: length, height: layout.laneWidth - 2)
                         .rotationEffect(.degrees(-90))
                         .position(x: x, y: meterBottom - 2 - length / 2)
-                        .opacity(lane.kind == .playing ? 1 : 0.5)
+                        .opacity(lane.kind == .playing || lane.kind == .inMix ? 1 : 0.5)
                 }
                 .allowsHitTesting(false)
             case .onTouch:

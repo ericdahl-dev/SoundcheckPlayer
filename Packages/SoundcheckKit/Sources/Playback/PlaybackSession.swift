@@ -35,6 +35,10 @@ public final class PlaybackSession: @unchecked Sendable {
     private let mixRoutes: [[[(output: Int, gain: Float)]]]
     /// In the preview: one sum per output, `chunkFrames` long, mixed by the feeder before it writes the rings.
     private let mixBuffers: [UnsafeMutablePointer<Float>]
+    /// In the preview: each Stem's own level before the sum (#65), and for each USB Channel (from 0) the Stem and
+    /// channel feeding it, first Stem first.
+    private let stemMeters: StemMeters?
+    private let meterSources: [(stem: Int, channel: Int)?]
     /// The preview limiter's gain, carried from one chunk to the next. Only `fill()` touches it, under `fillLock`.
     private var limiterGain: Float = 1
 
@@ -118,6 +122,21 @@ public final class PlaybackSession: @unchecked Sendable {
         }
         self.rings = rings
         meters = OutputMeters(outputCount: outputChannelCount)
+        if previewMix {
+            let last = stems.flatMap(\.usbChannels).max() ?? 0
+            var sources = [(stem: Int, channel: Int)?](repeating: nil, count: max(last, 0))
+            for (s, stem) in stems.enumerated() {
+                for (c, usb) in stem.usbChannels.prefix(max(stem.reader.channelCount, 1)).enumerated()
+                where usb >= 1 && sources[usb - 1] == nil {
+                    sources[usb - 1] = (s, c)
+                }
+            }
+            meterSources = sources
+            stemMeters = StemMeters(channelCount: sources.count)
+        } else {
+            meterSources = []
+            stemMeters = nil
+        }
         unplayableUSBChannels = unplayable.sorted()
         scratch = stems.map { stem in
             (0..<max(stem.reader.channelCount, 1)).map { _ in
@@ -184,6 +203,10 @@ public final class PlaybackSession: @unchecked Sendable {
     /// Each output's peak and average level since the last call (#25): silence while paused, as nothing plays.
     public func takeLevels() -> [OutputLevel] { meters.take() }
 
+    /// In the preview mix (#65): each USB Channel's own level, before the sum, over what has played since the last
+    /// call; one per channel up to the last with a Stem. Empty with the preview off.
+    public func takeStemLevels() -> [OutputLevel] { stemMeters?.take(playedTo: playedFrames) ?? [] }
+
     private static func handler(rings: [MonitorRing?], transport: Transport, meters: OutputMeters) -> AudioOutputHandler {
         // The array is never changed after init, so reading it on the audio thread neither allocates nor locks.
         return { block in
@@ -236,7 +259,11 @@ public final class PlaybackSession: @unchecked Sendable {
             }
             if isPreviewMix {
                 // The preview's sum (#39), here on the feeder, never the audio thread. A Stem that ended sooner adds
-                // nothing past its end.
+                // nothing past its end. Each Stem's own level is kept first, against the frames it will play at.
+                stemMeters?.record(start: fed.load(ordering: .relaxed), frames: longest) { usb in
+                    guard let source = meterSources[usb] else { return nil }
+                    return (UnsafePointer(scratch[source.stem][source.channel]), counts[source.stem])
+                }
                 for buffer in mixBuffers { buffer.update(repeating: 0, count: longest) }
                 for (s, channels) in mixRoutes.enumerated() {
                     for (c, outputs) in channels.enumerated() {
