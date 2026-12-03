@@ -269,7 +269,7 @@ public final class PlaybackController: @unchecked Sendable {
     }
 
     /// A Swift error's own description; a Foundation error's localized one.
-    static func describe(_ error: Error) -> String {
+    public static func describe(_ error: Error) -> String {
         type(of: error as Any) is NSError.Type ? error.localizedDescription : String(describing: error)
     }
 }
