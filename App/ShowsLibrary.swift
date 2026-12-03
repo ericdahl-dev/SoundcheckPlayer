@@ -3,12 +3,13 @@ import Destinations
 import Foundation
 import Observation
 import Shows
+import ShowTakes
 import StemFolder
 
 /// The folder the operator chose in Files (#3, #23): a DAW's folder of Stems, a folder of such folders, or
 /// ShowRecorder's (On My iPhone > ShowRecorder, or its Drive folder), or one holding both. ShowRecorder's Shows are
-/// read by ShowKit's ShowList, everything else that holds audio by StemFolderScan. Remembered with a security-scoped
-/// bookmark, the same way ShowRecorder remembers its Drive folder.
+/// read from each Copy there by ShowRecorderFolder (#5), everything else that holds audio by StemFolderScan. Remembered
+/// with a security-scoped bookmark, the same way ShowRecorder remembers its Drive folder.
 @MainActor
 @Observable
 final class ShowsLibrary {
@@ -41,7 +42,7 @@ final class ShowsLibrary {
         let found: (shows: [ShowSummary], folders: [StemFolderSummary], name: String?) = await Task.detached {
             guard let access = store.beginAccess() else { return ([], [], nil) }
             defer { access.end() }
-            return (ShowList.read(device: Self.showsFolder(in: access.folder), drive: nil),
+            return (ShowRecorderFolder(picked: access.folder).shows(),
                     StemFolderScan.stemFolders(in: access.folder), access.folder.lastPathComponent)
         }.value
         shows = found.shows
@@ -49,13 +50,13 @@ final class ShowsLibrary {
         folderName = found.name
     }
 
-    /// The Takes of `show`, each opened to play, with the folder held open for as long as it plays.
-    func takes(of show: ShowSummary) async -> (takes: [TakeContents], access: DriveAccess?) {
+    /// The Takes of `show`, each opened from the Copy best to play (one without Gaps when there is one, #5), with the
+    /// folder held open for as long as it plays.
+    func takes(of show: ShowSummary) async -> (takes: [ShowTake], access: DriveAccess?) {
         let store = store
         return await Task.detached {
             guard let access = store.beginAccess() else { return ([], nil) }
-            let folder = Self.showsFolder(in: access.folder).appending(path: show.name, directoryHint: .isDirectory)
-            return (ShowList.takes(deviceShow: folder, driveShow: nil), access)
+            return (ShowRecorderFolder(picked: access.folder).takes(ofShow: show.name), access)
         }.value
     }
 
@@ -75,13 +76,6 @@ final class ShowsLibrary {
             return ChannelMapping(probe: AudioFileProbe(), store: SavedMappingStore(defaults: .standard))
                 .load(folder.folder, files: folder.files).assignments
         }.value
-    }
-
-    /// ShowRecorder keeps Device Shows in its Documents' "Shows" folder; a Drive folder holds Show folders directly.
-    nonisolated static func showsFolder(in folder: URL) -> URL {
-        let shows = folder.appending(path: "Shows", directoryHint: .isDirectory)
-        var isDirectory: ObjCBool = false
-        return FileManager.default.fileExists(atPath: shows.path, isDirectory: &isDirectory) && isDirectory.boolValue ? shows : folder
     }
 }
 

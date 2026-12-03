@@ -6,6 +6,7 @@ import Foundation
 import Observation
 import Playback
 import Shows
+import ShowTakes
 import StemFolder
 
 /// The screen's view of playback (#31): a thin @Observable shell over SoundcheckKit's PlaybackController, which owns
@@ -69,16 +70,10 @@ final class Player {
         #endif
     }
 
-    func play(_ take: TakeContents, access: DriveAccess?) {
-        let item = PlaybackItem(
-            stems: take.stems.map { stem in
-                let file = stem.file
-                return .init(usbChannels: stem.usbChannels) { rate in try AudioFileStemReader(url: file, outputSampleRate: rate) }
-            },
-            sampleRate: Double(take.sampleRate), lengthFrames: TakeTransport.open(take).lengthFrames,
-            markers: take.markers.map(\.position), sourceRates: [Double(take.sampleRate)])
-        start(item, folder: take.folder, access: access,
-              markers: take.markers.map { NamedMarker(position: $0.position, name: $0.name) })
+    /// A ShowRecorder Take on its channels (#5), saying so when its Gaps play as silence.
+    func play(_ take: ShowTake, access: DriveAccess?) {
+        start(PlaybackItem(take: take), folder: take.contents.folder, access: access,
+              markers: take.contents.markers.map { NamedMarker(position: $0.position, name: $0.name) })
     }
 
     /// A folder of Stems on the channels `assignments` give (#23). Its files may differ in rate: Take frames are
