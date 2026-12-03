@@ -17,8 +17,8 @@ let package = Package(
     ],
     dependencies: [
         // Shared with ShowRecorder, pinned exactly. 0.3.0 adds the X-Air USB return trims (#76); 0.3.1 builds on Linux.
-        // This commit adds the X32's and M32's input blocks (#104); it is pinned by commit until its tag is pushed.
-        .package(url: "https://github.com/ericdahl-dev/ShowKit", revision: "f045ffc1abb969f9aed93cc5f9564c2584d7c55a"),
+        // 0.4.0 adds the X32's and M32's input blocks (#104).
+        .package(url: "https://github.com/ericdahl-dev/ShowKit", exact: "0.4.0"),
     ],
     targets: [
         // Streaming a Take's Stems to the interface's outputs, each to the USB return of the channel it was recorded

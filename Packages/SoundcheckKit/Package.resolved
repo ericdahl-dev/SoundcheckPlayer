@@ -1,12 +1,13 @@
 {
-  "originHash" : "eeaf0ef311dd26367f85b3b1252fe9aa31f5e12b4940b42e6a15834c12912347",
+  "originHash" : "4f1c1ee5399c44b108f5eb392582132b88fc2973ee26a2056ec03563bbe98a4e",
   "pins" : [
     {
       "identity" : "showkit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ericdahl-dev/ShowKit",
       "state" : {
-        "revision" : "f045ffc1abb969f9aed93cc5f9564c2584d7c55a"
+        "revision" : "f045ffc1abb969f9aed93cc5f9564c2584d7c55a",
+        "version" : "0.4.0"
       }
     }
   ],
