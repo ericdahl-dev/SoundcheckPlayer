@@ -30,3 +30,21 @@ export function showRecorderLink(path = "/", campaign: Campaign = "landing"): st
 
 // Where people ask for help, and the contact on /privacy and /support. Every contact link reads this one constant.
 export const SUPPORT_CONTACT_URL = `mailto:${CONTACT_EMAIL}`;
+
+// The crawlers that feed AI search and assistants, named in robots.txt so the policy is explicit: all of them may
+// read the site. The same list as showrecorder.app; training crawlers (Google-Extended, Applebot-Extended, CCBot)
+// are included on purpose.
+export const AI_CRAWLERS = [
+  "GPTBot",
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "ClaudeBot",
+  "Claude-SearchBot",
+  "Claude-User",
+  "PerplexityBot",
+  "Perplexity-User",
+  "Google-Extended",
+  "Applebot",
+  "Applebot-Extended",
+  "CCBot",
+];

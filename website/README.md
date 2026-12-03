@@ -53,6 +53,8 @@ changes.
   that "virtual soundcheck" is always lowercase.
 - `tests/chat.test.ts` checks the support chat: the SDK loads only on a click and only once, the email fallback, the
   bubble on every page but `/support`, no resource hints to the chat host, and the chat host in the CSP.
+- `tests/robots.test.ts` checks that robots.txt allows every crawler, names the AI crawlers (`AI_CRAWLERS` in
+  `lib/site.ts`) and blocks nothing.
 - `tests/analytics.test.ts` checks the PostHog setup, the `?internal=1` opt-out and the Content-Security-Policy.
 - `tests/structuredData.test.tsx` checks the SoftwareApplication data restates the page and states no price, offer,
   rating, review or download link.
