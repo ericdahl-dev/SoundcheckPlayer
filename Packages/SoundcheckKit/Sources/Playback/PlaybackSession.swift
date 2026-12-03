@@ -35,7 +35,7 @@ public final class PlaybackSession: @unchecked Sendable {
     /// What the audio thread shares with the rest: a class, since atomics can't be copied into the handler.
     private final class Transport: Sendable {
         let paused = Atomic<Bool>(true)
-        /// The Take frame the outputs have played up to.
+        /// The frame (at the output's rate) the outputs have played up to.
         let played = Atomic<Int>(0)
         /// Frames written to every ring since the session began, counted once all rings have them. Only the feeder
         /// stores it.
@@ -51,7 +51,7 @@ public final class PlaybackSession: @unchecked Sendable {
         var jumpPending: Bool { jumpAsked.load(ordering: .acquiring) != jumpDone.load(ordering: .acquiring) }
     }
     private let transport = Transport()
-    /// The Take frame the feeder has read up to.
+    /// The frame (at the output's rate) the feeder has read up to.
     private let fed = Atomic<Int>(0)
     private let readAllStems = Atomic<Bool>(false)
     private let stopFeeding = Atomic<Bool>(false)
@@ -98,18 +98,19 @@ public final class PlaybackSession: @unchecked Sendable {
     public func play() { transport.paused.store(false, ordering: .releasing) }
     public func pause() { transport.paused.store(true, ordering: .releasing) }
 
-    /// The Take frame the outputs have played up to; right after a jump, the frame jumped to.
+    /// The frame (at the output's rate) the outputs have played up to; right after a jump, the frame jumped to.
+    /// PlaybackController turns these into Take frames (#31).
     public var playedFrames: Int {
         transport.jumpPending ? transport.jumpTarget.load(ordering: .acquiring) : transport.played.load(ordering: .acquiring)
     }
-    /// The Take frame read from the Stems into the rings so far.
+    /// The frame (at the output's rate) read from the Stems into the rings so far.
     public var fedFrames: Int { fed.load(ordering: .acquiring) }
     /// Every Stem has been read to its end and everything read has played.
     public var isFinished: Bool {
         !transport.jumpPending && readAllStems.load(ordering: .acquiring) && playedFrames >= fedFrames
     }
 
-    /// Jumps to Take frame `frame` (#4), playing or paused. The outputs go on from exactly that frame; until the
+    /// Jumps to output frame `frame` (#4), playing or paused. The outputs go on from exactly that frame; until the
     /// read-ahead catches up they play silence and the position stays put. Never on the audio thread.
     public func seek(toFrame frame: Int) throws {
         let target = max(frame, 0)
