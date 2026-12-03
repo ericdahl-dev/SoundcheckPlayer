@@ -42,6 +42,8 @@ public enum SwitchResult: Equatable, Sendable {
     case unreachable
     /// The Mixer answered, but these USB trims don't read back as written (#76).
     case trimsNotConfirmed(USBReturnTrims)
+    /// Refused: a restore is still pending on the Mixer at this other address (#64), so nothing was saved or sent.
+    case otherMixerPending(String)
 }
 
 /// Switching the Mixer's inputs to USB and putting them back, each confirmed by reading the Mixer again.
