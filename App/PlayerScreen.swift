@@ -1,3 +1,4 @@
+import Appearance
 import Meters
 import MixerLink
 import MixerSwitch
@@ -12,7 +13,7 @@ import SwiftUI
 struct PlayerContent {
     /// The screen's title: "Take 2", or the folder's name.
     var title: String
-    /// Said above the interface line: the Show a Take is from.
+    /// The Show a Take is from, or a folder's Stem count.
     var subtitle: String?
     var folder: URL
     var stems: [MeterLanes.Stem]
@@ -20,6 +21,14 @@ struct PlayerContent {
     var colors: [Int: MixerColor] = [:]
     var markers: [Player.NamedMarker] = []
     var lengthSeconds: Double = 0
+    /// A Folder of Stems, not a ShowRecorder Take.
+    var isFolder = false
+
+    /// The context row (#67): "Saturday Show · Take 2", or "Scarlett · 13 Stems".
+    var contextLine: String {
+        guard let subtitle else { return title }
+        return isFolder ? "\(title) · \(subtitle)" : "\(subtitle) · \(title)"
+    }
 }
 
 extension PlayerContent {
@@ -40,60 +49,185 @@ extension PlayerContent {
     }
 }
 
-/// The player screen (#25), like ShowRecorder's record screen: a meter for each channel fills the screen, the name,
-/// interface and routing sit on top, and big transport controls sit at the bottom, usable with one hand.
+/// The player screen (#25, #67), a sibling of ShowRecorder's record screen: a one-row header with status chips, the
+/// meters filling the screen, then the Markers, the clock and the transport, with Play in Record's place. On a
+/// landscape iPhone, ShowRecorder's landscape: a 44 pt top row, the meters at full height and a transport column.
 struct PlayerScreen: View {
     let content: PlayerContent
     let player: Player
     let routing: MixerRouting
     /// Play when this isn't loaded yet: the start flow (#32).
     let start: () -> Void
+    /// A Folder of Stems' channel mapping; nil for a Take.
+    var editChannels: (() -> Void)?
 
     @State private var idleMeters = MeterModel()
+    @State private var sheet: PlayerSheet?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.appearanceMode) private var mode
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPushed
 
     private var flow: StartFlow { routing.flow }
     private var isCurrent: Bool { player.takeFolder == content.folder }
     private var isReading: Bool { flow.step == .reading(content.folder) }
     private var isLandscapePhone: Bool { verticalSizeClass == .compact }
     private var lanes: [MeterLane] { isCurrent ? player.lanes : MeterLanes.lanes(stems: content.stems, outputs: nil) }
+    private var tones: Tones { Tones(mode: mode) }
+
+    private var state: PlayerState {
+        let snapshot = player.snapshot
+        let current = isCurrent
+        return PlayerState(
+            isLoaded: current, isPlaying: current && player.isPlaying, interface: current ? snapshot.output?.name : nil,
+            outputs: current ? snapshot.output?.channelCount : nil, sampleRate: current ? snapshot.output?.sampleRate : nil,
+            previewOffered: current && snapshot.previewOffered, previewMixing: current && snapshot.previewMixing,
+            mixer: routing.address.isEmpty ? nil : routing.address,
+            switched: routing.pending.map { pending in
+                // In USB Channels, as the lanes are numbered: the aux return is USB 17-18 on an X-Air.
+                let usb = pending.change.channels.filter(\.value).map(\.key) + (pending.change.auxReturn == true ? [17, 18] : [])
+                return PlaybackStatus.ranges(usb).replacingOccurrences(of: "–", with: "-")
+            },
+            unplayableChannels: current ? lanes.filter { $0.kind == .unplayable }.count : 0,
+            stemCount: content.stems.count)
+    }
 
     var body: some View {
         Group {
             if isLandscapePhone {
-                // Short screen: the meters keep the full height, and the transport is a column at the side.
-                HStack(spacing: 0) {
-                    VStack(spacing: 4) {
-                        PlayerHeader(content: content, player: player, routing: routing, isCurrent: isCurrent, compact: true)
-                        meters
-                    }
-                    VStack(spacing: 8) {
-                        MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent)
-                        TransportBar(player: player, isCurrent: isCurrent, isReading: isReading, hasMarkers: !content.markers.isEmpty,
-                                     lengthSeconds: content.lengthSeconds, column: true, play: play)
-                    }
-                    .frame(width: 260)
-                    .padding(.trailing, 8)
-                }
+                landscape
             } else {
-                VStack(spacing: 0) {
-                    PlayerHeader(content: content, player: player, routing: routing, isCurrent: isCurrent, compact: false)
-                    meters
-                    MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent)
-                        .padding(.top, 8)
-                    TransportBar(player: player, isCurrent: isCurrent, isReading: isReading, hasMarkers: !content.markers.isEmpty,
-                                 lengthSeconds: content.lengthSeconds, column: false, play: play)
-                        .padding(.horizontal)
-                        .padding(.bottom, 8)
-                }
+                portrait
             }
         }
         .modifier(StartDialog(flow: flow))
         .navigationTitle(content.title)
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
+        #else
+        .navigationBarBackButtonHidden()
         #endif
         .onAppear { idleMeters.reset(channelCount: lanes.count) }
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .settings: SettingsSheet(routing: routing)
+            case .mixer: MixerView(routing: routing)
+            case .channels:
+                ChannelsSheet(content: content, lanes: lanes, status: isCurrent ? player.status : nil,
+                              edit: editChannels.map { edit in { self.sheet = nil; edit() } })
+            case .markers: MarkersSheet(markers: content.markers, player: player, isCurrent: isCurrent)
+            }
+        }
+    }
+
+    // MARK: - Layouts
+
+    private var portrait: some View {
+        VStack(spacing: 12) {
+            VStack(spacing: 8) {
+                header
+                PlayerStatusStrip(chips: PlayerChips.chips(for: state), tap: tap)
+                RestoreBanner(routing: routing, player: player)
+            }
+            .padding(.horizontal, 16)
+            meters
+            VStack(spacing: 10) {
+                if !content.markers.isEmpty {
+                    MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent)
+                }
+                MarkerProgress(content: content, player: player, isCurrent: isCurrent)
+                    .padding(.horizontal, 16)
+                clockRow(size: 44)
+                contextRow.padding(.horizontal, 16)
+                TransportRow(player: player, isCurrent: isCurrent, isReading: isReading,
+                             jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
+                    .frame(maxWidth: 560)
+                    .padding(.horizontal, 16)
+            }
+            .padding(.bottom, 8)
+        }
+        .padding(.top, 4)
+    }
+
+    private var landscape: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 10) {
+                header.frame(maxWidth: 260, alignment: .leading)
+                PlayerStatusStrip(chips: PlayerChips.chips(for: state), tap: tap)
+                settingsButton
+            }
+            .frame(height: 44)
+            .padding(.horizontal, 8)
+            HStack(alignment: .top, spacing: 8) {
+                VStack(spacing: 4) {
+                    RestoreBanner(routing: routing, player: player)
+                    meters
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(content.title).font(.headline).lineLimit(1)
+                        clockText(size: 22)
+                    }
+                    MarkerProgress(content: content, player: player, isCurrent: isCurrent)
+                    if !content.markers.isEmpty {
+                        MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, vertical: true)
+                    } else {
+                        Spacer(minLength: 0)
+                    }
+                    TransportColumn(player: player, isCurrent: isCurrent, isReading: isReading,
+                                    jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
+                }
+                .frame(width: 216)
+                .padding(.bottom, 4)
+            }
+            .padding(.horizontal, 8)
+        }
+    }
+
+    // MARK: - Pieces
+
+    /// Back, the dot and word with the interface line, and (portrait) the gear. The nav bar is hidden.
+    private var header: some View {
+        let state = state
+        let status = PlayerHeader.status(state)
+        return HStack(spacing: 10) {
+            if isPushed {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.backward").font(.body.weight(.semibold))
+                        .frame(width: 40, height: 40).background(tones.quietFill, in: Circle()).tapTarget()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Back")
+            }
+            Circle().fill(dotColor(status)).frame(width: 9, height: 9).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(status.word).font(.headline)
+                Text(PlayerHeader.line(state)).font(.subheadline).secondaryText().lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            if !isLandscapePhone { settingsButton }
+        }
+        .foregroundStyle(tones.primary)
+        .frame(minHeight: 44)
+    }
+
+    private var settingsButton: some View {
+        Button { sheet = .settings } label: {
+            Image(systemName: "gearshape").font(.body.weight(.semibold))
+                .frame(width: 40, height: 40).background(tones.quietFill, in: Circle()).tapTarget()
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(tones.primary)
+        .accessibilityLabel("Settings")
+    }
+
+    private func dotColor(_ status: PlayerHeader.Status) -> Color {
+        switch status {
+        case .playing: Color(Palette.meter(.green, mode: mode == .system ? .dark : mode))
+        case .preview: tones.info
+        case .paused, .ready: tones.secondary
+        }
     }
 
     private var meters: some View {
@@ -115,8 +249,7 @@ struct PlayerScreen: View {
                     }
                 }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, isLandscapePhone ? 0 : 16)
         .frame(maxHeight: .infinity)
     }
 
@@ -128,68 +261,126 @@ struct PlayerScreen: View {
         }
     }
 
+    private var seconds: Double { isCurrent ? player.seconds : 0 }
+    private var length: Double { isCurrent && player.lengthSeconds > 0 ? player.lengthSeconds : content.lengthSeconds }
+
+    private func clockText(size: CGFloat) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(clock(seconds)).font(.system(size: size, weight: .semibold)).monospacedDigit()
+            Text("of \(clock(length))").font(.subheadline).monospacedDigit().secondaryText()
+        }
+        .foregroundStyle(tones.primary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Position \(clock(seconds)) of \(clock(length))")
+    }
+
+    private func clockRow(size: CGFloat) -> some View {
+        clockText(size: size).frame(maxWidth: .infinity)
+    }
+
+    /// "Saturday Show · Take 2" with a tinted Markers or Channels link.
+    private var contextRow: some View {
+        HStack {
+            Text(content.contextLine).font(.subheadline).foregroundStyle(tones.primary).lineLimit(1)
+            Spacer()
+            if content.markers.isEmpty {
+                Button { sheet = .channels } label: { Label("Channels", systemImage: "list.bullet").tapTarget() }
+                    .font(.subheadline.weight(.medium))
+            } else {
+                Button { sheet = .markers } label: { Label("Markers", systemImage: "list.bullet").tapTarget() }
+                    .font(.subheadline.weight(.medium))
+            }
+        }
+        .frame(maxWidth: 560)
+    }
+
+    private func tap(_ kind: PlayerChip.Kind) {
+        switch kind {
+        case .mixer, .handSet, .routing: sheet = .mixer
+        case .stems, .wontPlay: sheet = .channels
+        case .previewOn: player.setPreview(false)
+        case .previewOff: player.setPreview(true)
+        }
+    }
+
     private func play() {
         if isCurrent { player.togglePause() } else { start() }
     }
 }
 
-/// The top of the screen: the Show, the interface and its rate with the status line, and the Mixer's routing. Restore
-/// is on the restore banner above, as on every screen (#36).
-private struct PlayerHeader: View {
-    let content: PlayerContent
-    let player: Player
-    let routing: MixerRouting
-    let isCurrent: Bool
-    let compact: Bool
+/// What opens over the player screen.
+enum PlayerSheet: String, Identifiable {
+    case settings, mixer, channels, markers
+    var id: String { rawValue }
+}
+
+/// One line of chips (#67), as on ShowRecorder's record screen: quiet when fine, filled when something needs doing.
+/// Every chip has an icon and words, so none relies on color; at accessibility text sizes they go icon-only.
+struct PlayerStatusStrip: View {
+    let chips: [PlayerChip]
+    let tap: (PlayerChip.Kind) -> Void
+    @Environment(\.appearanceMode) private var mode
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 2 : 4) {
-            if let subtitle = content.subtitle, !compact {
-                Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-            }
-            HStack(spacing: 6) {
-                Image(systemName: "hifispeaker.2").accessibilityHidden(true)
-                Text(interfaceLine).lineLimit(compact ? 1 : 2)
-            }
-            .font(.subheadline)
-            if isCurrent, !compact, let status = player.status {
-                Text(status).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            if isCurrent, !compact, player.snapshot.previewOffered {
-                // A prep preview, not the soundcheck (#39): the status line says so while it plays.
-                Toggle("Preview: mix all Stems to \(player.snapshot.output?.channelCount == 1 ? "mono" : "stereo")",
-                       isOn: Binding(get: { player.snapshot.previewMixing }, set: { player.setPreview($0) }))
-                    .font(.subheadline)
-            }
-            routingRow
-            if case .playing(content.folder, let notice?) = routing.flow.step, !compact {
-                Text(notice).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal)
-        .padding(.top, compact ? 4 : 8)
-    }
-
-    private var interfaceLine: String {
-        guard isCurrent, let output = player.snapshot.output else { return "Press Play to open the audio interface." }
-        return "\(output.name) · \(PlaybackStatus.rate(output.sampleRate))"
-    }
-
-    @ViewBuilder
-    private var routingRow: some View {
         HStack(spacing: 8) {
-            if let pending = routing.pending {
-                Image(systemName: "arrow.triangle.swap").foregroundStyle(.orange).accessibilityHidden(true)
-                let summary = pending.change.summary
-                Text("\(summary) \(ChannelWording.isPlural(summary) ? "are" : "is") on USB.").font(.subheadline)
-            } else {
-                Image(systemName: "slider.vertical.3").accessibilityHidden(true)
-                Text(routing.address.isEmpty ? "No mixer set up: set its USB returns by hand." : "Mixer inputs not switched.")
-                    .font(.subheadline)
+            ForEach(chips) { chip in
+                Button { tap(chip.kind) } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: icon(chip.kind))
+                        if !typeSize.isAccessibilitySize { Text(chip.text).lineLimit(1).minimumScaleFactor(0.7) }
+                    }
+                    .font(.system(size: 14, weight: .semibold))
+                    .padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .foregroundStyle(foreground(chip.tone))
+                    .background(background(chip.tone), in: RoundedRectangle(cornerRadius: 10))
+                    .contentShape(RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(chip.text)
+                .accessibilityHint(hint(chip.kind))
             }
         }
-        .foregroundStyle(.primary)
+    }
+
+    private func icon(_ kind: PlayerChip.Kind) -> String {
+        switch kind {
+        case .mixer: "slider.vertical.3"
+        case .handSet: "exclamationmark.triangle.fill"
+        case .routing: "arrow.left.arrow.right"
+        case .stems: "list.bullet"
+        case .wontPlay: "speaker.slash.fill"
+        case .previewOn, .previewOff: "arrow.triangle.merge"
+        }
+    }
+
+    private func hint(_ kind: PlayerChip.Kind) -> String {
+        switch kind {
+        case .mixer, .routing: "Opens the Mixer"
+        case .handSet: "Opens the USB returns to set on the mixer"
+        case .stems, .wontPlay: "Opens the channels"
+        case .previewOn: "Turns the preview off"
+        case .previewOff: "Turns the preview on"
+        }
+    }
+
+    private func foreground(_ tone: PlayerChip.Tone) -> Color {
+        let tones = Tones(mode: mode)
+        switch tone {
+        case .quiet: return tones.primary
+        case .warning: return tones.text(.chipAttention)
+        case .info: return tones.text(.alertInfo)
+        }
+    }
+
+    private func background(_ tone: PlayerChip.Tone) -> Color {
+        let tones = Tones(mode: mode)
+        switch tone {
+        case .quiet: return tones.quietFill
+        case .warning: return tones.fill(.chipAttention)
+        case .info: return tones.fill(.alertInfo)
+        }
     }
 }
 
@@ -199,6 +390,8 @@ private struct PlayerHeader: View {
 private struct LaneMarks: View {
     let lanes: [MeterLane]
     let outputs: Int?
+    @Environment(\.appearanceMode) private var mode
+    private var tones: Tones { Tones(mode: mode) }
 
     var body: some View {
         GeometryReader { geometry in
@@ -209,17 +402,25 @@ private struct LaneMarks: View {
             let start = (geometry.size.width - total) / 2
             ForEach(lanes, id: \.channel) { lane in
                 let x = start + Double(lane.channel - 1) * step
-                if lane.kind == .empty || lane.kind == .unplayable {
+                if lane.kind == .empty {
+                    // An empty channel: the track at 35%, the number dim.
                     Rectangle()
-                        .fill(Color.screenBackground.opacity(0.6))
+                        .fill(tones.background.opacity(0.65))
                         .frame(width: width, height: geometry.size.height)
                         .position(x: x + width / 2, y: geometry.size.height / 2)
                 }
                 if lane.kind == .unplayable {
+                    // Won't play (#65: only real ones): a hatched track and an orange speaker.slash, so it isn't color alone.
+                    Rectangle()
+                        .fill(tones.background.opacity(0.45))
+                        .overlay(Hatch().stroke(Color(Palette.meter(.orange, mode: mode == .system ? .dark : mode)).opacity(0.7), lineWidth: 1.5))
+                        .clipped()
+                        .frame(width: width, height: geometry.size.height - 4)
+                        .position(x: x + width / 2, y: geometry.size.height / 2)
                     Image(systemName: "speaker.slash.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
-                        .frame(width: width)
+                        .font(.system(size: min(11, max(width - 2, 6))))
+                        .foregroundStyle(Color(Palette.meter(.orange, mode: mode == .system ? .dark : mode)))
+                        .frame(width: max(width, 12))
                         .position(x: x + width / 2, y: 10)
                 }
                 if lane.pair == .left {
@@ -230,7 +431,7 @@ private struct LaneMarks: View {
                         path.addLine(to: CGPoint(x: x + step + width / 2, y: 1))
                         path.addLine(to: CGPoint(x: x + step + width / 2, y: 6))
                     }
-                    .stroke(.primary, lineWidth: 2)
+                    .stroke(tones.primary, lineWidth: 2)
                 }
             }
         }
@@ -353,154 +554,316 @@ extension MixerColor {
     }
 }
 
-/// The Markers' names above the bar, each a jump; the one playing is filled.
+
+/// Diagonal lines across a won't-play lane.
+private struct Hatch: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        var y = -rect.width
+        while y < rect.height {
+            path.move(to: CGPoint(x: 0, y: y + rect.width))
+            path.addLine(to: CGPoint(x: rect.width, y: y))
+            y += 7
+        }
+        return path
+    }
+}
+
+/// The Markers as 44 pt chips with a yellow flag, each a jump; the one playing is filled and scrolls to the gutter.
 private struct MarkerStrip: View {
     let markers: [Player.NamedMarker]
     let player: Player
     let isCurrent: Bool
+    /// The landscape column: the chips stacked.
+    var vertical = false
+    @Environment(\.appearanceMode) private var mode
 
     var body: some View {
-        if !markers.isEmpty {
-            let rate = isCurrent ? player.sampleRate : 48_000
-            let position = isCurrent ? player.snapshot.position : 0
-            let here = markers.lastIndex { $0.position <= position }
-            ScrollViewReader { reader in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(Array(markers.enumerated()), id: \.offset) { index, marker in
-                            Button {
-                                player.jump(toFrame: marker.position)
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "flag.fill").foregroundStyle(index == here ? Color.black : .orange)
-                                    Text(marker.name.isEmpty ? "Marker" : marker.name).font(.callout.weight(.semibold))
-                                    Text(clock(Double(marker.position) / rate)).font(.callout).monospacedDigit()
-                                }
-                                .padding(.horizontal, 12)
-                                .frame(minHeight: 44)
-                                .foregroundStyle(index == here ? Color.black : .primary)
-                                .background(index == here ? Color.orange : Color.secondary.opacity(0.18), in: Capsule())
-                                .contentShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(!isCurrent)
-                            .accessibilityLabel("Jump to \(marker.name.isEmpty ? "Marker" : marker.name), \(clock(Double(marker.position) / rate))")
-                            .id(index)
+        let rate = isCurrent ? player.sampleRate : 48_000
+        let position = isCurrent ? player.snapshot.position : 0
+        let here = TransportRules.markerPlaying(markers: markers.map(\.position), position: position)
+        let tones = Tones(mode: mode)
+        ScrollViewReader { reader in
+            ScrollView(vertical ? .vertical : .horizontal, showsIndicators: false) {
+                let chips = ForEach(Array(markers.enumerated()), id: \.offset) { index, marker in
+                    Button {
+                        player.jump(toFrame: marker.position)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "flag.fill").foregroundStyle(index == here ? Color.black : tones.flag)
+                            Text(marker.name.isEmpty ? "Marker" : marker.name).font(.callout.weight(.semibold)).lineLimit(1)
+                            Text(clock(Double(marker.position) / rate)).font(.callout).monospacedDigit()
+                                .foregroundStyle(index == here ? Color.black.opacity(0.7) : tones.secondary)
                         }
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 44)
+                        .frame(maxWidth: vertical ? .infinity : nil, alignment: .leading)
+                        .foregroundStyle(index == here ? Color.black : tones.primary)
+                        .background(index == here ? tones.flag : tones.quietFill, in: RoundedRectangle(cornerRadius: 10))
+                        .contentShape(RoundedRectangle(cornerRadius: 10))
                     }
+                    .buttonStyle(.plain)
+                    .disabled(!isCurrent)
+                    .accessibilityLabel("Jump to \(marker.name.isEmpty ? "Marker" : marker.name), \(clock(Double(marker.position) / rate))")
+                    .accessibilityAddTraits(index == here ? .isSelected : [])
+                    .id(index)
                 }
-                // A side gutter inside the scroll (#53): the first and last chips scroll fully into view, clear of the
-                // edge, and the playing one lines up at the gutter. Centered, it cut the first chip off in the
-                // landscape column.
-                .contentMargins(.horizontal, 16, for: .scrollContent)
-                .onChange(of: here) { _, index in
-                    if let index { withAnimation { reader.scrollTo(index, anchor: .leading) } }
+                if vertical {
+                    VStack(spacing: 6) { chips }
+                } else {
+                    HStack(spacing: 8) { chips }
                 }
+            }
+            // A side gutter inside the scroll (#53): the first and last chips scroll fully into view, and the playing one
+            // lines up at the gutter.
+            .contentMargins(.horizontal, vertical ? 0 : 16, for: .scrollContent)
+            .frame(maxHeight: vertical ? .infinity : 44)
+            .onChange(of: here) { _, index in
+                if let index { withAnimation { reader.scrollTo(index, anchor: vertical ? .top : .leading) } }
             }
         }
     }
 }
 
-/// Big Play/Pause, the jumps, and the position and length (#25). Every target is at least 60 pt and the labels are in
-/// the primary color at callout size or larger, for a dark room (#37). At accessibility text sizes the bar wraps.
-private struct TransportBar: View {
+/// The progress line under the Markers (#67): where playback is, with a tick at each Marker. Display only.
+private struct MarkerProgress: View {
+    let content: PlayerContent
+    let player: Player
+    let isCurrent: Bool
+    @Environment(\.appearanceMode) private var mode
+
+    var body: some View {
+        let tones = Tones(mode: mode)
+        let rate = isCurrent ? player.sampleRate : 48_000
+        let length = Int((isCurrent && player.lengthSeconds > 0 ? player.lengthSeconds : content.lengthSeconds) * rate)
+        let share = TransportRules.progress(position: isCurrent ? player.snapshot.position : 0, length: length)
+        let ticks = TransportRules.ticks(markers: content.markers.map(\.position), length: length)
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            ZStack(alignment: .leading) {
+                Capsule().fill(tones.quietFill).frame(height: 4)
+                Capsule().fill(tones.primary).frame(width: max(width * share, 0), height: 4)
+                ForEach(Array(ticks.enumerated()), id: \.offset) { _, tick in
+                    Rectangle().fill(tones.flag).frame(width: 2, height: 12).offset(x: min(width * tick, width - 2))
+                }
+                Circle().fill(tones.primary).frame(width: 12, height: 12).offset(x: min(max(width * share - 6, 0), width - 12))
+            }
+            .frame(height: 14)
+        }
+        .frame(height: 14)
+        .accessibilityHidden(true)
+    }
+}
+
+/// ShowRecorder's transport row (#67): Start, the previous Marker, an 88 pt Play with Record's ring, the next Marker.
+/// Every target is 64 pt or larger; with no Markers the Marker jumps dim but stay, so Play never moves.
+private struct TransportRow: View {
     let player: Player
     let isCurrent: Bool
     let isReading: Bool
-    let hasMarkers: Bool
-    let lengthSeconds: Double
-    /// The landscape column: the jumps under Play.
-    let column: Bool
+    let jumps: TransportRules.MarkerJumps
     let play: () -> Void
 
-    @Environment(\.dynamicTypeSize) private var typeSize
+    var body: some View {
+        HStack(alignment: .top) {
+            TransportButtons.start(player: player, enabled: isCurrent, size: 64, caption: true)
+            Spacer(minLength: 4)
+            TransportButtons.previous(player: player, jumps: jumps, size: 64, caption: true)
+            Spacer(minLength: 4)
+            PlayButton(player: player, isCurrent: isCurrent, isReading: isReading, size: 88, play: play)
+            Spacer(minLength: 4)
+            TransportButtons.next(player: player, jumps: jumps, size: 64, caption: true)
+        }
+    }
+}
+
+/// The landscape column's transport (#67): three 60 pt jumps over a 72 pt Play.
+private struct TransportColumn: View {
+    let player: Player
+    let isCurrent: Bool
+    let isReading: Bool
+    let jumps: TransportRules.MarkerJumps
+    let play: () -> Void
 
     var body: some View {
-        VStack(spacing: column ? 8 : 10) {
-            clockRow
-            if column || typeSize.isAccessibilitySize {
-                VStack(spacing: 8) {
-                    playButton
-                    HStack(spacing: 12) { toStart; previous; next }
-                }
-            } else {
-                // Play in the middle with a Marker jump on each side, and the start at the leading edge.
-                HStack(spacing: 0) {
-                    toStart
-                    Spacer(minLength: 4)
-                    HStack(spacing: 16) { previous; playButton; next }
-                    Spacer(minLength: 4)
-                    toStart.hidden().accessibilityHidden(true)
-                }
-                .frame(maxWidth: 560)
+        VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                TransportButtons.start(player: player, enabled: isCurrent, size: 60, caption: false)
+                TransportButtons.previous(player: player, jumps: jumps, size: 60, caption: false)
+                TransportButtons.next(player: player, jumps: jumps, size: 60, caption: false)
             }
-        }
-        .foregroundStyle(.primary)
-    }
-
-    private var clockRow: some View {
-        let seconds = isCurrent ? player.seconds : 0
-        let length = isCurrent && player.lengthSeconds > 0 ? player.lengthSeconds : lengthSeconds
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) {
-                Text(clock(seconds)).font(.title2.weight(.semibold)).monospacedDigit()
-                Text("of \(clock(length))").font(.callout).monospacedDigit().foregroundStyle(.secondary)
-            }
-            VStack(spacing: 2) {
-                Text(clock(seconds)).font(.title2.weight(.semibold)).monospacedDigit()
-                Text("of \(clock(length))").font(.callout).monospacedDigit().foregroundStyle(.secondary)
-            }
+            PlayButton(player: player, isCurrent: isCurrent, isReading: isReading, size: 72, play: play)
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Position \(clock(seconds)) of \(clock(length))")
     }
+}
 
-    private var playButton: some View {
+/// Play/Pause in Record's place: a ring around a disc, as ShowRecorder's `RecordButtonLabel`.
+private struct PlayButton: View {
+    let player: Player
+    let isCurrent: Bool
+    let isReading: Bool
+    let size: CGFloat
+    let play: () -> Void
+    @Environment(\.appearanceMode) private var mode
+
+    var body: some View {
+        let tones = Tones(mode: mode)
+        let playing = isCurrent && player.isPlaying
         Button(action: play) {
             ZStack {
-                Circle().fill(.primary)
+                Circle().strokeBorder(tones.secondary, lineWidth: 4)
+                Circle().fill(tones.primary).frame(width: size * 0.77, height: size * 0.77)
                 if isReading {
-                    ProgressView().tint(Color.screenBackground)
+                    ProgressView().tint(tones.background)
                 } else {
-                    Image(systemName: isCurrent && player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 34, weight: .bold))
-                        .foregroundStyle(Color.screenBackground)
+                    Image(systemName: playing ? "pause.fill" : "play.fill")
+                        .font(.system(size: size * 0.32, weight: .bold))
+                        .foregroundStyle(tones.background)
                 }
             }
-            .frame(width: 84, height: 84)
+            .frame(width: size, height: size)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .disabled(isReading)
-        .accessibilityLabel(isCurrent && player.isPlaying ? "Pause" : "Play")
+        .accessibilityLabel(playing ? "Pause" : "Play")
+    }
+}
+
+/// The round jumps either side of Play: Start in a quiet circle, the Marker jumps in `MarkerButtonLabel`'s yellow at 20%.
+private enum TransportButtons {
+    @MainActor
+    static func start(player: Player, enabled: Bool, size: CGFloat, caption: Bool) -> some View {
+        JumpButton(symbol: "backward.end.fill", caption: caption ? "Start" : nil, label: "Jump to the start", marker: false,
+                   enabled: enabled, dimmed: false, size: size) { player.jumpToStart() }
     }
 
-    private var toStart: some View {
-        jumpButton("backward.end.fill", "Start", label: "Jump to the start", enabled: isCurrent) { player.jumpToStart() }
+    @MainActor
+    static func previous(player: Player, jumps: TransportRules.MarkerJumps, size: CGFloat, caption: Bool) -> some View {
+        JumpButton(symbol: "backward.fill", caption: caption ? "Marker" : nil, label: "Previous Marker", marker: true,
+                   enabled: jumps == .live, dimmed: jumps == .dimmed, size: size) { player.previousMarker() }
     }
 
-    private var previous: some View {
-        jumpButton("chevron.backward.2", "Marker", label: "Previous Marker", enabled: isCurrent && hasMarkers) { player.previousMarker() }
+    @MainActor
+    static func next(player: Player, jumps: TransportRules.MarkerJumps, size: CGFloat, caption: Bool) -> some View {
+        JumpButton(symbol: "forward.fill", caption: caption ? "Marker" : nil, label: "Next Marker", marker: true,
+                   enabled: jumps == .live, dimmed: jumps == .dimmed, size: size) { player.nextMarker() }
     }
+}
 
-    private var next: some View {
-        jumpButton("chevron.forward.2", "Marker", label: "Next Marker", enabled: isCurrent && hasMarkers) { player.nextMarker() }
-    }
+private struct JumpButton: View {
+    let symbol: String
+    let caption: String?
+    let label: String
+    let marker: Bool
+    let enabled: Bool
+    let dimmed: Bool
+    let size: CGFloat
+    let action: () -> Void
+    @Environment(\.appearanceMode) private var mode
 
-    private func jumpButton(_ symbol: String, _ title: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    var body: some View {
+        let tones = Tones(mode: mode)
         Button(action: action) {
-            VStack(spacing: 2) {
-                Image(systemName: symbol).font(.title2.weight(.semibold))
-                Text(title).font(.callout)
+            VStack(spacing: 4) {
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.34, weight: .semibold))
+                    .foregroundStyle(marker ? tones.flag : tones.primary)
+                    .frame(width: size, height: size)
+                    .background(marker ? tones.flag.opacity(mode == .sunlight ? 0.25 : 0.2) : tones.quietFill, in: Circle())
+                if let caption {
+                    Text(caption).font(.caption).secondaryText()
+                }
             }
+            // The whole column is the target: 60 pt or more, with the caption.
             .frame(minWidth: 64, minHeight: 64)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
+        .opacity(dimmed ? 0.4 : 1)
         .accessibilityLabel(label)
+    }
+}
+
+/// The channels, from the chips and the Channels link (#67): what each plays, and the status the screen used to print.
+private struct ChannelsSheet: View {
+    let content: PlayerContent
+    let lanes: [MeterLane]
+    let status: String?
+    let edit: (() -> Void)?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let status {
+                    Section { Text(status).font(.callout) }
+                }
+                Section {
+                    ForEach(lanes.filter { $0.name != nil }, id: \.channel) { lane in
+                        HStack {
+                            Text("\(lane.channel)").monospacedDigit().frame(minWidth: 28, alignment: .leading)
+                            Text(lane.name ?? "")
+                            Spacer()
+                            switch lane.kind {
+                            case .unplayable: Label("Won't play", systemImage: "speaker.slash.fill").labelStyle(.titleAndIcon).warningText()
+                            case .inMix: Text("In the preview mix").secondaryText()
+                            case .playing, .empty: EmptyView()
+                            }
+                        }
+                        .font(.callout)
+                    }
+                }
+                if let edit {
+                    Section { Button("Edit channels", action: edit) }
+                }
+            }
+            .navigationTitle("Channels")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .appearanceRoot()
+    }
+}
+
+/// A Take's Markers, from the Markers link: each a jump.
+private struct MarkersSheet: View {
+    let markers: [Player.NamedMarker]
+    let player: Player
+    let isCurrent: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List(Array(markers.enumerated()), id: \.offset) { _, marker in
+                Button {
+                    player.jump(toFrame: marker.position)
+                    dismiss()
+                } label: {
+                    LabeledContent(marker.name.isEmpty ? "Marker" : marker.name,
+                                   value: clock(Double(marker.position) / (isCurrent ? player.sampleRate : 48_000)))
+                }
+                .disabled(!isCurrent)
+            }
+            .navigationTitle("Markers")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .appearanceRoot()
+    }
+}
+
+extension View {
+    /// Warning text on a sheet, 4.5:1 or better in every appearance.
+    func warningText() -> some View { modifier(WarningText()) }
+}
+
+private struct WarningText: ViewModifier {
+    @Environment(\.appearanceMode) private var mode
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(Color(Palette.inlineText(.warning, mode: mode, systemDark: scheme == .dark)))
     }
 }
 

@@ -45,8 +45,9 @@ let package = Package(
             .product(name: "Destinations", package: "ShowKit"),
         ]),
         // How the player screen lays out Stem names on its meters (#53), on top of ShowKit's `MeterLaneLayout` and
-        // `SourceNameLines`. Pure, so the choice is tested without a screen. Meters needs SwiftUI, so Apple platforms only.
-        .target(name: "PlayerLayout", dependencies: [.product(name: "Meters", package: "ShowKit", condition: .when(platforms: apple))]),
+        // `SourceNameLines`, and what its header, chips and transport show (#67). Pure, so each choice is tested without
+        // a screen. Meters needs SwiftUI, so Apple platforms only.
+        .target(name: "PlayerLayout", dependencies: ["Playback", .product(name: "Meters", package: "ShowKit", condition: .when(platforms: apple))]),
         .testTarget(name: "PlayerLayoutTests",
                     dependencies: ["PlayerLayout", .product(name: "Meters", package: "ShowKit", condition: .when(platforms: apple))]),
         // Fixtures are read from disk by path (#filePath), not bundled.
