@@ -1,4 +1,5 @@
 #if canImport(MixerLink)
+import Foundation
 import MixerLink
 import Testing
 
