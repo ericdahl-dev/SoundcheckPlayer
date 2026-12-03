@@ -231,7 +231,85 @@ struct SwitchSessionTests {
         let mixer = CrashOnWrite(store: store)
         let session = SwitchSession(host: "fake", store: store, pause: .zero) { _ in mixer }
         _ = await session.apply(pending)
-        #expect(await mixer.nextSessionPending == pending)
+        // Saved with none of it confirmed yet (#124): after such a crash, nothing is said to be on USB.
+        var saved = pending
+        saved.unconfirmed = switchOneToFour
+        #expect(await mixer.nextSessionPending == saved)
+        #expect(await mixer.nextSessionPending?.confirmedUSBChannels == [])
+    }
+
+    // MARK: What the Mixer confirmed, for the routing chip (#124)
+
+    @Test("A confirmed switch names its channels as on USB, the aux return as USB 17-18")
+    func confirmedChannels() async {
+        let mixer = FakeMixer(allOnPreamps)
+        let first = session(mixer)
+        let change = USBReturnRouting(channels: [1: true, 2: true], auxReturn: true)
+        #expect(await first.apply(PendingSwitch(host: "fake", read: allOnPreamps, change: change)) == .confirmed)
+        #expect(first.pending?.confirmedUSBChannels == [1, 2, 17, 18])
+        #expect(first.pending?.hasUnconfirmedUSB == false)
+        #expect(session(mixer).pending?.confirmedUSBChannels == [1, 2, 17, 18], "and at the next launch")
+    }
+
+    @Test("A switch whose writes are lost claims nothing on USB, in this session and the next, and is still there to restore")
+    func lostWritesClaimNothing() async {
+        let mixer = FakeMixer(allOnPreamps)
+        await mixer.set(dropsWrites: true)
+        let first = session(mixer)
+        let pending = PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour)
+        #expect(await first.apply(pending) == .notConfirmed(switchOneToFour))
+        #expect(first.pending?.confirmedUSBChannels == [])
+        #expect(first.pending?.hasUnconfirmedUSB == true)
+        #expect(first.pending?.change == switchOneToFour && store.saved == first.pending)
+        #expect(session(mixer).pending?.confirmedUSBChannels == [])
+    }
+
+    @Test("A Mixer that stops answering during the switch confirms nothing")
+    func unreachableClaimsNothing() async {
+        let mixer = FakeMixer(allOnPreamps)
+        await mixer.set(dropsWrites: true, answers: false)
+        let first = session(mixer)
+        #expect(await first.apply(PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour)) == .unreachable)
+        #expect(first.pending?.confirmedUSBChannels == [])
+        #expect(first.pending?.hasUnconfirmedUSB == true)
+    }
+
+    @Test("A second switch the Mixer confirms names only its own channels; the first, never confirmed, stays out")
+    func secondSwitchConfirmed() async {
+        let mixer = FakeMixer(allOnPreamps)
+        await mixer.set(dropsWrites: true)
+        let first = session(mixer)
+        _ = await first.apply(PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour))
+        await mixer.set()
+        let more = USBReturnRouting(channels: [5: true, 6: true])
+        #expect(await first.apply(PendingSwitch(host: "fake", read: allOnPreamps, change: more)) == .confirmed)
+        #expect(first.pending?.confirmedUSBChannels == [5, 6])
+        #expect(first.pending?.hasUnconfirmedUSB == true)
+        #expect(store.saved == first.pending)
+    }
+
+    @Test("Switching again the inputs that didn't confirm, and confirming them, names them")
+    func retryConfirms() async {
+        let mixer = FakeMixer(allOnPreamps)
+        await mixer.set(dropsWrites: true)
+        let first = session(mixer)
+        _ = await first.apply(PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour))
+        await mixer.set()
+        #expect(await first.apply(PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour)) == .confirmed)
+        #expect(first.pending?.confirmedUSBChannels == [1, 2, 3, 4])
+        #expect(first.pending?.hasUnconfirmedUSB == false)
+    }
+
+    @Test("A pending switch saved before #124 loads as it was shown then: its channels on USB")
+    func savedBefore124() throws {
+        struct Before124: Codable {
+            var host: String
+            var read: USBReturnRouting
+            var change: USBReturnRouting
+        }
+        let old = Before124(host: "fake", read: allOnPreamps, change: switchOneToFour)
+        let loaded = try JSONDecoder().decode(PendingSwitch.self, from: JSONEncoder().encode(old))
+        #expect(loaded.confirmedUSBChannels == [1, 2, 3, 4] && !loaded.hasUnconfirmedUSB)
     }
 
     @Test("A confirmed switch stays pending until it's restored, in this session and the next")
