@@ -40,6 +40,8 @@ changes.
 - `tests/metadata.test.ts` checks the title and description lengths, the canonical address, and that the share
   image is a 1200 x 630 PNG on the Open Graph card and a large Twitter card.
 - `tests/analytics.test.ts` checks the PostHog setup, the `?internal=1` opt-out and the Content-Security-Policy.
+- `tests/structuredData.test.tsx` checks the SoftwareApplication data restates the page and states no price, offer,
+  rating, review or download link.
 
 ## Where things live
 
@@ -55,6 +57,7 @@ changes.
 | Visit counts (PostHog) | `lib/analytics.ts` |
 | Screenshots and alt text | `lib/screenshots.ts`, `public/images/` |
 | Favicon and Apple touch icon | `app/icon.png`, `app/apple-icon.png` (from the app icon) |
+| Structured data for search engines (SoftwareApplication, no price or rating) | `lib/structuredData.ts` |
 
 ### The TestFlight link
 

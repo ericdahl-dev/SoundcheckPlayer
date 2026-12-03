@@ -2,6 +2,7 @@ import { BetaSignup } from "@/components/BetaSignup";
 import { Screenshot } from "@/components/Screenshot";
 import { SHOTS } from "@/lib/screenshots";
 import { SITE_NAME, TESTFLIGHT_URL, betaCta, showRecorderLink } from "@/lib/site";
+import { jsonLdText, softwareApplicationJsonLd } from "@/lib/structuredData";
 
 const cta = betaCta();
 const ctaTrack = { "data-track": "join_beta_clicked", "data-track-destination": cta.testflight ? "testflight" : "signup" };
@@ -9,6 +10,11 @@ const ctaTrack = { "data-track": "join_beta_clicked", "data-track-destination": 
 export default function Home() {
   return (
     <>
+      {/* For search engines: what the app is, restating this page (lib/structuredData.ts). */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdText(softwareApplicationJsonLd()) }}
+      />
       <header className="site-header">
         <div className="wrap header-inner">
           <a href="/" className="brand">
