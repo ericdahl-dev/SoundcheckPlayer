@@ -76,6 +76,32 @@ struct StemLevelsTests {
         #expect(levels[0].peak == 0 && levels[0].meanRectified == 0, "lane 1 stays at zero, though output 1 plays the mix")
     }
 
+    @Test("Paused, a jump or a skip (#68, #75) brings no levels: the meters stay at rest, and after Play each read covers only what played since the jump (#81)")
+    func pausedJumpIsSilent() throws {
+        let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 2)
+        let player = PlaybackController(device: { device }, feeding: .manual)
+        try player.load(patternTake([(usb: [5], pattern: [[0.5, -0.5]])]))
+        player.play()
+        _ = device.pull(frameCount: 1_024)
+        #expect(player.snapshot().stemLevels[4].peak == 0.5)
+        player.pause()
+        _ = device.pull(frameCount: 512)
+        #expect(player.snapshot().stemLevels[4] == silent, "paused")
+        player.jump(toFrame: 24_000)
+        _ = device.pull(frameCount: 512)
+        for read in 1...3 {
+            #expect(player.snapshot().stemLevels[4] == silent, "paused after a jump forward, read \(read)")
+        }
+        player.jump(toFrame: 2_000)
+        _ = device.pull(frameCount: 512)
+        #expect(player.snapshot().stemLevels[4] == silent, "paused after a jump back")
+        player.feed()
+        player.play()
+        _ = device.pull(frameCount: 1_024)
+        #expect(player.snapshot().stemLevels[4] == OutputLevel(peak: 0.5, meanRectified: 0.5, frames: 1_024),
+                "only the frames played since the jump, counted once")
+    }
+
     @Test("With the preview off, each Stem plays on its own output and there are no Stem levels")
     func previewOff() throws {
         let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 18)

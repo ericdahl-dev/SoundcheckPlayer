@@ -27,4 +27,13 @@ struct TransportRulesTests {
         #expect(TransportRules.markerPlaying(markers: [100, 200, 300], position: 50) == nil)
         #expect(TransportRules.markerPlaying(markers: [], position: 50) == nil)
     }
+
+    @Test("Dragging the playhead, the Marker strip highlights the Marker under the scrub, or the one it snapped to, not the one playing before the drag (#81)")
+    func markerHighlighted() {
+        let markers = [100, 200, 300]
+        #expect(TransportRules.markerHighlighted(markers: markers, position: 150, scrubFrame: 320) == 2, "dragged past the last")
+        #expect(TransportRules.markerHighlighted(markers: markers, position: 320, scrubFrame: 200) == 1, "snapped to a tick")
+        #expect(TransportRules.markerHighlighted(markers: markers, position: 250, scrubFrame: 50) == nil, "before the first")
+        #expect(TransportRules.markerHighlighted(markers: markers, position: 250, scrubFrame: nil) == 1, "no drag: the one playing")
+    }
 }

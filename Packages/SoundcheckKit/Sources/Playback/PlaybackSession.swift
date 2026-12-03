@@ -188,6 +188,7 @@ public final class PlaybackSession: @unchecked Sendable {
         for stem in stems { try stem.reader.seek(toFrame: target) }
         fed.store(target, ordering: .releasing)
         readAllStems.store(false, ordering: .releasing)
+        stemMeters?.restart(at: target)
         transport.jumpTarget.store(target, ordering: .releasing)
         transport.jumpAsked.add(1, ordering: .releasing)
     }

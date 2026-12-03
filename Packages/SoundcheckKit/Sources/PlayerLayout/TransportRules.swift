@@ -31,4 +31,10 @@ public enum TransportRules {
     public static func markerPlaying(markers: [Int], position: Int) -> Int? {
         markers.lastIndex { $0 <= position }
     }
+
+    /// The Marker the strip highlights (#81): while the playhead is dragged, the one under the scrub position (a snapped
+    /// Marker's frame is its own); otherwise the one playing.
+    public static func markerHighlighted(markers: [Int], position: Int, scrubFrame: Int?) -> Int? {
+        markerPlaying(markers: markers, position: scrubFrame ?? position)
+    }
 }

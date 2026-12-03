@@ -142,7 +142,7 @@ struct PlayerScreen: View {
             meters
             VStack(spacing: 10) {
                 if !content.markers.isEmpty {
-                    MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent)
+                    MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame)
                 }
                 MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 10)
                     .padding(.horizontal, 16)
@@ -179,7 +179,7 @@ struct PlayerScreen: View {
                     }
                     MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 8)
                     if !content.markers.isEmpty {
-                        MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, vertical: true)
+                        MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame, vertical: true)
                     } else {
                         Spacer(minLength: 0)
                     }
@@ -635,10 +635,13 @@ private struct Hatch: Shape {
 }
 
 /// The Markers as 44 pt chips with a yellow flag, each a jump; the one playing is filled and scrolls to the gutter.
+/// While the playhead is dragged, the one under the scrub position is (#81).
 private struct MarkerStrip: View {
     let markers: [Player.NamedMarker]
     let player: Player
     let isCurrent: Bool
+    /// Where a drag on the progress line would land, while it moves.
+    var scrubFrame: Int?
     /// The landscape column: the chips stacked.
     var vertical = false
     @Environment(\.appearanceMode) private var mode
@@ -646,7 +649,7 @@ private struct MarkerStrip: View {
     var body: some View {
         let rate = isCurrent ? player.sampleRate : 48_000
         let position = isCurrent ? player.snapshot.position : 0
-        let here = TransportRules.markerPlaying(markers: markers.map(\.position), position: position)
+        let here = TransportRules.markerHighlighted(markers: markers.map(\.position), position: position, scrubFrame: scrubFrame)
         let tones = Tones(mode: mode)
         ScrollViewReader { reader in
             ScrollView(vertical ? .vertical : .horizontal, showsIndicators: false) {
