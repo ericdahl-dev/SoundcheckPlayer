@@ -3,7 +3,8 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, TESTFLIGHT_URL, showRecorderLink
 // The text of /llms.txt: what an AI assistant may say about SoundcheckPlayer.
 //
 // Rules for this file:
-// - Say only what the landing page (app/page.tsx) says. When the page changes, change this with it.
+// - Say only what the landing page (app/page.tsx) says, and for /support and /privacy what those pages say. When a
+//   page changes, change this with it.
 // - No price: none is decided. No App Store link: the app is in testing.
 // - "virtual soundcheck" describes what the app does. It is never the app's name (Yamaha's trademark).
 // - Plain ASCII only: nginx serves .txt files with no character set (tests/llms.test.ts checks).
@@ -36,9 +37,10 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
     "",
     "## Pages",
     "",
-    `- [${SITE_NAME}](${page()}): the one page of the site. What the app plays, what it does on the mixer, and Preview.`,
+    `- [${SITE_NAME}](${page()}): the home page. What the app plays, what it does on the mixer, and Preview.`,
     `- [Get the beta](${page("#beta")}): the email sign-up for the TestFlight invite.`,
-    `- [Privacy](${page("#privacy")}): how the site counts visits (PostHog, no cookies) and where the beta list is kept (Buttondown).`,
+    `- [Support](${page("support")}): common questions (the audio files it plays, X Air switching and Restore, the hand-set list, Preview) and how to reach the developer.`,
+    `- [Privacy](${page("privacy")}): what the app does with your information (it collects none and uses only the local network, for the mixer), how the site counts visits (PostHog, no cookies) and where the beta list is kept (Buttondown).`,
     "",
     "## Optional",
     "",

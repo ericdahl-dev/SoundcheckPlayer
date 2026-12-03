@@ -17,7 +17,16 @@ export function betaCta(testflightUrl: string | null = TESTFLIGHT_URL): { href: 
 // Every link to showrecorder.app is tagged, so PostHog (Owned Sites) shows the visits this site sent.
 const SHOWRECORDER_URL = "https://showrecorder.app";
 
-// `campaign` says where the link is: "landing" for the page, "llms" for /llms.txt.
-export function showRecorderLink(path = "/", campaign: "landing" | "llms" = "landing"): string {
+// `campaign` says where the link is: "landing" for the home page, "privacy" and "support" for those pages, "llms"
+// for /llms.txt.
+export type Campaign = "landing" | "privacy" | "support" | "llms";
+
+export function showRecorderLink(path = "/", campaign: Campaign = "landing"): string {
   return `${SHOWRECORDER_URL}${path}?utm_source=soundcheckplayer&utm_campaign=${campaign}`;
 }
+
+// Where people ask for help, and the contact on /privacy and /support. Every contact link reads this one constant.
+// TODO(Eric): the SoundcheckPlayer support address is pending the owner's choice. Until then this is ShowRecorder's
+// support page, from the same developer. When there is an address, set it here (a mailto: works) and reword the
+// contact lines in app/support/page.tsx and app/privacy/page.tsx, which say where the link goes.
+export const SUPPORT_CONTACT_URL = showRecorderLink("/support", "support");

@@ -23,7 +23,8 @@ describe("llms.txt", () => {
   it("lists the page and its sections", () => {
     expect(body).toContain("](https://soundcheckplayer.app/)");
     expect(body).toContain("](https://soundcheckplayer.app/#beta)");
-    expect(body).toContain("](https://soundcheckplayer.app/#privacy)");
+    expect(body).toContain("](https://soundcheckplayer.app/privacy)");
+    expect(body).toContain("](https://soundcheckplayer.app/support)");
   });
 
   it("says what the page says: what it plays, the two kinds of mixer, preview", () => {
