@@ -1,9 +1,11 @@
+import { FAQ } from "@/lib/faq";
 import { SHOTS } from "@/lib/screenshots";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 // schema.org data for search engines, in a <script type="application/ld+json"> on the page. It only restates what the
 // page says. No offers, price, rating, review or download link: the app has no price and no App Store listing yet,
-// so add those here only when the page states them. No FAQPage either, until the page has a real FAQ.
+// so add those here only when the page states them. FAQPage only where a page prints a real FAQ: /support (below)
+// and /virtual-soundcheck (lib/virtualSoundcheck.ts).
 export function softwareApplicationJsonLd() {
   return {
     "@context": "https://schema.org",
@@ -26,6 +28,19 @@ export function softwareApplicationJsonLd() {
     })),
     // The footer's copyright line.
     author: { "@type": "Person", name: "Eric Dahl" },
+  };
+}
+
+// /support's questions (lib/faq.ts), as FAQPage data: the same list the page prints, each answer's paragraphs joined.
+export function supportFaqJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ.map((entry) => ({
+      "@type": "Question",
+      name: entry.question,
+      acceptedAnswer: { "@type": "Answer", text: entry.answer.join(" ") },
+    })),
   };
 }
 

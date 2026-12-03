@@ -42,6 +42,11 @@ describe("the landing page", () => {
     expect(heroText).toMatch(/church/);
   });
 
+  it("links from the opening to the virtual soundcheck guide", () => {
+    const hero = html.match(/<section class="hero">[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(hero).toMatch(/<a href="\/virtual-soundcheck">[^<]*virtual soundcheck[^<]*<\/a>/);
+  });
+
   // Yamaha's US trademark: a description only. The app's name is SoundcheckPlayer, and the page names no link to Yamaha.
   it("never uses Virtual Soundcheck as a name, and never names Yamaha", () => {
     expect(text).not.toMatch(/Virtual Soundcheck/);
