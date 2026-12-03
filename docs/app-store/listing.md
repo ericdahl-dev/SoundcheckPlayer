@@ -1,0 +1,284 @@
+# App Store listing (draft for Eric's review, 2026-12-03)
+
+A first draft of the App Store listing for SoundcheckPlayer, written against the code at v0.11.0 (`73ab780`). Nothing here has been entered in App Store Connect. The number after each heading is Apple's character limit. Every length-limited field was counted with a script on 2026-12-03, not by eye.
+
+Rules this draft follows:
+
+- **"Virtual soundcheck" is never the name or part of it** (Yamaha's US trademark, reg. 3535630; see `CLAUDE.md`). The description uses it once, in lower case, to describe what the app does. Two places where it comes closer to a searchable field are marked **Risk** and are Eric's call.
+- **No price anywhere.** Pricing is undecided (#26).
+- **No brand names** in the name, subtitle, promotional text or keywords, the same rule as ShowRecorder's listing (Guideline 2.3.7). ShowRecorder's keyword field has no mixer names, so there is no precedent for putting them in this one.
+- **Only what the code does today.** What is partial or has no recorded real-hardware test is under [Kept out of the copy](#kept-out-of-the-copy), not in the listing text.
+
+## Name (30)
+
+| Option | Characters |
+|---|---|
+| **SoundcheckPlayer: Multitrack** (pick) | 28 |
+| SoundcheckPlayer: Mixer Stems | 29 |
+| SoundcheckPlayer | 16 |
+
+**Pick: `SoundcheckPlayer: Multitrack`.** It adds "multitrack", the word the nearest apps on the store are named with, and follows "ShowRecorder: Mixer Multitrack".
+
+## Subtitle (30)
+
+| Option | Characters |
+|---|---|
+| **Play stems back into the mixer** (pick) | 30 |
+| Soundcheck without the band | 27 |
+| Virtual soundcheck from stems (**Risk**) | 29 |
+
+**Pick: `Play stems back into the mixer`.** It says what the app does in the site's own words, and puts "play", "stems" and "mixer" in a searched field.
+
+**Risk:** the third option puts Yamaha's trademarked phrase in a public field beside the name. Issue #1 (story 26) planned for the phrase in the subtitle, before the name question was settled. I recommend against it; it is listed so the choice is Eric's.
+
+## Promotional text (170)
+
+| Option | Characters |
+|---|---|
+| **Play a multitrack back into your mixer over USB, each stem on its own channel, and mix the band without the band. ShowRecorder Takes or a folder of stems from any DAW.** (pick) | 167 |
+| Last night's show, back on its own channels: play your stems from an iPhone, iPad or Mac into the mixer over USB, jump to a Marker and work on the mix with no band. | 164 |
+| Learn the show on the way in: preview every stem on your phone, then plug into the mixer and play each one back on its own channel. Works with stems from any DAW. | 162 |
+
+**Pick: the first.** It leads with what the app does and tells people who don't use ShowRecorder that their DAW's stems play too.
+
+It says "your mixer", never a model. The second option names the Mac: use it only if the Mac app ships with the iOS one (open question 5).
+
+## Keywords (100)
+
+```
+soundcheck,virtual,player,playback,multi,track,usb,foh,live,sound,audio,band,church,worship,daw,wav
+```
+
+99 characters. Commas only, no spaces, no word twice, no brand names and no other app's name.
+
+- **No word from the name or subtitle is repeated, as Apple splits them:** "soundcheckplayer", "multitrack", "play", "stems", "back", "into", "the", "mixer". "soundcheck" and "player" are in the field on purpose. The name is one word, and Apple is not known to match a search for "soundcheck" to "SoundcheckPlayer". That is my judgment, not something Apple documents (open question 3).
+- **Risk:** "virtual" is a plain word, but beside "soundcheck" it is there to match searches for Yamaha's trademarked phrase. The field is not public, and the cost of a complaint is removing one word. Without it, the app is unlikely to appear for "virtual soundcheck", since Apple's search is not known to read the description. It is Eric's call (open question 2). The field without it, also 99 characters:
+
+```
+soundcheck,console,player,playback,multi,track,usb,foh,live,sound,audio,band,church,worship,daw,wav
+```
+
+- **Left out on purpose:** "backing" and "tracks". People who search for a backing-track player want setlists and a click, which the app does not have (open question 12).
+- No keyword volume data was available. The words come from the neighbors' listings and ShowRecorder's field; replace them when Apple Ads search-term data exists.
+
+## Description (4000)
+
+3408 characters. Written for a live-sound engineer: what it does first, then what you need. Capitalized words (Stem, Take, Show, Marker) follow `GLOSSARY.md`, as ShowRecorder's listing does.
+
+Play a multitrack back into your mixer over USB, each Stem on its own channel, from an iPhone, iPad or Mac. Mix the band without the band: a virtual soundcheck with no DAW session to build.
+
+Pick a Take recorded with ShowRecorder, or a folder of Stems exported from any DAW. SoundcheckPlayer sends each one to the USB return of its channel, so the mixer hears the show the way it was played.
+
+SoundcheckPlayer only plays. It never records.
+
+EVERY STEM ON ITS OWN CHANNEL
+Each Stem plays on its own USB channel, and a stereo Stem on its pair. Channels with no Stem stay silent. A meter for every channel shows what is playing, with the Stem's name under it.
+
+SHOWRECORDER TAKES, WITH MARKERS
+Choose the folder ShowRecorder records to, on the device or on a USB drive. Its Shows and Takes are listed with their length, date and Markers. Jump from Marker to Marker to go straight to the song you want to work on. Give the app both of ShowRecorder's copies and a Take whose copy has gaps plays from the other one.
+
+OR ANY FOLDER OF STEMS
+A multitrack export from your DAW plays too: WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3 files, mono or stereo, at 44.1, 48, 88.2 or 96 kHz. Files are converted to your interface's sample rate as they play. A file named "01 Kick" goes to channel 1, and files without a number fill the next free channels. Change any file's channel, or leave a file out, at home the night before, with nothing plugged in. Your channels are saved with the folder.
+
+SWITCHES AN X AIR MIXER FOR YOU
+With a Behringer XR18 on the same network, SoundcheckPlayer offers to switch the channels it plays on to USB. It asks first and says which channels. Restore puts them back the way they were, and is offered again the next time you open the app if it was closed in between. The Mixer screen also sets single inputs to the preamp or to USB, and all USB trims to 0 dB. Restore covers those too. Preamp gain is shown and never changed.
+
+ANY OTHER MIXER
+With no mixer set up, the app lists the channels to set to USB on the mixer by hand, each with its Stem's name. If your interface has fewer outputs than the Stems need, it says which channels won't play.
+
+PREP BEFORE THE GIG
+Preview mixes every Stem to stereo on the phone's speaker or your headphones. Learn the songs and find your Markers on the way in, then plug in and soundcheck.
+
+AT THE MIXER
+Drag the playhead or tap the progress line to jump, or skip 10 seconds back and forward when there are no Markers. Playback keeps going with the screen locked, and pauses with a message if the interface is unplugged. Portrait or landscape, Dark or Sunlight for a bright stage. On a Mac, pick the output device in the toolbar.
+
+WHAT YOU NEED
+- An iPhone or iPad with iOS 26, or a Mac with macOS 26.
+- A mixer or audio interface that takes multichannel audio over USB.
+- Stems: a ShowRecorder Show, or a folder of audio files.
+- To have the mixer switched for you: an XR18 on the same network.
+
+PRIVACY
+SoundcheckPlayer collects no data. Your audio stays where you keep it. The app talks to your mixer only on your local network. It writes one small file, SoundcheckPlayer.json, into a folder of Stems to remember your channels, and changes nothing else there.
+
+SoundcheckPlayer is not affiliated with or endorsed by Behringer or Music Tribe. Behringer, X Air and XR18 are trademarks of their owners and are named only to describe compatibility.
+
+### Where each claim comes from
+
+| Claim | Source |
+|---|---|
+| Each Stem to its USB channel, stereo to its pair, silence elsewhere | `Packages/SoundcheckKit/Sources/Playback/PlaybackSession.swift`, #5 |
+| ShowRecorder Shows and Takes with length, date and Markers; Marker jumps | `App/ContentView.swift` (`TakeRow`), `App/Player.swift`, #4, #37 |
+| The other copy plays when one has gaps | `App/OtherCopyFolderSection.swift`, #46 |
+| File formats and sample rates, converted as they play | `StemFolderScan.audioExtensions`, `Tests/PlaybackTests/StemFormatTests.swift`, `AudioFileStemReaderTests.swift` |
+| Numbered files to their channel, the rest to free channels; edit or leave out; saved with the folder | `StemFolder/ChannelRules.swift`, `App/ChannelMappingScreen.swift`, ADR 0001 |
+| Asks before switching, Restore, offered again at the next launch | `App/ContentView.swift` (`StartDialog`, `RestoreBanner`), `App/MixerRouting.swift`, `MixerSwitch/SwitchSession.swift`, #8 |
+| Single inputs to preamp or USB, USB trims to 0 dB, gain never written | `App/MixerInputsSections.swift`, #76 |
+| The hand-set list and "won't play" | `MixerSwitch/HandSetReturns.swift`, `PlayerLayout/MixerSheet.swift`, #9 |
+| Preview to stereo | `Playback/PlaybackStatus.swift`, #39 |
+| Drag, tap and 10-second skips | #75, #68 |
+| Plays with the screen locked; pauses when the interface is unplugged | `project.yml` (`UIBackgroundModes: audio`), `App/Player.swift`, #6 |
+| Dark and Sunlight; the Mac's output menu | `App/AppearanceStyle.swift`, `App/OutputMenu.swift`, #10 |
+| An XR18 plays all 18 USB returns from an iPhone and switches its inputs | #13 (Eric, iPhone 17 Pro and XR18, 2026-12-01) |
+
+### Kept out of the copy
+
+- **MR18.** The app and the site name it beside the XR18 (same X Air driver), but I found no record of a test on a real MR18. The description names only the XR18 (open question 4).
+- **X32, M32 and WING.** The app has no switching for them. They would use the hand-set list like any other mixer, and I found no record of a real-hardware playback test, so no model is named.
+- **iPad and Mac.** Both build in CI, and the release workflow uploads both to TestFlight. The only recorded real-hardware playback test is the iPhone and XR18 one (#13). The description names all three devices, as the site does: cut "or Mac" and the Mac lines if the Mac does not ship at the same time (open question 5).
+- **Changing a ShowRecorder Take's channels.** ADR 0001 allows it, but the app offers "Edit channels" only on a folder of Stems.
+- **"No playback while ShowRecorder is recording" and ShowRecorder's Shows appearing by themselves.** Not built (#7 is open). Today the operator chooses ShowRecorder's folder in Files.
+- **VoiceOver.** The meters and controls have labels in code, but nobody has recorded a VoiceOver pass, so the description does not claim it.
+- **Looping, playlists, a click, mixing in the app.** Not in the app.
+- **Ratings, reviews, quotes, download counts.** There are none to quote.
+
+## Categories
+
+- **Primary: Music.** `project.yml` already sets `public.app-category.music`. ShowRecorder and every multitrack player I found are in Music, so it is where this audience browses.
+- **Secondary: Utilities.** The mixer remote-control apps engineers already own (Mixing Station, for one) sit there, and the app is a tool for a job, not a way to listen to music. Productivity is the alternative; I see no engineer audience there.
+
+## Screenshots
+
+**The plan uses only the 6 images that show the fixture "Saturday Show" and nothing else.** Captions are sentence case, no brand names.
+
+| # | Image | Caption |
+|---|---|---|
+| 1 | `docs/screenshots/67/b-playing-into-mixer-iphone-dark.png` | Every Stem on its own channel |
+| 2 | `docs/screenshots/67/g-take-list-mini-player-iphone-dark.png` | Pick a Take, with its Markers |
+| 3 | `docs/screenshots/67/e-landscape-iphone-dark.png` | Jump straight to the song |
+| 4 | `docs/screenshots/67/c-preview-every-lane-moves-iphone-dark.png` | Prep on your phone before the gig |
+| 5 | `docs/screenshots/67/b-playing-into-mixer-iphone-sunlight.png` | Sunlight for a bright stage |
+| 6 | `docs/screenshots/67/g-take-list-mini-player-iphone-sunlight.png` | Keep browsing while it plays |
+
+**None of these files can be uploaded as it is.** They are the frames to take again:
+
+- **Size.** They are 506 × 1100 (1100 × 506 for frame 3). The 6.9" iPhone set needs 1320 × 2868, and an iPad set is needed too if the app is listed for iPad.
+- **The interface name.** Frames 1, 3 and 5 read "Preview interface (silent)", the Debug fake output (`App/DebugPreview.swift`), and the Mixer chip shows an IP address. A store shot should show a real interface and mixer name (open question 8).
+- **Frame 4 is the old layout.** It predates the #67 player screen (a "Take 1" title bar and a Preview switch). Take it again on the current screen, where Preview is a chip.
+- **Frame 3 is landscape.** Set it into a portrait frame, or keep the set all portrait and use it for the iPad or Mac set.
+
+**Rejected, all for showing the Cambridge-MT test Stems** ("Scarlett": Drums, Percussion, Maracas, Cabasa, Elec Piano Pad), which are test material and can never ship or appear in marketing:
+
+- `docs/screenshots/67/c-preview-folder-iphone-dark.png` and `c-preview-folder-iphone-sunlight.png`
+- `docs/screenshots/67/d1-no-mixer-interface-iphone-dark.png` and `d1-no-mixer-interface-iphone-sunlight.png`
+- `docs/screenshots/67/d2-mixer-sheet-hand-set-iphone-dark.png`
+- `docs/screenshots/67/f-ipad-restore-pending-dark.png` and `f-ipad-restore-pending-sunlight.png`
+- All of `docs/screenshots/67-band/`: `after-dark-iphone.png`, `after-sunlight-iphone.png`, `before-dark-iphone.png`, `before-sunlight-iphone.png` and `mockup-panel-c.png`
+
+**What the rejections cost.** Every existing shot of a folder of Stems, the hand-set list, Restore and the iPad is one of them. Those are half of what the description sells. To add up to four more frames, make a fixture folder of Stems with our own names and take (open question 9):
+
+- A folder of Stems with "Edit channels" open: "Stems from any DAW, on the channels you choose"
+- The "Switch … to USB?" question: "Switches the mixer for you, and asks first"
+- The Restore banner: "Restore puts the mixer back"
+- The hand-set list: "Or set USB by hand, from a list"
+
+## App Preview (video)
+
+**Recommendation: no preview for the first version** (open question 10). If one is made, 20 to 25 seconds, portrait, screen capture only. Apple allows only footage of the app itself, so the mixer cannot be filmed; text overlays carry the story. Check Apple's current size and length limits before recording.
+
+1. **0-3 s.** The Take list of "Saturday Show". Overlay: "Last night's show."
+2. **3-8 s.** Tap Take 2, press Play: 18 meters come up with their names. Overlay: "Every Stem back on its own channel."
+3. **8-13 s.** Tap the "Song 1" Marker, then drag the playhead. Overlay: "Jump straight to the song."
+4. **13-18 s.** The "Switch … to USB?" question, then the Restore banner. Overlay: "Switches the mixer for you. Restore puts it back."
+5. **18-23 s.** A folder of Stems and "Edit channels". Overlay: "Or any folder of Stems from your DAW."
+6. **End card.** The icon and "SoundcheckPlayer".
+
+The sound has to be audio Eric has the right to publish. The fixture Takes or a band's recording with permission would do; the Cambridge-MT multitracks would not.
+
+## Privacy label
+
+**Finding: the app collects no data. The label is "Data Not Collected".** Checked by searching `App/`, `Packages/SoundcheckKit/` and ShowKit 0.3.0 for PostHog, analytics, telemetry, crash reporting, `URLSession`, web addresses, device and advertising identifiers, and StoreKit.
+
+| Question | Answer | Where |
+|---|---|---|
+| Analytics or crash-reporting SDKs | None. The only packages are SoundcheckKit and ShowKit, and ShowKit has no dependencies. | `project.yml`, `Packages/SoundcheckKit/Package.swift`, ShowKit `Package.swift` |
+| ShowKit's Telemetry module | Linked, because MixerLink depends on it, but never started. Nothing in the app creates a `Telemetry`, adds a sink or makes an install ID. | No match for "Telemetry" in `App/` or `Packages/`; ShowKit `Sources/Telemetry/Telemetry.swift` |
+| Internet requests | None. No `URLSession` and no web address in the app code. | search of `App/`, `Packages/` |
+| Network use | UDP to the mixer on the local network only: OSC on port 10024 to the address the operator sets, and "Find mixers" asks each address on the current network. | `App/MixerRouting.swift` (`xAirPort`, `findMixers`), `NSLocalNetworkUsageDescription` in `project.yml` |
+| Identifiers | None. `UIDevice` is read only to choose the words "On My iPad" or "On My iPhone". | `App/ContentView.swift:111`, `App/OtherCopyFolderSection.swift:42` |
+| Stored on the device | The chosen folders (bookmarks), the mixer's address, a pending Restore, the appearance, the Mac's output and saved channels. All in UserDefaults; none leaves the device. | `App/ShowsLibrary.swift`, `App/MixerRouting.swift`, `App/AppearanceStyle.swift`, `App/MacOutputs.swift`, `StemFolder/ChannelMapping.swift` |
+| Written to the user's files | `SoundcheckPlayer.json` in a folder of Stems. | ADR 0001 |
+| Linked to identity, or used for tracking | Nothing is collected, so no to both. | |
+| Purchases | No StoreKit code. This changes if #26 adds a purchase. | search of `App/`, `Packages/` |
+
+What this does not cover, and what I could not tell:
+
+- **Apple's own data.** Crash logs and usage that people share with developers through Apple, and TestFlight feedback, are collected by Apple and are not declared on the label.
+- **The website is separate.** soundcheckplayer.app counts visits with PostHog (cookieless) and keeps beta sign-up emails on Buttondown (`website/lib/analytics.ts`, `website/lib/signup.ts`). That belongs in the privacy policy page, not on the app's label.
+- **The label has to be checked again at each release.** If ShowRecorder's crash reports and usage are ever added here, the label changes to match ShowRecorder's.
+- **There is no privacy manifest.** The repo has no `PrivacyInfo.xcprivacy`. The app reads and writes UserDefaults, which Apple wants declared with a reason, and ShowKit's Destinations module reads free disk space (ShowRecorder's manifest declares both). I could not tell from the code whether Apple has warned about it on the TestFlight uploads. This needs an app change, outside this document (open question 13).
+- **There is no privacy policy page for the app.** App Store Connect requires a privacy policy URL. The site's privacy section covers the site only (open question 6).
+
+## URLs (to decide)
+
+- Marketing URL: https://soundcheckplayer.app
+- Support URL: none yet. The site's footer links to showrecorder.app/support (open question 7).
+- Privacy Policy URL: none yet (open question 6).
+
+## Localization candidates
+
+**Judgment, not data: I have no downloads or search numbers per country.** The app's own text is English only (there is no string catalog), and ShowRecorder's listing is English only.
+
+**Recommendation: English only at launch**, then metadata-only localization (name, subtitle, keywords, description, screenshot captions) in this order:
+
+1. **German.** A large live-sound market, and home ground for the X Air mixers the app switches.
+2. **Spanish (Mexico), then Spanish (Spain).** Church and band sound in Latin America and among US Spanish speakers. It is widely reported, though not documented by Apple, that the US store also searches the Spanish (Mexico) keyword field, which would give the US listing a second 100 characters.
+3. **Portuguese (Brazil).** A large church-sound audience.
+4. **French.**
+5. **Japanese, last.** A strong pro-audio market, but Yamaha's home, so the trademark question needs the most care there.
+
+A translated listing on an English-only app can disappoint, so each localized description should say the app is in English.
+
+## Open questions for Eric
+
+Each has my recommendation first.
+
+1. **Subtitle.**
+   - (a) "Play stems back into the mixer" (recommended)
+   - (b) "Soundcheck without the band"
+   - (c) "Virtual soundcheck from stems" (**Risk**: the trademarked phrase in a public field)
+2. **"virtual" in the keyword field.**
+   - (a) Keep it, and remove it if Yamaha or Apple ever objects (recommended, with the risk stated above)
+   - (b) Ask the lawyer friend first, and submit without it until he answers
+   - (c) Leave it out for good and use the second field
+3. **"soundcheck" and "player" in the keyword field, although the name contains them as one word.**
+   - (a) Keep both (recommended)
+   - (b) Replace them with "console" and "rehearsal" to follow the no-repeat rule to the letter
+4. **MR18 in the description.**
+   - (a) Leave it out until someone has played into a real MR18 (recommended)
+   - (b) Name it beside the XR18, as the app and the site do
+5. **The Mac.**
+   - (a) List iPhone and iPad first; cut "or Mac" and the Mac lines until the Mac has played into a mixer (recommended)
+   - (b) List all three at once, as drafted
+6. **Privacy policy URL.**
+   - (a) Add a privacy page to soundcheckplayer.app that covers the app (collects nothing) and the site (recommended)
+   - (b) Point to showrecorder.app/privacy, which describes data this app does not collect
+7. **Support URL.**
+   - (a) A support page on soundcheckplayer.app (recommended)
+   - (b) showrecorder.app/support, as the footer does now
+8. **Screenshots: the interface and mixer names.**
+   - (a) Take the set on a real iPhone and XR18, so the header reads the real interface (recommended)
+   - (b) Take it in the Simulator with the fixture and accept "Preview interface (silent)"
+   - (c) Give the Debug fake output a neutral name for screenshots (an app change)
+9. **Frames that today exist only with the Cambridge-MT Stems** (a folder of Stems, hand-set list, Restore, iPad).
+   - (a) Make a fixture folder of Stems with our own names and take them (recommended)
+   - (b) Ship the 6 Take frames only
+10. **App Preview video.**
+    - (a) None for the first version (recommended)
+    - (b) The shot list above with the fixture audio
+    - (c) The shot list with a band's recording, with permission
+11. **Secondary category.**
+    - (a) Utilities (recommended)
+    - (b) Productivity
+    - (c) None
+12. **Backing-track searches.**
+    - (a) Stay out of them: no "backing" or "tracks" keywords (recommended)
+    - (b) Add them and accept that some of those visitors want setlists and a click
+13. **Privacy manifest.**
+    - (a) Add `PrivacyInfo.xcprivacy` in its own PR before the first App Store submission (recommended)
+    - (b) Check App Store Connect's emails for a warning first, then decide
+14. **Localization.**
+    - (a) English only at launch (recommended)
+    - (b) Add German and Spanish (Mexico) metadata at launch
+
+Price is not a question here: it is #26. When it is decided, the description may need a line about it, as ShowRecorder's has.
