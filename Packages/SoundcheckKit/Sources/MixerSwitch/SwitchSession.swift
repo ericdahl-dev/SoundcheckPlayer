@@ -60,10 +60,22 @@ public final class SwitchSession {
         host == nil ? HandSetReturns(stems: stems) : nil
     }
 
-    /// Saves `pending`, then switches. Only after the operator agreed.
+    /// Saves `pending`, then switches. Only after the operator agreed. A switch while a restore is pending merges into
+    /// it (#60): inputs it already changed keep their first read, so one Restore puts back the routing from before both.
     public func apply(_ pending: PendingSwitch) async -> SwitchResult {
-        store.save(pending)
-        self.pending = pending
+        var merged = pending
+        if let earlier = self.pending {
+            for (number, on) in earlier.change.channels {
+                merged.change.channels[number] = on
+                merged.read.channels[number] = earlier.read.channels[number]
+            }
+            if let aux = earlier.change.auxReturn {
+                merged.change.auxReturn = aux
+                merged.read.auxReturn = earlier.read.auxReturn
+            }
+        }
+        store.save(merged)
+        self.pending = merged
         restoreProblem = nil
         return await MixerSwitch.apply(pending.change, to: mixer(pending.host), pause: pause)
     }
