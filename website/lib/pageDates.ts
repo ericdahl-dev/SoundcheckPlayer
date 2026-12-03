@@ -1,0 +1,48 @@
+// Each page's last-edit date, for the sitemap's <lastmod>. Written by hand, because the Docker build has no git
+// history to read a date from, and a build-time date would be wrong.
+//
+// `sources` are the files that hold the page's own words: the page first, then what it prints. `fingerprint` is a
+// hash of them. When a source changes, tests/site.test.ts fails and prints the new fingerprint: set it here, and set
+// `lastModified` to the day of the edit (YYYY-MM-DD). A change that readers can't see, such as a comment, may keep
+// its date.
+export type PageDate = { lastModified: string; sources: string[]; fingerprint: string };
+
+export const PAGE_DATES: Record<string, PageDate> = {
+  "/": {
+    lastModified: "2026-12-03",
+    sources: [
+      "app/page.tsx",
+      "components/BetaSignup.tsx",
+      "components/Screenshot.tsx",
+      "lib/privacy.ts",
+      "lib/questions.ts",
+      "lib/screenshots.ts",
+    ],
+    fingerprint: "c3334cc0e3cf184f",
+  },
+  "/privacy": {
+    lastModified: "2026-12-03",
+    sources: ["app/privacy/page.tsx", "lib/privacy.ts"],
+    fingerprint: "c2404ea679700ea6",
+  },
+  "/support": {
+    lastModified: "2026-12-03",
+    sources: ["app/support/page.tsx", "components/ChatButton.tsx", "lib/faq.ts"],
+    fingerprint: "ccba8b1dce5f364c",
+  },
+  "/virtual-soundcheck": {
+    lastModified: "2026-12-03",
+    sources: ["app/virtual-soundcheck/page.tsx", "lib/virtualSoundcheck.ts"],
+    fingerprint: "b7e1c08fbbfe69a8",
+  },
+};
+
+// Files every page shares. A change to one of them is not an edit to any one page, so it moves no date.
+export const SITE_WIDE_SOURCES = [
+  "app/layout.tsx",
+  "components/SiteFooter.tsx",
+  "components/SiteHeader.tsx",
+  "lib/pageMetadata.ts",
+  "lib/site.ts",
+  "lib/structuredData.ts",
+];
