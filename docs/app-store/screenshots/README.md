@@ -14,6 +14,11 @@ Simulator**, from a Debug build: the meters move to a silent fake interface (`-p
 
 The captions are for App Store Connect, or for a caption layer added later. They aren't drawn on the images.
 
+The captions follow the plan's table. Its subtitle section (#96, after "Virtual Soundcheck" was picked) says the first
+caption should carry "play a multitrack back into your mixer", but the table still has "Every Stem on its own
+channel". Decide which before captions are drawn; something like "Play a multitrack back into your mixer, each Stem on
+its own channel" would do.
+
 | # | File | Caption | What it shows |
 |---|---|---|---|
 | 1 | `01-playing-into-mixer-dark.png` | Every Stem on its own channel | Take 2 playing at 0:12, every Stem on its channel, with Mixer, "1-12 on USB" and "10 Stems" chips |
