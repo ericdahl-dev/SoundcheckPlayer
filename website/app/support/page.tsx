@@ -6,10 +6,11 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { FAQ } from "@/lib/faq";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { CONTACT_EMAIL, SITE_NAME, SUPPORT_CONTACT_URL } from "@/lib/site";
+import { jsonLdText, supportFaqJsonLd } from "@/lib/structuredData";
 
 // /support: the app's support address. A short FAQ (lib/faq.ts, only what is true today) and one contact, which
-// comes from SUPPORT_CONTACT_URL in lib/site.ts. No structured data here; the FAQ is plain data so it can be marked
-// up from lib/faq.ts.
+// comes from SUPPORT_CONTACT_URL in lib/site.ts. The FAQ is also printed as FAQPage structured data, from the same
+// list (supportFaqJsonLd in lib/structuredData.ts).
 
 export const metadata: Metadata = pageMetadata(siteMetadata, {
   name: "Support",
@@ -21,6 +22,8 @@ export const metadata: Metadata = pageMetadata(siteMetadata, {
 export default function SupportPage() {
   return (
     <>
+      {/* For search engines: the questions below as FAQPage data, built from the same list (lib/faq.ts). */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(supportFaqJsonLd()) }} />
       <SiteHeader />
       <main id="main" tabIndex={-1}>
         <section className="doc">

@@ -36,6 +36,7 @@ export default function Home() {
                 A virtual soundcheck (or virtual sound check) plays a recorded show back through the Mixer&apos;s
                 channels, so you can set the mix with no band on stage: before a gig, at rehearsal or ahead of a
                 church service. On an X Air (XR18 and MR18), SoundcheckPlayer switches the channels to USB for you.
+                The steps are in the <a href="/virtual-soundcheck">virtual soundcheck guide</a>.
               </p>
               <p className="hero-actions">
                 <a href={cta.href} className="button" {...ctaTrack}>

@@ -2,6 +2,7 @@ import SupportPage, { metadata } from "@/app/support/page";
 import { FAQ } from "@/lib/faq";
 import { bubbleVisible } from "@/lib/chat";
 import { CONTACT_EMAIL, SUPPORT_CONTACT_URL } from "@/lib/site";
+import { supportFaqJsonLd } from "@/lib/structuredData";
 import { expectNoInventedClaims, renderPage } from "./render";
 
 // /support is the app's support address for the App Store. Its FAQ says only what the app does today. Real-hardware
@@ -73,8 +74,28 @@ describe("the support page", () => {
     expectNoInventedClaims(page.text);
   });
 
-  it("has no FAQ structured data of its own (left to the SEO work)", () => {
-    expect(page.html).not.toMatch(/FAQPage/);
+  // The questions are a real FAQ on the page, so they are marked up as one. The data is built from lib/faq.ts, the
+  // same list the page prints, so the two can't say different things.
+  it("marks the questions up as FAQPage data, word for word what the page shows", () => {
+    const blocks = [...page.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).toEqual(supportFaqJsonLd());
+    expect(blocks[0]["@type"]).toBe("FAQPage");
+    expect(blocks[0].mainEntity).toHaveLength(FAQ.length);
+    for (const [i, entry] of FAQ.entries()) {
+      expect(blocks[0].mainEntity[i]).toEqual({
+        "@type": "Question",
+        name: entry.question,
+        acceptedAnswer: { "@type": "Answer", text: entry.answer.join(" ") },
+      });
+      for (const paragraph of entry.answer) expect(page.text).toContain(paragraph);
+    }
+  });
+
+  it("states no price, rating or review in that data", () => {
+    const data = supportFaqJsonLd();
+    expect(JSON.stringify(data)).not.toMatch(/"(offers|price|aggregateRating|review|ratingValue)"/);
+    for (const item of data.mainEntity) expectNoInventedClaims(`${item.name} ${item.acceptedAnswer.text}`);
   });
 
   it("tags every link to showrecorder.app and never glues one to a word", () => {
