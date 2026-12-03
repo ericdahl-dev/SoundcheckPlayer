@@ -1,0 +1,82 @@
+#if canImport(MixerLink)
+import Foundation
+import MixerLink
+import Observation
+
+/// What the screen shows after Play on a Take or a folder of Stems (#32).
+public enum StartStep: Equatable, Sendable {
+    /// Reading or switching the Mixer: a spinner on that Play.
+    case reading(URL)
+    /// Asking before switching these inputs to USB.
+    case asking(URL, USBReturnRouting)
+    /// Started: the one row that shows the status, with what the operator should know about the switch.
+    case playing(URL, notice: String?)
+}
+
+/// One start-playing flow for a Take and a folder of Stems (#32). The screens draw `step` and call these. With no
+/// Mixer set up, Play starts at once and nothing goes to the network; a switch the Mixer doesn't confirm still plays,
+/// with a notice.
+@MainActor
+@Observable
+public final class StartFlow {
+    public private(set) var step: StartStep?
+
+    private let session: SwitchSession
+    /// The switch being asked about. Kept after a cancel, since the dialog's dismissal can cancel before its button.
+    @ObservationIgnored private var asking: (folder: URL, read: USBReturnRouting, change: USBReturnRouting, start: @MainActor () -> Void)?
+    /// What's loaded, which a cancel goes back to.
+    @ObservationIgnored private var loaded: StartStep?
+
+    public init(session: SwitchSession) {
+        self.session = session
+    }
+
+    /// Reads the Mixer for `stems` (each Stem's USB Channels), then plays or asks to switch first. With no Mixer set
+    /// up, plays at once with the USB returns to set by hand (#9).
+    public func play(_ folder: URL, stems: [[Int]], start: @escaping @MainActor () -> Void) async {
+        step = .reading(folder)
+        switch await session.plan(usbChannels: Set(stems.flatMap { $0 })) {
+        case .notSetUp:
+            begin(folder, notice: session.handSetReturns(stems: stems)?.note, start)
+        case .nothingToSwitch:
+            begin(folder, notice: nil, start)
+        case .unreachable:
+            begin(folder, notice: "Mixer not found. Playing without switching inputs.", start)
+        case .switchNeeded(let read, let change):
+            asking = (folder, read, change, start)
+            step = .asking(folder, change)
+        }
+    }
+
+    /// Switches the inputs asked about, then plays, saying so when the Mixer doesn't confirm the switch.
+    public func switchAndPlay() async {
+        guard let asking, let host = session.host else { return }
+        self.asking = nil
+        step = .reading(asking.folder)
+        let result = await session.apply(PendingSwitch(host: host, read: asking.read, change: asking.change))
+        let notice: String? = switch result {
+        case .confirmed: nil
+        case .notConfirmed(let off): "\(off.summary) didn't switch to USB. Check them on the mixer."
+        case .unreachable: "The mixer stopped answering, so the switch isn't confirmed. Check the inputs on the mixer."
+        }
+        begin(asking.folder, notice: notice, asking.start)
+    }
+
+    public func playWithoutSwitching() {
+        guard let asking else { return }
+        self.asking = nil
+        begin(asking.folder, notice: nil, asking.start)
+    }
+
+    /// Back to what's loaded, starting nothing.
+    public func cancel() {
+        if case .asking = step { step = loaded }
+    }
+
+    private func begin(_ folder: URL, notice: String?, _ start: @MainActor () -> Void) {
+        start()
+        step = .playing(folder, notice: notice)
+        loaded = step
+    }
+}
+#endif

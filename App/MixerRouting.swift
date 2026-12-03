@@ -13,16 +13,6 @@ final class MixerRouting {
     /// What a switch changed, kept until it's restored. Same stored form as before MixerSwitch.
     typealias Pending = PendingSwitch
 
-    enum Plan: Equatable {
-        /// No Mixer address: nothing was sent. The note lists the USB returns to set by hand (#9).
-        case notSetUp(String?)
-        /// The Mixer couldn't be read; play without switching, or fix the address.
-        case unreachable(String)
-        /// Every input the Take needs is on USB already.
-        case nothingToSwitch
-        case switchNeeded(read: USBReturnRouting, change: USBReturnRouting)
-    }
-
     var address: String {
         didSet {
             UserDefaults.standard.set(address, forKey: Self.addressKey)
@@ -31,6 +21,8 @@ final class MixerRouting {
     }
     var pending: Pending? { session.pending }
     private let session: SwitchSession
+    /// Play on a Take or a folder of Stems, through this session's Mixer (#32).
+    let flow: StartFlow
     private(set) var found: [FoundMixer] = []
     private(set) var isSearching = false
     /// How the last switch or restore went.
@@ -48,35 +40,14 @@ final class MixerRouting {
     static let xAirPort: UInt16 = 10024
 
     init() {
-        let address = UserDefaults.standard.string(forKey: Self.addressKey) ?? Self.xr18WiFi
+        // Mixer Link stays off until a Mixer is set up (#32); an address saved before then is kept.
+        let address = UserDefaults.standard.string(forKey: Self.addressKey) ?? ""
         self.address = address
-        session = SwitchSession(host: address.isEmpty ? nil : address, store: DefaultsStore()) { host in
+        let session = SwitchSession(host: address.isEmpty ? nil : address, store: DefaultsStore()) { host in
             XAirDriver(endpoint: MixerEndpoint(host: host, port: Self.xAirPort))
         }
-    }
-
-    /// Reads the Mixer and works out what playing `stems` (each Stem's USB Channels) would switch.
-    func plan(stems: [[Int]]) async -> Plan {
-        switch await session.plan(usbChannels: Set(stems.flatMap { $0 })) {
-        case .notSetUp: .notSetUp(session.handSetReturns(stems: stems)?.note)
-        case .unreachable: .unreachable("No mixer answered at \(address).")
-        case .nothingToSwitch: .nothingToSwitch
-        case .switchNeeded(let read, let change): .switchNeeded(read: read, change: change)
-        }
-    }
-
-    /// Saves what will change, then switches. Only after the operator agreed.
-    func apply(read: USBReturnRouting, change: USBReturnRouting) async {
-        message = nil
-        restoreProblem = nil
-        switch await session.apply(Pending(host: address, read: read, change: change)) {
-        case .confirmed:
-            message = "Switched \(change.summary.lowercasedFirst) to USB."
-        case .notConfirmed(let off):
-            message = "\(off.summary) didn't switch to USB. Check them on the mixer."
-        case .unreachable:
-            message = "The mixer stopped answering, so the switch isn't confirmed. Check the inputs on the mixer."
-        }
+        self.session = session
+        flow = StartFlow(session: session)
     }
 
     /// Puts back what the last switch changed, exactly as it was read.
@@ -133,8 +104,4 @@ private struct DefaultsStore: PendingSwitchStore {
     }
 
     func clear() { UserDefaults.standard.removeObject(forKey: Self.key) }
-}
-
-private extension String {
-    var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
 }

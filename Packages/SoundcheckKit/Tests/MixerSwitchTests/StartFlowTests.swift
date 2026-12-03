@@ -1,0 +1,165 @@
+#if canImport(MixerLink)
+import Foundation
+import MixerLink
+import Testing
+
+@testable import MixerSwitch
+
+/// A player stand-in: what was started, in order.
+@MainActor
+final class FakePlayer {
+    private(set) var started: [URL] = []
+    func start(_ folder: URL) -> @MainActor () -> Void { { self.started.append(folder) } }
+}
+
+/// A Mixer whose read waits until it's opened, to see the step while the Mixer is read.
+actor GateMixer: USBReturnControl {
+    private var waiting: CheckedContinuation<Void, Never>?
+    var isWaiting: Bool { waiting != nil }
+
+    func usbReturns() async throws(MixerLinkProblem) -> USBReturnRouting {
+        await withCheckedContinuation { waiting = $0 }
+        return USBReturnRouting(channels: [1: true])
+    }
+    func setUSBReturns(_ routing: USBReturnRouting) async {}
+    func open() { waiting?.resume(); waiting = nil }
+}
+
+private let onPreamps = USBReturnRouting(channels: Dictionary(uniqueKeysWithValues: (1...16).map { ($0, false) }), auxReturn: false)
+private let oneToFour = USBReturnRouting(channels: [1: true, 2: true, 3: true, 4: true])
+private let take1 = URL(filePath: "/Shows/Gig/Take 1")
+private let take2 = URL(filePath: "/Shows/Gig/Take 2")
+
+@MainActor
+@Suite("One start-playing flow for a Take and a folder of Stems (#32)")
+struct StartFlowTests {
+    let player = FakePlayer()
+
+    func makeFlow(_ mixer: any USBReturnControl, host: String? = "fake") -> StartFlow {
+        StartFlow(session: SwitchSession(host: host, store: MemoryStore(), pause: .zero) { _ in mixer })
+    }
+
+    @Test("With no Mixer set up, Play starts at once with the returns to set by hand, and nothing goes to the network")
+    func notSetUp() async {
+        let mixer = FakeMixer(onPreamps)
+        let flow = makeFlow(mixer, host: nil)
+        await flow.play(take1, stems: [[1, 2]], start: player.start(take1))
+        #expect(player.started == [take1])
+        #expect(flow.step == .playing(take1, notice: """
+            No mixer is set up, so nothing was switched. On the mixer, set these to their USB return:
+            • Channels 1-2, a stereo pair
+            """))
+        #expect(await mixer.traffic == 0)
+    }
+
+    @Test("While the Mixer is read, the step is reading, for the spinner on that Play")
+    func reading() async {
+        let mixer = GateMixer()
+        let flow = makeFlow(mixer)
+        let pressed = Task { await flow.play(take1, stems: [[1]], start: player.start(take1)) }
+        var tries = 0
+        while await !mixer.isWaiting, tries < 100_000 { tries += 1; await Task.yield() }
+        #expect(flow.step == .reading(take1))
+        #expect(player.started.isEmpty)
+        await mixer.open()
+        await pressed.value
+        #expect(flow.step == .playing(take1, notice: nil))
+    }
+
+    @Test("A Mixer that doesn't answer plays without switching, and says so")
+    func notFound() async {
+        let mixer = FakeMixer(onPreamps)
+        await mixer.set(answers: false)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1]], start: player.start(take1))
+        #expect(player.started == [take1])
+        #expect(flow.step == .playing(take1, notice: "Mixer not found. Playing without switching inputs."))
+    }
+
+    @Test("Inputs already on USB play at once, with nothing to say")
+    func nothingToSwitch() async {
+        let flow = makeFlow(FakeMixer(oneToFour))
+        await flow.play(take1, stems: [[1, 2]], start: player.start(take1))
+        #expect(player.started == [take1])
+        #expect(flow.step == .playing(take1, notice: nil))
+    }
+
+    @Test("Inputs on their preamps ask first, naming them, and nothing starts or is written")
+    func asks() async {
+        let mixer = FakeMixer(onPreamps)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        #expect(flow.step == .asking(take1, oneToFour))
+        #expect(player.started.isEmpty)
+        #expect(await mixer.state == onPreamps)
+    }
+
+    @Test("Switch and play switches, then plays, with nothing to say when the Mixer confirms it")
+    func switchConfirmed() async {
+        let mixer = FakeMixer(onPreamps)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        await flow.switchAndPlay()
+        let state = await mixer.state
+        #expect(state.channels[1] == true && state.channels[4] == true)
+        #expect(player.started == [take1])
+        #expect(flow.step == .playing(take1, notice: nil))
+    }
+
+    @Test("A switch the Mixer doesn't confirm still plays, but never silently")
+    func switchNotConfirmed() async {
+        let mixer = FakeMixer(onPreamps)
+        await mixer.set(dropsWrites: true)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        await flow.switchAndPlay()
+        #expect(player.started == [take1])
+        #expect(flow.step == .playing(take1, notice: "Channels 1-4 didn't switch to USB. Check them on the mixer."))
+    }
+
+    @Test("A Mixer that stops answering during the switch plays with a notice")
+    func switchLost() async {
+        let mixer = FakeMixer(onPreamps)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        await mixer.set(dropsWrites: true, answers: false)
+        await flow.switchAndPlay()
+        #expect(player.started == [take1])
+        #expect(flow.step == .playing(take1, notice:
+            "The mixer stopped answering, so the switch isn't confirmed. Check the inputs on the mixer."))
+    }
+
+    @Test("Play without switching plays and writes nothing")
+    func withoutSwitching() async {
+        let mixer = FakeMixer(onPreamps)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        flow.playWithoutSwitching()
+        #expect(player.started == [take1])
+        #expect(flow.step == .playing(take1, notice: nil))
+        #expect(await mixer.state == onPreamps)
+    }
+
+    @Test("Cancel starts nothing, and the status stays with what's loaded")
+    func cancel() async {
+        let mixer = FakeMixer(oneToFour)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1]], start: player.start(take1))
+        await flow.play(take2, stems: [[5, 6]], start: player.start(take2))
+        #expect(flow.step == .asking(take2, USBReturnRouting(channels: [5: true, 6: true])))
+        flow.cancel()
+        #expect(player.started == [take1])
+        #expect(flow.step == .playing(take1, notice: nil))
+    }
+
+    @Test("The choice still goes through when the dialog's dismissal cancels first")
+    func cancelThenChoose() async {
+        let flow = makeFlow(FakeMixer(onPreamps))
+        await flow.play(take1, stems: [[1]], start: player.start(take1))
+        flow.cancel()
+        await flow.switchAndPlay()
+        #expect(player.started == [take1])
+        #expect(flow.step == .playing(take1, notice: nil))
+    }
+}
+#endif

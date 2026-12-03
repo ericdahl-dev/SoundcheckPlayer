@@ -1,4 +1,5 @@
 import MixerLink
+import MixerSwitch
 import Shows
 import ShowTakes
 import StemFolder
@@ -35,7 +36,7 @@ struct ContentView: View {
                             Section("Stems") {
                                 ForEach(library.stemFolders) { folder in
                                     NavigationLink {
-                                        StemFolderView(folder: folder, library: library, player: player, routing: routing)
+                                        StemFolderView(folder: folder, library: library, player: player, flow: routing.flow)
                                     } label: {
                                         HStack {
                                             Text(folder.name)
@@ -49,7 +50,7 @@ struct ContentView: View {
                         if !library.shows.isEmpty {
                             Section("ShowRecorder Shows") {
                                 ForEach(library.shows) { show in
-                                    NavigationLink(show.name) { TakesView(show: show, library: library, player: player, routing: routing) }
+                                    NavigationLink(show.name) { TakesView(show: show, library: library, player: player, flow: routing.flow) }
                                 }
                             }
                         }
@@ -112,11 +113,8 @@ struct TakesView: View {
     let show: ShowSummary
     let library: ShowsLibrary
     let player: Player
-    let routing: MixerRouting
+    let flow: StartFlow
     @State private var takes: [ShowTake] = []
-    /// A switch waiting for the operator's yes, and the Take it's for.
-    @State private var asking: (take: ShowTake, read: USBReturnRouting, change: USBReturnRouting)?
-    @State private var note: String?
 
     var body: some View {
         List {
@@ -131,65 +129,34 @@ struct TakesView: View {
                         Button {
                             if current { player.togglePause() } else { play(showTake) }
                         } label: {
-                            Image(systemName: current && player.isPlaying ? "pause.fill" : "play.fill").font(.title2)
-                                .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                            PlayLabel(playing: current && player.isPlaying, reading: flow.step == .reading(take.folder))
                         }
                         .buttonStyle(.borderless)
+                        .disabled(flow.step == .reading(take.folder))
                         .accessibilityLabel("\(current && player.isPlaying ? "Pause" : "Play") Take \(take.metadata.take)")
                     }
                     if current {
                         JumpBar(player: player)
                     }
-                    if current || player.takeFolder == nil, let status = player.status {
-                        Text(status).font(.footnote).foregroundStyle(.secondary)
-                    }
+                    StartStatus(flow: flow, player: player, folder: take.folder)
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            if let note { Text(note).font(.footnote).foregroundStyle(.secondary).padding() }
-        }
-        .confirmationDialog(
-            asking.map { "Switch \($0.change.summary) to USB?" } ?? "",
-            isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
-            titleVisibility: .visible
-        ) {
-            if let asking {
-                Button("Switch and play") {
-                    Task {
-                        await routing.apply(read: asking.read, change: asking.change)
-                        start(asking.take)
-                    }
-                }
-                Button("Play without switching") { start(asking.take) }
-            }
-            Button("Cancel", role: .cancel) { asking = nil }
-        } message: {
-            Text("Those channels will play the Stems instead of their inputs until you restore them.")
-        }
+        .modifier(StartDialog(flow: flow))
         .navigationTitle(show.name)
         .task {
             let opened = await library.takes(of: show)
             opened.access?.end()  // only listing; playing opens the folder again and holds it
             takes = opened.takes
         }
-        .onDisappear { player.stop() }
     }
 
-    /// Asks to switch the Mixer's inputs for this Take first, when anything needs switching.
+    /// Plays through the start flow (#32): at once, or after asking to switch the Mixer's inputs.
     private func play(_ take: ShowTake) {
-        Task {
-            switch await routing.plan(stems: take.contents.stems.map(\.usbChannels)) {
-            case .switchNeeded(let read, let change): asking = (take, read, change)
-            case .nothingToSwitch: note = nil; start(take)
-            case .unreachable(let why): note = why + " Playing without switching."; start(take)
-            case .notSetUp(let handSet): note = handSet; start(take)
-            }
-        }
+        Task { await flow.play(take.contents.folder, stems: take.contents.stems.map(\.usbChannels)) { start(take) } }
     }
 
     private func start(_ take: ShowTake) {
-        asking = nil
         Task {
             let opened = await library.takes(of: show)
             player.play(take, access: opened.access)
@@ -203,10 +170,8 @@ struct StemFolderView: View {
     let folder: StemFolderSummary
     let library: ShowsLibrary
     let player: Player
-    let routing: MixerRouting
+    let flow: StartFlow
     @State private var assignments: [ChannelAssignment] = []
-    @State private var asking: (read: USBReturnRouting, change: USBReturnRouting)?
-    @State private var note: String?
 
     private var current: Bool { player.takeFolder == folder.folder }
 
@@ -219,17 +184,14 @@ struct StemFolderView: View {
                     Button {
                         if current { player.togglePause() } else { play() }
                     } label: {
-                        Image(systemName: current && player.isPlaying ? "pause.fill" : "play.fill").font(.title2)
-                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        PlayLabel(playing: current && player.isPlaying, reading: flow.step == .reading(folder.folder))
                     }
                     .buttonStyle(.borderless)
-                    .disabled(assignments.isEmpty)
+                    .disabled(assignments.isEmpty || flow.step == .reading(folder.folder))
                     .accessibilityLabel(current && player.isPlaying ? "Pause" : "Play")
                 }
                 if current { JumpBar(player: player) }
-                if let status = player.status, current || player.takeFolder == nil {
-                    Text(status).font(.footnote).foregroundStyle(.secondary)
-                }
+                StartStatus(flow: flow, player: player, folder: folder.folder)
             }
             Section("Channels") {
                 ForEach(assignments, id: \.file) { assignment in
@@ -247,46 +209,68 @@ struct StemFolderView: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            if let note { Text(note).font(.footnote).foregroundStyle(.secondary).padding() }
-        }
-        .confirmationDialog(
-            asking.map { "Switch \($0.change.summary) to USB?" } ?? "",
-            isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
-            titleVisibility: .visible
-        ) {
-            if let asking {
-                Button("Switch and play") {
-                    Task {
-                        await routing.apply(read: asking.read, change: asking.change)
-                        start()
-                    }
-                }
-                Button("Play without switching") { start() }
-            }
-            Button("Cancel", role: .cancel) { asking = nil }
-        } message: {
-            Text("Those channels will play the Stems instead of their inputs until you restore them.")
-        }
+        .modifier(StartDialog(flow: flow))
         .navigationTitle(folder.name)
         .task { assignments = await library.assignments(for: folder) }
-        .onDisappear { player.stop() }
     }
 
     private func play() {
-        Task {
-            switch await routing.plan(stems: assignments.map(\.channels)) {
-            case .switchNeeded(let read, let change): asking = (read, change)
-            case .nothingToSwitch: note = nil; start()
-            case .unreachable(let why): note = why + " Playing without switching."; start()
-            case .notSetUp(let handSet): note = handSet; start()
-            }
-        }
+        Task { await flow.play(folder.folder, stems: assignments.map(\.channels)) { start() } }
     }
 
     private func start() {
-        asking = nil
         Task { player.play(folder, assignments: assignments, access: await library.openFolder()) }
+    }
+}
+
+/// Play or Pause, with a spinner while the Mixer is read (#32).
+struct PlayLabel: View {
+    let playing: Bool
+    let reading: Bool
+
+    var body: some View {
+        Group {
+            if reading { ProgressView() } else { Image(systemName: playing ? "pause.fill" : "play.fill").font(.title2) }
+        }
+        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+    }
+}
+
+/// The status line and the start's notice, only under the row that's loaded (#32).
+struct StartStatus: View {
+    let flow: StartFlow
+    let player: Player
+    let folder: URL
+
+    var body: some View {
+        if case .playing(folder, let notice) = flow.step {
+            ForEach([notice, player.status].compactMap { $0 }, id: \.self) { line in
+                Text(line).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// Asks before switching the Mixer's inputs to USB, the same for a Take and a folder of Stems (#32).
+struct StartDialog: ViewModifier {
+    let flow: StartFlow
+
+    private var change: USBReturnRouting? {
+        if case .asking(_, let change) = flow.step { change } else { nil }
+    }
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            "Switch \(change?.summary ?? "") to USB?",
+            isPresented: Binding(get: { change != nil }, set: { if !$0 { flow.cancel() } }),
+            titleVisibility: .visible
+        ) {
+            Button("Switch and play") { Task { await flow.switchAndPlay() } }
+            Button("Play without switching") { flow.playWithoutSwitching() }
+            Button("Cancel", role: .cancel) { flow.cancel() }
+        } message: {
+            Text("Those channels will play the Stems instead of their inputs until you restore them.")
+        }
     }
 }
 
