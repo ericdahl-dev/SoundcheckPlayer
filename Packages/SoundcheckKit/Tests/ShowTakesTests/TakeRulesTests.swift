@@ -9,7 +9,12 @@ import Testing
 
 /// Plays the first Take of the fixture Show in `picked` out of a fake interface, and returns what each output got.
 private func play(_ picked: URL, outputs: Int = 2, frames: Int = 4_800) throws -> (out: [[Float]], status: String?) {
-    let take = try #require(ShowRecorderFolder(picked: picked).takes(ofShow: FixtureShow.name).first)
+    try play(ShowRecorderFolder(picked: picked), outputs: outputs, frames: frames)
+}
+
+/// Plays the first Take of the fixture Show in `folder` out of a fake interface, and returns what each output got.
+func play(_ folder: ShowRecorderFolder, outputs: Int = 2, frames: Int = 4_800) throws -> (out: [[Float]], status: String?) {
+    let take = try #require(folder.takes(ofShow: FixtureShow.name).first)
     let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: outputs)
     let player = PlaybackController(device: { device }, feeding: .manual)
     try player.load(PlaybackItem(take: take))

@@ -1,3 +1,4 @@
+import Destinations
 import Foundation
 import Shows
 
@@ -15,13 +16,42 @@ public struct ShowRecorderFolder: Equatable, Sendable {
         self.drive = drive
     }
 
-    /// The Copies in `folder`: its "Shows" folder is the Device's, and Show folders right in it are the Drive's.
+    /// The Copies in `folder`: its "Shows" folder is the Device's, and Show folders right in it are the Drive's. The
+    /// Device's "Shows" folder itself, chosen directly, is the Device copy (#46).
     public init(picked folder: URL) {
+        if Self.isDeviceShows(folder) {
+            device = folder
+            drive = nil
+            return
+        }
         let shows = folder.appending(path: "Shows", directoryHint: .isDirectory)
         device = Self.isFolder(shows) ? shows : nil
         let holdsShows = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
             .contains { $0.lastPathComponent != "Shows" && ShowList.isShowFolder($0) }
         drive = holdsShows ? folder : nil
+    }
+
+    /// The Copies in `folder`, with the one it lacks read from `other`, the optional second folder (#46). On an iPhone,
+    /// On My iPhone › ShowRecorder and the Drive are separate places, so each Copy needs its own folder.
+    public init(picked folder: URL, other: URL?) {
+        self.init(picked: folder)
+        guard let other else { return }
+        switch missingCopy {
+        case .drive: drive = other
+        // The Device copy is in its "Shows" folder, whether the operator chose that or ShowRecorder's folder holding it.
+        case .device: device = ShowRecorderFolder(picked: other).device ?? other
+        case nil: break
+        }
+    }
+
+    /// The Copy a second folder would add: the one this folder lacks. Nil when it holds both, or no ShowRecorder Copy
+    /// at all, such as a folder of Stems from a DAW.
+    public var missingCopy: DestinationKind? {
+        switch (device, drive) {
+        case (.some, nil): .drive
+        case (nil, .some): .device
+        default: nil
+        }
     }
 
     /// The Shows, read from both Copies.
@@ -45,6 +75,11 @@ public struct ShowRecorderFolder: Equatable, Sendable {
 
     /// Stands for a missing Device copy: ShowKit's reads always take a Device folder, and find nothing here.
     static let nowhere = URL(filePath: "/var/empty/SoundcheckPlayer-no-Device-copy", directoryHint: .isDirectory)
+
+    /// ShowRecorder's own "Shows" folder, in its Documents (On My iPhone › ShowRecorder › Shows).
+    private static func isDeviceShows(_ folder: URL) -> Bool {
+        folder.lastPathComponent == "Shows" && folder.deletingLastPathComponent().lastPathComponent == "Documents"
+    }
 
     private static func isFolder(_ url: URL) -> Bool {
         var isDirectory: ObjCBool = false
