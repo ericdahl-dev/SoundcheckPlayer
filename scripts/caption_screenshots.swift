@@ -2,7 +2,7 @@
 // Draws each App Store frame's caption in a headline band above it (docs/app-store/screenshots/README.md).
 //
 //   swift scripts/caption_screenshots.swift            writes captioned/{iphone-6.9,ipad-13}/ from the raw frames
-//   swift scripts/caption_screenshots.swift --test     checks the layout and that the manifest matches captions.json
+//   swift scripts/caption_screenshots.swift --test     checks the layout, and that the manifest and listing.md match captions.json
 //
 // Captions come from docs/app-store/screenshots/captions.json only. The raw frames are left as they are.
 import AppKit
@@ -35,10 +35,19 @@ func loadCaptions() throws -> [String: String] {
 
 /// The captions in the manifest's table, by file name without ".png".
 func manifestCaptions() throws -> [String: String] {
-    let text = try String(contentsOf: shots.appending(path: "README.md"), encoding: .utf8)
+    try tableCaptions(in: shots.appending(path: "README.md"))
+}
+
+/// The captions in listing.md's screenshot plan, by file name without ".png" or its folder.
+func listingCaptions() throws -> [String: String] {
+    try tableCaptions(in: shots.deletingLastPathComponent().appending(path: "listing.md"))
+}
+
+/// A Markdown table's rows of the form `| 1 | `…/01-name.png` | Caption |`, by file name.
+func tableCaptions(in file: URL) throws -> [String: String] {
+    let text = try String(contentsOf: file, encoding: .utf8)
     var captions: [String: String] = [:]
-    // | 1 | `01-playing-into-mixer-dark.png` | Play your show back into the mixer | ...
-    let row = try Regex<(Substring, Substring, Substring)>(#"^\| \d+ \| `([^`]+)\.png` \| ([^|]+) \|"#)
+    let row = try Regex<(Substring, Substring, Substring)>(#"^\| \d+ \| `(?:[^`]*/)?([^`/]+)\.png` \| ([^|]+) \|"#)
     for line in text.split(separator: "\n") {
         guard let match = line.firstMatch(of: row) else { continue }
         captions[String(match.1)] = match.2.trimmingCharacters(in: .whitespaces)
@@ -138,6 +147,7 @@ func runTests() throws {
     let captions = try loadCaptions()
     check(captions["01-playing-into-mixer-dark"] == "Play your show back into the mixer", "captions.json has caption 1")
     check(try manifestCaptions() == captions, "the manifest's table matches captions.json")
+    check(try listingCaptions() == captions, "listing.md's screenshot plan matches captions.json")
     for folder in ["iphone-6.9", "ipad-13"] {
         let names = try FileManager.default.contentsOfDirectory(atPath: shots.appending(path: folder).path)
             .filter { $0.hasSuffix(".png") }.map { String($0.dropLast(4)) }

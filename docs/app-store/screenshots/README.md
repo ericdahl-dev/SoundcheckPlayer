@@ -18,7 +18,7 @@ caption there first.
 
 | # | File | Caption | What it shows |
 |---|---|---|---|
-| 1 | `01-playing-into-mixer-dark.png` | Play your show back into the mixer | Take 2 playing at 0:12, every Stem on its channel, with Mixer, "1-12 on USB" and "10 Stems" chips |
+| 1 | `01-playing-into-mixer-dark.png` | Play your show back into the mixer | Take 2 playing at 0:11, every Stem on its channel, with Mixer, "1-12 on USB" and "10 Stems" chips |
 | 2 | `02-take-list-mini-player-dark.png` | Pick a Take, with its Markers | The Show's two Takes, with length, date and Markers, and Take 2 in the mini player |
 | 3 | `03-jump-to-song-dark.png` | Jump straight to the song | The "Song 2" Marker tapped, playing about 10 seconds into it |
 | 4 | `04-preview-on-speaker-dark.png` | Prep on your phone before the gig | Preview on: every Stem mixed to stereo on the phone's speaker, no mixer |

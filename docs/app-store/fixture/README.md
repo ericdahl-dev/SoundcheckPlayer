@@ -15,18 +15,21 @@ the last hit.
 
 | File | Channels | Peak |
 |---|---|---|
-| 01 Kick | mono | -7 dBFS |
-| 02 Snare | mono | -9 dBFS |
-| 03 Hat | mono | -13 dBFS |
-| 04 OH | stereo | -12 dBFS |
-| 05 Bass | mono | -9 dBFS |
-| 06 Gtr | mono | -7 dBFS |
-| 07 Keys | stereo | -8 dBFS |
-| 08 Vox | mono | -10 dBFS |
-| 09 BV | mono | -18 dBFS |
-| 10 Click | mono | -16 dBFS |
+| 01 Kick | mono | -12 dBFS |
+| 02 Snare | mono | -13 dBFS |
+| 03 Hat | mono | -24 dBFS |
+| 04 OH | stereo | -22 dBFS |
+| 05 Bass | mono | -20 dBFS |
+| 06 Gtr | mono | -21 dBFS |
+| 07 Keys | stereo | -21 dBFS |
+| 08 Vox | mono | -19 dBFS |
+| 09 BV | mono | -22 dBFS |
+| 10 Click | mono | -24 dBFS |
 
-16-bit, 48 kHz FLAC, about 3.4 MB in all. The app plays FLAC (`StemFolderScan.audioExtensions`). The channel rules put
+Each Stem is scaled to its peak (`PEAKS` in `scripts/make_fixture.py`). The player's peak bar is green below -18 dBFS
+and yellow from -18 to -6, so the meters sit mostly green around the middle, with the kick and snare touching yellow.
+
+16-bit, 48 kHz FLAC, about 2.9 MB in all. The app plays FLAC (`StemFolderScan.audioExtensions`). The channel rules put
 these on USB channels 1 to 12: "04 OH" is stereo and "05 Bass" is numbered right after it, so the numbers are read as
 track order (#62) and each file follows the one before.
 
