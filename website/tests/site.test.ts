@@ -1,4 +1,5 @@
-import { betaCta, showRecorderLink } from "@/lib/site";
+import sitemap from "@/app/sitemap";
+import { SUPPORT_CONTACT_URL, betaCta, showRecorderLink } from "@/lib/site";
 
 describe("links to showrecorder.app", () => {
   it("carry the soundcheckplayer source and the landing campaign", () => {
@@ -19,5 +20,21 @@ describe("the Get the beta button", () => {
       href: "https://testflight.apple.com/join/abc123",
       testflight: true,
     });
+  });
+});
+
+describe("the support contact", () => {
+  it("is one address: ShowRecorder's support page, tagged, until SoundcheckPlayer has its own", () => {
+    expect(SUPPORT_CONTACT_URL).toBe(showRecorderLink("/support", "support"));
+    expect(SUPPORT_CONTACT_URL).toMatch(/^https:\/\/showrecorder\.app\/support\?utm_source=soundcheckplayer&utm_campaign=support$/);
+  });
+});
+
+describe("the sitemap", () => {
+  it("lists the home page, /privacy and /support, with no trailing slash on the two pages", () => {
+    const urls = sitemap().map((entry) => entry.url);
+    expect(urls).toContain("https://soundcheckplayer.app/");
+    expect(urls).toContain("https://soundcheckplayer.app/privacy");
+    expect(urls).toContain("https://soundcheckplayer.app/support");
   });
 });

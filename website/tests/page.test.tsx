@@ -70,13 +70,14 @@ describe("the landing page", () => {
 
   it("has privacy and support in the footer", () => {
     const footer = html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? "";
-    expect(footer).toMatch(/href="#privacy"[^>]*>Privacy</);
-    expect(footer).toMatch(/href="https:\/\/showrecorder\.app\/support\?[^"]*"[^>]*>Support</);
+    expect(footer).toMatch(/href="\/privacy"[^>]*>Privacy</);
+    expect(footer).toMatch(/href="\/support"[^>]*>Support</);
     expect(footer).toMatch(/ShowRecorder/);
   });
 
   it("discloses the visit counts and the email list on the page", () => {
     expect(html).toMatch(/id="privacy"/);
+    expect(html.match(/<section id="privacy"[\s\S]*?<\/section>/)?.[0]).toMatch(/href="\/privacy"/);
     expect(text).toMatch(/PostHog/);
     expect(text).toMatch(/no cookies/i);
     expect(text).toMatch(/Buttondown/);

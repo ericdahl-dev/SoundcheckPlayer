@@ -1,8 +1,8 @@
 # soundcheckplayer.app
 
-The landing page for SoundcheckPlayer: one static Next.js page (App Router, TypeScript, Tailwind CSS 4) exported to
-plain HTML and served by nginx. It is set up the same way as showrecorder.app (ShowRecorder's `website/`), trimmed to
-one page. It lives in this repo beside the app, but it is its own project, and nothing in the Xcode project reads it.
+The site for SoundcheckPlayer: a static Next.js site (App Router, TypeScript, Tailwind CSS 4) exported to plain HTML
+and served by nginx. It is set up the same way as showrecorder.app (ShowRecorder's `website/`), trimmed to the
+landing page, `/privacy` and `/support`. It lives in this repo beside the app, but it is its own project, and nothing in the Xcode project reads it.
 
 ## Requirements
 
@@ -36,9 +36,16 @@ changes.
   hand-set list, preview, Takes with Markers and a Folder of Stems; no pricing and no App Store link; "Get the beta"
   and the Buttondown form tagged `soundcheckplayer`; every showrecorder.app link tagged; privacy and support in the
   footer; no exclamation points, em dashes or Cambridge-MT Stem names; and only the checked screenshots.
-- `tests/site.test.ts` checks the tagged showrecorder.app links and where "Get the beta" goes.
+- `tests/site.test.ts` checks the tagged showrecorder.app links, where "Get the beta" goes, the one support contact
+  and that the sitemap lists every page.
 - `tests/metadata.test.ts` checks the title and description lengths, the canonical address, and that the share
   image is a 1200 x 630 PNG on the Open Graph card and a large Twitter card.
+- `tests/privacy.test.tsx` renders `/privacy` and checks the effective date, the app part (nothing collected, no
+  internet, the local network for the Mixer, `SoundcheckPlayer.json`) kept apart from the website part (PostHog,
+  Buttondown), that the home page's privacy section uses the same words and links to it, and that it makes no
+  claims nobody checked: no price, no law it "complies" with, no ratings.
+- `tests/support.test.tsx` renders `/support` and checks each FAQ entry, that only the XR18 and MR18 from an iPhone
+  and a Mac are called tested (not the iPad), that the contact comes from `SUPPORT_CONTACT_URL`, and that there is no FAQ structured data in the page.
 - `tests/layout.test.tsx` checks that the width, header, type scale and hero order are showrecorder.app's (#100), so
   the two sites' headers and titles line up.
 - `tests/analytics.test.ts` checks the PostHog setup, the `?internal=1` opt-out and the Content-Security-Policy.
@@ -49,7 +56,13 @@ changes.
 
 | What | Where |
 | --- | --- |
-| The page | `app/page.tsx` |
+| The landing page | `app/page.tsx` |
+| `/privacy`: the app, then this website. The words shared with the home page, and the effective date | `app/privacy/page.tsx`, `lib/privacy.ts` |
+| `/support`: the FAQ and the contact | `app/support/page.tsx`, `lib/faq.ts` |
+| The support contact, one constant (`SUPPORT_CONTACT_URL`) | `lib/site.ts` |
+| Header and footer on every page | `components/SiteHeader.tsx`, `components/SiteFooter.tsx` |
+| A page's title, description and canonical address | `lib/pageMetadata.ts` |
+| The sitemap: add each new page here | `app/sitemap.ts` |
 | The Questions block (each answer restates the page; also in `/llms.txt`) | `lib/questions.ts`, `tests/questions.test.tsx` |
 | Title, description, theme color | `app/layout.tsx` |
 | Share image (1200 x 630) and its alt text | `public/og-image.png`, `lib/metadata.ts` |
@@ -115,6 +128,19 @@ such as pull-request previews, get `X-Robots-Tag: noindex`.
 
 Also for Eric:
 
-- Choose a support address or page for SoundcheckPlayer. The footer's Support link goes to showrecorder.app/support
-  for now (`TODO(Eric)` in `app/page.tsx`).
+- Choose a support address for SoundcheckPlayer. `/support` and `/privacy` send people to showrecorder.app/support
+  for now, through one constant (`SUPPORT_CONTACT_URL`, with a `TODO(Eric)`, in `lib/site.ts`).
+
+### Privacy and support pages
+
+`/privacy` and `/support` are the app's privacy policy and support addresses for the App Store, so they say only what
+was checked.
+
+- The app part of `/privacy` was checked against the app's code on 2026-12-03 (v0.11.0). When the app changes what it
+  sends, stores or asks permission for, change the page and `PRIVACY_EFFECTIVE` in `lib/privacy.ts` with it.
+- The website part shares its words with the home page's privacy section (`SITE_VISITS`, `SITE_BETA_LIST`). Change
+  `lib/analytics.ts` or the sign-up and those words together.
+- The FAQ (`lib/faq.ts`) is plain data, so it can be marked up as structured data. It calls tested only the XR18 and MR18,
+  from an iPhone and a Mac (Eric, 2026-12-03), names no other mixer, and gives no price.
+- nginx serves `out/privacy.html` at `/privacy` (`try_files $uri $uri.html`); CI's Docker step asks for both pages.
 - virtualsoundcheck.app is out of scope; redirect it later if you want.

@@ -1,0 +1,85 @@
+import SupportPage, { metadata } from "@/app/support/page";
+import { FAQ } from "@/lib/faq";
+import { SUPPORT_CONTACT_URL } from "@/lib/site";
+import { expectNoInventedClaims, renderPage } from "./render";
+
+// /support is the app's support address for the App Store. Its FAQ says only what the app does today. Real-hardware
+// testing so far (Eric, 2026-12-03): the XR18 and MR18, from an iPhone and from a Mac. The iPad is not confirmed.
+
+const page = renderPage(<SupportPage />);
+
+describe("the support page", () => {
+  it("renders with one heading and a question for each FAQ entry", () => {
+    expect(page.html.match(/<h1/g)).toHaveLength(1);
+    expect(page.main).toMatch(/<h1[^>]*>[^<]*Support[^<]*<\/h1>/);
+    expect(FAQ.length).toBeGreaterThanOrEqual(5);
+    for (const { question } of FAQ) expect(page.text).toContain(question);
+    expect(page.main.match(/<h3/g)).toHaveLength(FAQ.length);
+  });
+
+  it("has its own title, description and canonical address", () => {
+    expect(metadata.title).toBe("Support - SoundcheckPlayer");
+    expect(String(metadata.description).length).toBeLessThanOrEqual(155);
+    expect(metadata.alternates?.canonical).toBe("/support");
+    expect(metadata.openGraph).toMatchObject({ url: "/support", title: "Support - SoundcheckPlayer" });
+  });
+
+  it("answers the questions that have answers today", () => {
+    expect(page.text).toMatch(/WAV, AIFF, Apple Lossless, AAC, FLAC and MP3/);
+    expect(page.text).toMatch(/X Air/);
+    expect(page.text).toMatch(/XR18 (and|or) MR18/);
+    expect(page.text).toMatch(/asks before/i);
+    expect(page.text).toMatch(/Restore/);
+    expect(page.text).toMatch(/hand-set list/i);
+    expect(page.text).toMatch(/Preview/);
+    expect(page.text).toMatch(/does not record/i);
+    expect(page.text).toMatch(/SoundcheckPlayer\.json/);
+  });
+
+  it("calls tested only what the owner tested: the XR18 and MR18, from an iPhone and a Mac, and not the iPad", () => {
+    const tested = FAQ.find((entry) => entry.id === "tested")?.answer.join(" ") ?? "";
+    expect(tested).toMatch(/tested[^.]*XR18 and MR18[^.]*iPhone[^.]*Mac\./);
+    expect(tested).toMatch(/iPad[^.]*not been confirmed/);
+    for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
+    // Switching exists for the X Air Mixers only. No other mixer is named, and nothing is promised.
+    expect(page.text).not.toMatch(/X32|M32|WING|Yamaha|Allen|Soundcraft|PreSonus|Mackie|Zoom/i);
+    expect(page.text).not.toMatch(/works with (any|every|all)|all mixers|any mixer|fully tested|guarantee/i);
+    expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version/i);
+  });
+
+  it("gives the system versions the app is built for (project.yml)", () => {
+    expect(page.text).toMatch(/iOS 26/);
+    expect(page.text).toMatch(/iPadOS 26/);
+    expect(page.text).toMatch(/macOS 26/);
+  });
+
+  it("takes its contact from the one support constant, which is ShowRecorder's support page for now", () => {
+    expect(SUPPORT_CONTACT_URL).toBe("https://showrecorder.app/support?utm_source=soundcheckplayer&utm_campaign=support");
+    const contact = page.main.match(/<section[^>]*id="contact"[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(contact).toContain(`href="${SUPPORT_CONTACT_URL.replace(/&/g, "&amp;")}"`);
+    // No address is typed into the page: the owner has not chosen one.
+    expect(page.html).not.toMatch(/mailto:/);
+    expect(page.text).not.toMatch(/@[a-z0-9-]+\.[a-z]/i);
+  });
+
+  it("claims nothing that was not checked: no price, no ratings, no legal claims", () => {
+    expectNoInventedClaims(page.text);
+  });
+
+  it("has no FAQ structured data of its own (left to the SEO work)", () => {
+    expect(page.html).not.toMatch(/FAQPage/);
+  });
+
+  it("tags every link to showrecorder.app and never glues one to a word", () => {
+    const sr = page.hrefs.filter((h) => h.includes("showrecorder.app"));
+    expect(sr.length).toBeGreaterThan(0);
+    for (const h of sr) expect(h).toMatch(/\?utm_source=soundcheckplayer&utm_campaign=support$/);
+    expect(page.text).not.toMatch(/https?:\/\//);
+  });
+
+  it("has the header, and privacy and support in the footer", () => {
+    expect(page.html).toMatch(/<a[^>]*href="\/#beta"[^>]*>Get the beta<\/a>/);
+    expect(page.footer).toMatch(/href="\/privacy"[^>]*>Privacy</);
+    expect(page.footer).toMatch(/href="\/support"[^>]*>Support</);
+  });
+});

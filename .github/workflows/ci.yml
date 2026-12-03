@@ -130,6 +130,9 @@ jobs:
           docker run -d --name site -p 8350:80 soundcheckplayer-site:ci
           sleep 2
           curl -fsS http://localhost:8350/ | grep -q 'Play your Stems back into the Mixer'
+          # /privacy and /support are the app's privacy policy and support addresses: nginx serves privacy.html and support.html.
+          curl -fsS http://localhost:8350/privacy | grep -q 'It collects nothing'
+          curl -fsS http://localhost:8350/support | grep -q 'Common questions'
           curl -fsSI http://localhost:8350/ | grep -qi 'content-security-policy'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8350/nope)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: www.soundcheckplayer.app' http://localhost:8350/)" = 301
