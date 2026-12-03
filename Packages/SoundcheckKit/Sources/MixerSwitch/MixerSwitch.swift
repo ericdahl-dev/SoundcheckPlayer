@@ -44,6 +44,13 @@ public enum SwitchResult: Equatable, Sendable {
     case trimsNotConfirmed(USBReturnTrims)
     /// Refused: a restore is still pending on the Mixer at this other address (#64), so nothing was saved or sent.
     case otherMixerPending(String)
+    /// Refused: a restore is still pending that this switch can't be added to (#104), so nothing was saved or sent. On
+    /// an X32 or M32, the earlier switch wrote the desk's other table of input blocks (its Record/Play switch was
+    /// moved since), or one of the two has no blocks at all. Restore first.
+    case restoreFirst
+    /// Refused: this Mixer switches its inputs in blocks of 8 (an X32 or M32, #104), so the Mixer sheet can't set one
+    /// input. Nothing was saved or sent.
+    case blocksOnly
 }
 
 /// Switching the Mixer's inputs to USB and putting them back, each confirmed by reading the Mixer again.

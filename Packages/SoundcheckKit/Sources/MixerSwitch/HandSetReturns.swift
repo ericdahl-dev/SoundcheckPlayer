@@ -30,9 +30,13 @@ public struct HandSetReturns: Equatable, Sendable {
 
     /// For the operator, shown as playback starts: the lines as a list under one sentence. Nil with nothing to set.
     public var note: String? {
+        note(why: "No mixer is set up, so nothing was switched.")
+    }
+
+    /// The same list under another reason nothing was switched (#104). Nil with nothing to set.
+    public func note(why: String) -> String? {
         guard !entries.isEmpty else { return nil }
-        return (["No mixer is set up, so nothing was switched. On the mixer, set these to their USB return:"]
-            + lines.map { "• \($0)" }).joined(separator: "\n")
+        return (["\(why) On the mixer, set these to their USB return:"] + lines.map { "• \($0)" }).joined(separator: "\n")
     }
 
     /// `stems` holds each Stem's USB Channels, from 1: one for a mono Stem, two for a stereo pair.

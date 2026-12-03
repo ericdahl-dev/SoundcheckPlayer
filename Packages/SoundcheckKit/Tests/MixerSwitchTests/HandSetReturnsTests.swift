@@ -30,6 +30,15 @@ struct HandSetReturnsTests {
             """)
     }
 
+    @Test("The same list under another reason nothing was switched (#104)")
+    func noteWithReason() {
+        #expect(HandSetReturns(stems: [[3]]).note(why: "The mixer wasn't switched.") == """
+            The mixer wasn't switched. On the mixer, set these to their USB return:
+            • Channel 3
+            """)
+        #expect(HandSetReturns(stems: [[]]).note(why: "The mixer wasn't switched.") == nil)
+    }
+
     @Test("Nothing to play, no note")
     func noNote() {
         #expect(HandSetReturns(stems: [[]]).note == nil)

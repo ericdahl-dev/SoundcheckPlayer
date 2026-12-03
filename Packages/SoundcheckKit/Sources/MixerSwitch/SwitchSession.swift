@@ -21,6 +21,9 @@ public enum SwitchPlan: Equatable, Sendable {
     case switchNeeded(read: USBReturnRouting, change: USBReturnRouting)
     /// A restore is still pending on the Mixer at this other address (#64): nothing was read or sent.
     case otherMixerPending(String)
+    /// The Mixer is an X32 or M32, whose inputs switch in blocks of 8, and this build doesn't offer that (#104):
+    /// nothing was sent after the read. Never `.on`.
+    case blocksNotOffered(X32SwitchAvailability.Answer)
 }
 
 /// A Mixer switch from plan to restore (#34). The pending switch is saved before anything is written, and cleared only
@@ -34,6 +37,10 @@ public final class SwitchSession {
     public private(set) var pending: PendingSwitch?
     /// Why the last restore didn't go through: `unreachable` or `notConfirmed`. Nil once one does.
     public private(set) var restoreProblem: SwitchResult?
+
+    /// Whether this build may switch an X32's or M32's inputs (#104), asked each time one is read. Not offered until
+    /// the app says so. It never holds back a Restore.
+    @ObservationIgnored public var blockSwitch: @MainActor () -> X32SwitchAvailability.Answer = { .notInThisBuild }
 
     private let store: any PendingSwitchStore
     private let pause: Duration
@@ -67,7 +74,12 @@ public final class SwitchSession {
         if let other = otherMixerPending { return .otherMixerPending(other) }
         guard let read = try? await mixer(host).usbReturns() else { return .unreachable }
         let change = read.switchingOn(usbChannels: usbChannels)
-        return change.isEmpty ? .nothingToSwitch : .switchNeeded(read: read, change: change)
+        guard !change.isEmpty else { return .nothingToSwitch }
+        if change.inputBlocks != nil {
+            let answer = blockSwitch()
+            guard answer == .on else { return .blocksNotOffered(answer) }
+        }
+        return .switchNeeded(read: read, change: change)
     }
 
     /// Without a Mixer set up, the USB returns to set by hand for `stems` (each Stem's USB Channels), pairs as pairs
@@ -81,8 +93,25 @@ public final class SwitchSession {
     /// A switch for a different Mixer than the one with a restore pending is refused, saving and sending nothing (#64).
     public func apply(_ pending: PendingSwitch) async -> SwitchResult {
         if let earlier = self.pending, earlier.host != pending.host { return .otherMixerPending(earlier.host) }
+        // Two switches of inputs merge only when both are input by input (an X-Air), or both wrote the same table of
+        // X32 blocks (#104). Otherwise the earlier one stays as it is, so its Restore still puts back what it read.
+        if let earlier = self.pending, !earlier.change.isEmpty, !pending.change.isEmpty,
+           earlier.change.inputBlocks?.table != pending.change.inputBlocks?.table {
+            return .restoreFirst
+        }
         var merged = pending
         if let earlier = self.pending {
+            // X32 blocks the same way as inputs (#104): a block changed before keeps its first read.
+            if let was = earlier.change.inputBlocks {
+                var change = merged.change.inputBlocks ?? X32InputBlocks(table: was.table, banks: [:])
+                var read = merged.read.inputBlocks ?? X32InputBlocks(table: was.table, banks: [:])
+                for (block, bank) in was.banks {
+                    change.banks[block] = bank
+                    read.banks[block] = earlier.read.inputBlocks?.banks[block]
+                }
+                merged.change.inputBlocks = change
+                merged.read.inputBlocks = read
+            }
             for (number, on) in earlier.change.channels {
                 merged.change.channels[number] = on
                 merged.read.channels[number] = earlier.read.channels[number]
@@ -121,6 +150,8 @@ public final class SwitchSession {
         guard let host else { return nil }
         if let other = otherMixerPending { return .otherMixerPending(other) }
         guard let read = try? await mixer(host).usbReturns() else { return .unreachable }
+        // An X32 or M32 has no switch per input (#104).
+        guard read.inputBlocks == nil else { return .blocksOnly }
         var change = USBReturnRouting()
         for (channel, on) in wanted.channels where read.channels[channel] != on { change.channels[channel] = on }
         if let aux = wanted.auxReturn, read.auxReturn != aux { change.auxReturn = aux }

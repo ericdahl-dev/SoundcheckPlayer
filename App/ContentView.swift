@@ -241,7 +241,7 @@ struct StartDialog: ViewModifier {
 
     func body(content: Content) -> some View {
         content.confirmationDialog(
-            "Switch \(change?.summary ?? "") to USB?",
+            change.map(SwitchWording.question) ?? "",
             isPresented: Binding(get: { change != nil }, set: { if !$0 { flow.cancel() } }),
             titleVisibility: .visible
         ) {
@@ -249,7 +249,7 @@ struct StartDialog: ViewModifier {
             Button("Play without switching") { flow.playWithoutSwitching() }
             Button("Cancel", role: .cancel) { flow.cancel() }
         } message: {
-            Text("Those channels will play the Stems instead of their inputs until you restore them.")
+            Text(change.map(SwitchWording.detail) ?? "")
         }
     }
 }
@@ -327,7 +327,7 @@ struct MixerAddressSections: View {
     @Bindable var routing: MixerRouting
 
     var body: some View {
-                Section("X-Air mixer (XR18, MR18)") {
+                Section(MixerRouting.addressHeading) {
                     TextField("Address", text: $routing.address)
                         .autocorrectionDisabled()
                     Button("Use the XR18's own Wi-Fi (\(MixerRouting.xr18WiFi))") { routing.address = MixerRouting.xr18WiFi }
