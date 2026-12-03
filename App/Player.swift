@@ -140,6 +140,8 @@ final class Player {
     func jumpToStart() { controller.jumpToStart(); refresh() }
     func nextMarker() { controller.nextMarker(); refresh() }
     func previousMarker() { controller.previousMarker(); refresh() }
+    /// The stereo prep preview on a phone or headphones (#39), offered when the snapshot says so.
+    func setPreview(_ on: Bool) { controller.setPreview(on); refresh() }
 
     func stop() {
         ticker?.cancel()

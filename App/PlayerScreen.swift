@@ -137,6 +137,12 @@ private struct PlayerHeader: View {
             if isCurrent, !compact, let status = player.status {
                 Text(status).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
+            if isCurrent, !compact, player.snapshot.previewOffered {
+                // A prep preview, not the soundcheck (#39): the status line says so while it plays.
+                Toggle("Preview: mix all Stems to \(player.snapshot.output?.channelCount == 1 ? "mono" : "stereo")",
+                       isOn: Binding(get: { player.snapshot.previewMixing }, set: { player.setPreview($0) }))
+                    .font(.subheadline)
+            }
             routingRow
             if case .playing(content.folder, let notice?) = routing.flow.step, !compact {
                 Text(notice).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

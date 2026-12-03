@@ -31,6 +31,10 @@ public final class PlaybackSession: @unchecked Sendable {
     /// The feeder's read buffers: per Stem, per channel, `chunkFrames` long. Only the feeder uses them.
     private let scratch: [[UnsafeMutablePointer<Float>]]
     private let silence: UnsafeMutablePointer<Float>
+    /// In the preview (#39): for each Stem, each channel's outputs and the gain it's added at. Empty otherwise.
+    private let mixRoutes: [[[(output: Int, gain: Float)]]]
+    /// In the preview: one sum per output, `chunkFrames` long, mixed by the feeder before it writes the rings.
+    private let mixBuffers: [UnsafeMutablePointer<Float>]
 
     /// What the audio thread shares with the rest: a class, since atomics can't be copied into the handler.
     private final class Transport: Sendable {
@@ -62,18 +66,50 @@ public final class PlaybackSession: @unchecked Sendable {
     private let feederLock = NSLock()
     private var feeder: Thread?
 
-    public init(stems: [PlaybackStem], outputChannelCount: Int) {
+    /// Every Stem mixed to the outputs (#39), for prep on a phone or headphones; false plays each on its own channel.
+    public let isPreviewMix: Bool
+
+    /// The level each Stem plays at in the preview (#39): 1/N for N Stems, so even N full-scale Stems summed on one
+    /// side reach full scale and no more. Fixed, worked out before playing; no limiter.
+    public static func previewGain(stemCount: Int) -> Float {
+        let n = max(stemCount, 1)
+        var gain = 1 / Float(n)
+        // 1/3 rounds up in Float; step down until N of them add up to no more than 1.
+        while (0..<n).reduce(Float(0), { sum, _ in sum + gain }) > 1 { gain = gain.nextDown }
+        return gain
+    }
+
+    public init(stems: [PlaybackStem], outputChannelCount: Int, previewMix: Bool = false) {
+        isPreviewMix = previewMix
         self.stems = stems
         self.outputChannelCount = outputChannelCount
         var rings = [MonitorRing?](repeating: nil, count: outputChannelCount)
         var unplayable: [Int] = []
-        routes = stems.map { stem in
-            stem.usbChannels.prefix(stem.reader.channelCount).map { usb -> Int? in
-                let index = usb - 1
-                guard (0..<outputChannelCount).contains(index) else { unplayable.append(usb); return nil }
-                if rings[index] == nil { rings[index] = MonitorRing(capacity: Self.ringFrames) }
-                return index
+        if previewMix {
+            // Every Stem goes to the first one or two outputs: a mono Stem to both sides, a stereo pair left and right,
+            // and both channels of a pair summed at half level on a single output. Nothing is unplayable.
+            let sides = min(outputChannelCount, 2)
+            for index in 0..<sides { rings[index] = MonitorRing(capacity: Self.ringFrames) }
+            let gain = Self.previewGain(stemCount: stems.count)
+            routes = stems.map { _ in [] }
+            mixRoutes = stems.map { stem in
+                let channels = min(stem.reader.channelCount, max(stem.usbChannels.count, 1))
+                return (0..<channels).map { c -> [(output: Int, gain: Float)] in
+                    if sides == 1 { return [(0, gain / Float(channels))] }
+                    if channels == 1 { return (0..<sides).map { ($0, gain) } }
+                    return c < sides ? [(c, gain)] : []
+                }
             }
+        } else {
+            routes = stems.map { stem in
+                stem.usbChannels.prefix(stem.reader.channelCount).map { usb -> Int? in
+                    let index = usb - 1
+                    guard (0..<outputChannelCount).contains(index) else { unplayable.append(usb); return nil }
+                    if rings[index] == nil { rings[index] = MonitorRing(capacity: Self.ringFrames) }
+                    return index
+                }
+            }
+            mixRoutes = []
         }
         self.rings = rings
         meters = OutputMeters(outputCount: outputChannelCount)
@@ -85,6 +121,11 @@ public final class PlaybackSession: @unchecked Sendable {
                 return buffer
             }
         }
+        mixBuffers = (0..<(previewMix ? min(outputChannelCount, 2) : 0)).map { _ in
+            let buffer = UnsafeMutablePointer<Float>.allocate(capacity: Self.chunkFrames)
+            buffer.initialize(repeating: 0, count: Self.chunkFrames)
+            return buffer
+        }
         silence = .allocate(capacity: Self.chunkFrames)
         silence.initialize(repeating: 0, count: Self.chunkFrames)
     }
@@ -92,6 +133,7 @@ public final class PlaybackSession: @unchecked Sendable {
     deinit {
         stopFeeder()
         scratch.flatMap { $0 }.forEach { $0.deallocate() }
+        mixBuffers.forEach { $0.deallocate() }
         silence.deallocate()
     }
 
@@ -186,6 +228,25 @@ public final class PlaybackSession: @unchecked Sendable {
             guard longest > 0 else {
                 readAllStems.store(true, ordering: .releasing)
                 break
+            }
+            if isPreviewMix {
+                // The preview's sum (#39), here on the feeder, never the audio thread. A Stem that ended sooner adds
+                // nothing past its end.
+                for buffer in mixBuffers { buffer.update(repeating: 0, count: longest) }
+                for (s, channels) in mixRoutes.enumerated() {
+                    for (c, outputs) in channels.enumerated() {
+                        let source = scratch[s][c]
+                        for (output, gain) in outputs {
+                            let sum = mixBuffers[output]
+                            for i in 0..<counts[s] { sum[i] += gain * source[i] }
+                        }
+                    }
+                }
+                for (index, buffer) in mixBuffers.enumerated() { rings[index]?.write(buffer, count: longest) }
+                transport.ready.add(longest, ordering: .releasing)
+                fed.add(longest, ordering: .releasing)
+                added += longest
+                continue
             }
             // Every ring gets exactly `longest` frames: a Stem that ended sooner is padded with silence, and outputs
             // with no Stem get none at all, so all rings stay in step.

@@ -8,14 +8,19 @@ public enum PlaybackStatus {
     ///   - usedChannels: the channels that have a Stem.
     ///   - unplayableChannels: those past the interface's outputs.
     ///   - unassignedFiles: files of a folder of Stems with no channel.
+    ///   - previewMix: every Stem is mixed to the outputs for prep (#39).
     public static func text(outputs: Int, outputRate: Double, sourceRates: [Double], usedChannels: [Int],
-                            unplayableChannels: [Int], unassignedFiles: Int = 0) -> String {
+                            unplayableChannels: [Int], unassignedFiles: Int = 0, previewMix: Bool = false) -> String {
         var parts = ["\(outputs) output\(outputs == 1 ? "" : "s") at \(rate(outputRate))."]
         let others = Set(sourceRates.filter { $0 != outputRate }).sorted()
         if !others.isEmpty {
             parts.append("Converting from \(list(others.map(number))) kHz.")
         }
-        if !unplayableChannels.isEmpty {
+        if previewMix {
+            // A prep preview on a phone or headphones, never the per-channel soundcheck (#39).
+            parts.append("Preview: every Stem mixed to \(outputs == 1 ? "mono" : "stereo"), for prep only.")
+            parts.append("Connect the mixer to soundcheck.")
+        } else if !unplayableChannels.isEmpty {
             if outputs <= 2 {
                 // A phone or iPad's own speaker or headphones: say what is heard and how to hear the rest.
                 let here = outputs == 1 ? "channel 1" : "channels 1–2"
