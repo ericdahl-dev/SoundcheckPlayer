@@ -21,22 +21,64 @@ public enum SwitchPlan: Equatable, Sendable {
     case switchNeeded(read: USBReturnRouting, change: USBReturnRouting)
 }
 
-/// A Mixer switch from plan to restore (#34). STUB: not implemented yet.
+/// A Mixer switch from plan to restore (#34). The pending switch is saved before anything is written, and cleared only
+/// when the Mixer reads back as it was, or when the operator says they put the inputs back themselves.
 @MainActor
 @Observable
 public final class SwitchSession {
+    /// The Mixer's address; nil until it's set up, and nothing is sent until then.
     public var host: String?
+    /// What the last switch changed, until it's restored. Loaded from the store, so it survives a crash.
     public private(set) var pending: PendingSwitch?
+    /// Why the last restore didn't go through: `unreachable` or `notConfirmed`. Nil once one does.
     public private(set) var restoreProblem: SwitchResult?
+
+    private let store: any PendingSwitchStore
+    private let pause: Duration
+    private let mixer: (String) -> any USBReturnControl
 
     public init(host: String?, store: any PendingSwitchStore, pause: Duration = .milliseconds(150),
                 mixer: @escaping (String) -> any USBReturnControl) {
         self.host = host
+        self.store = store
+        self.pause = pause
+        self.mixer = mixer
+        pending = store.load()
     }
 
-    public func plan(usbChannels: Set<Int>) async -> SwitchPlan { .unreachable }
-    public func apply(_ pending: PendingSwitch) async -> SwitchResult { .unreachable }
-    public func restore() async -> SwitchResult? { nil }
-    public func forget() {}
+    /// Reads the Mixer and works out what switching `usbChannels` to USB would change.
+    public func plan(usbChannels: Set<Int>) async -> SwitchPlan {
+        guard let host else { return .notSetUp }
+        guard let read = try? await mixer(host).usbReturns() else { return .unreachable }
+        let change = read.switchingOn(usbChannels: usbChannels)
+        return change.isEmpty ? .nothingToSwitch : .switchNeeded(read: read, change: change)
+    }
+
+    /// Saves `pending`, then switches. Only after the operator agreed.
+    public func apply(_ pending: PendingSwitch) async -> SwitchResult {
+        store.save(pending)
+        self.pending = pending
+        restoreProblem = nil
+        return await MixerSwitch.apply(pending.change, to: mixer(pending.host), pause: pause)
+    }
+
+    /// Puts back what the pending switch changed, exactly as it was read. Nil when nothing is pending.
+    public func restore() async -> SwitchResult? {
+        guard let pending else { return nil }
+        let result = await MixerSwitch.restore(pending, to: mixer(pending.host), pause: pause)
+        if result == .confirmed {
+            forget()
+        } else {
+            restoreProblem = result
+        }
+        return result
+    }
+
+    /// Forgets the pending switch without sending anything (the operator put the inputs back themselves).
+    public func forget() {
+        store.clear()
+        pending = nil
+        restoreProblem = nil
+    }
 }
 #endif
