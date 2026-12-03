@@ -18,7 +18,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/questions.ts",
       "lib/screenshots.ts",
     ],
-    fingerprint: "c3334cc0e3cf184f",
+    fingerprint: "839bb74763f1fb36",
   },
   "/privacy": {
     lastModified: "2026-12-03",

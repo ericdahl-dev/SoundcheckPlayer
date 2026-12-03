@@ -302,10 +302,6 @@ p {
   .hero-copy {
     align-self: start;
   }
-
-  .hero .device {
-    width: 260px;
-  }
 }
 
 .hero h1 {
@@ -351,9 +347,6 @@ p {
   font-size: 15px;
 }
 
-.hero-shot {
-  justify-self: center;
-}
 
 /* A phone screenshot in a thin frame. */
 .device {
@@ -369,6 +362,65 @@ p {
   border-radius: 28px;
   border: 1px solid var(--device-edge);
   box-shadow: var(--shadow);
+}
+
+/* The hero's two devices, showrecorder.app's pair (its website/app/home.css): twenty columns, the iPad in 6 to 20 and
+   the iPhone in 1 to 5, bottoms lined up. The iPad's meters lead, uncovered; the iPhone stands at its foot, beside it
+   rather than over it. The pair stays under the hero block's height at every width, so the title doesn't move. */
+.devices {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  align-items: end;
+  width: 100%;
+  max-width: 540px;
+  margin-inline: auto;
+}
+
+.devices .device {
+  width: auto;
+  grid-row: 1;
+}
+
+.devices .device--ipad {
+  grid-column: 6 / 21;
+}
+
+/* Under 1024 px the pair keeps the same order without the gap: the iPhone at the iPad's foot, never over its meters. */
+.devices .device--phone {
+  grid-column: 1 / 6;
+  margin-right: 6px;
+}
+
+.device--ipad img {
+  border-radius: 4% / 3%;
+}
+
+.devices .device--phone img {
+  border-radius: 12% / 5.5%;
+}
+
+@media (min-width: 1024px) {
+  .devices {
+    max-width: none;
+    column-gap: 16px;
+  }
+
+  .devices .device--phone {
+    margin-right: 0;
+  }
+}
+
+/* As big as the first screen allows: past the column's right edge, into the hero's margin. */
+@media (min-width: 1280px) {
+  .devices {
+    width: calc(100% + 48px);
+  }
+}
+
+@media (min-width: 1440px) {
+  .devices {
+    width: calc(100% + 64px);
+  }
 }
 
 /* Sections: showrecorder.app's spacing, 64 px above and below, 96 px from 1024 px. */

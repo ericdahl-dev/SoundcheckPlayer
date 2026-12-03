@@ -101,7 +101,15 @@ That rules out all of `docs/screenshots/67-band`. `lib/screenshots.ts` lists whi
 regenerate one:
 
 ```sh
-magick docs/screenshots/67/b-playing-into-mixer-iphone-dark.png -strip -quality 82 website/public/images/player-dark.jpg
+magick docs/screenshots/67/g-take-list-mini-player-iphone-dark.png -strip -quality 82 website/public/images/takes-dark.jpg
+```
+
+The hero's iPad and iPhone come from the raw App Store frames in `docs/app-store/screenshots` (the iPad's frame 3,
+jump to song, and the iPhone's frame 2, the Take list), in Dark, with no debug text. `scripts/hero-images.sh` makes
+both at the sizes the page expects:
+
+```sh
+sh website/scripts/hero-images.sh
 ```
 
 ### Analytics and the sign-up
