@@ -12,10 +12,10 @@ packages:
   SoundcheckKit:
     path: Packages/SoundcheckKit
   # Shared with ShowRecorder, pinned exactly (ShowKit#3), the same as Packages/SoundcheckKit/Package.swift.
-  # 0.3.0 adds the X-Air USB return trims (#76).
+  # 0.3.0 adds the X-Air USB return trims (#76); 0.3.1 builds on Linux.
   ShowKit:
     url: https://github.com/ericdahl-dev/ShowKit
-    exactVersion: 0.3.0
+    exactVersion: 0.3.1
 
 settings:
   base:

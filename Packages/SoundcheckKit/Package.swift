@@ -16,8 +16,8 @@ let package = Package(
         .library(name: "PlayerLayout", targets: ["PlayerLayout"]),
     ],
     dependencies: [
-        // Shared with ShowRecorder, pinned exactly. 0.3.0 adds the X-Air USB return trims (#76).
-        .package(url: "https://github.com/ericdahl-dev/ShowKit", exact: "0.3.0"),
+        // Shared with ShowRecorder, pinned exactly. 0.3.0 adds the X-Air USB return trims (#76); 0.3.1 builds on Linux.
+        .package(url: "https://github.com/ericdahl-dev/ShowKit", exact: "0.3.1"),
     ],
     targets: [
         // Streaming a Take's Stems to the interface's outputs, each to the USB return of the channel it was recorded
