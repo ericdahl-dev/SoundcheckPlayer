@@ -11,11 +11,11 @@ packages:
   # SoundcheckPlayer's own code (the playback session), tested with swift test.
   SoundcheckKit:
     path: Packages/SoundcheckKit
-  # Shared with ShowRecorder, pinned exactly (ShowKit#3). A commit, not a release, for the USB trims (#76), the same
-  # as Packages/SoundcheckKit/Package.swift, until Eric tags the next version.
+  # Shared with ShowRecorder, pinned exactly (ShowKit#3), the same as Packages/SoundcheckKit/Package.swift.
+  # 0.3.0 adds the X-Air USB return trims (#76).
   ShowKit:
     url: https://github.com/ericdahl-dev/ShowKit
-    revision: 4b278dc44e2d1f440452ee1d9788f965aae9a695
+    exactVersion: 0.3.0
 
 settings:
   base:
