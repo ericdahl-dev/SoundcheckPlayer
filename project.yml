@@ -29,6 +29,7 @@ targets:
     type: application
     supportedDestinations: [iOS, macOS]
     sources:
+      # Includes App/PrivacyInfo.xcprivacy, the privacy manifest, as a resource on iOS and macOS (#89).
       - path: App
     dependencies:
       - package: SoundcheckKit
