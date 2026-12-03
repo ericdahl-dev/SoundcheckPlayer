@@ -77,7 +77,7 @@ changes.
 | The Questions block (each answer restates the page; also in `/llms.txt`) | `lib/questions.ts`, `tests/questions.test.tsx` |
 | The 404 page (exported as `404.html`; nginx serves it with a 404 status) | `app/not-found.tsx` |
 | Title, description, theme color | `app/layout.tsx` |
-| Share image (1200 x 630) and its alt text | `public/og-image.png`, `lib/metadata.ts` |
+| Share image (1200 x 630) and its alt text. `sh website/scripts/og-image.sh` makes it from `scripts/og-image/template.html` | `public/og-image-vsc.png`, `lib/metadata.ts` |
 | Styles and tokens (Dark first, light when the system is light) | `app/globals.css` |
 | `/llms.txt`, the facts for AI assistants (only what the page says) | `lib/llms.ts`, `app/llms.txt/route.ts`, `tests/llms.test.ts` |
 | Site URL, TestFlight link, tagged showrecorder.app links | `lib/site.ts` |
@@ -111,6 +111,19 @@ both at the sizes the page expects:
 ```sh
 sh website/scripts/hero-images.sh
 ```
+
+### The share image
+
+`public/og-image-vsc.png` (1200 x 630) is the picture a pasted link shows in Facebook, iMessage and Slack: the app
+icon, the name and the subtitle on the Dark background. Edit `scripts/og-image/template.html`, then make it again with
+headless Chromium and ImageMagick (and the Liberation Sans font):
+
+```sh
+sh website/scripts/og-image.sh
+```
+
+Facebook caches an image by its URL. When the picture changes, give it a new file name (`OUT` in the script), point
+`OG_IMAGE.url` in `lib/metadata.ts` at it and delete the old file.
 
 ### Analytics and the sign-up
 
