@@ -56,3 +56,69 @@ jobs:
           fi
           xcodebuild -project SoundcheckPlayer.xcodeproj -scheme SoundcheckPlayer -destination "$destination" \
             -derivedDataPath build/dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGNING_REQUIRED=NO build
+
+  # soundcheckplayer.app (website/). The job always runs, so its check always reports, but it builds only when
+  # website/ or this workflow changed.
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Did website/ change?
+        id: changes
+        working-directory: .
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            site=true
+          elif git diff --name-only "$BASE"...HEAD | grep -qE '^website/|^\.github/workflows/ci\.yml$'; then
+            site=true
+          else
+            site=false
+          fi
+          echo "site=$site" >> "$GITHUB_OUTPUT"
+          echo "site=$site"
+
+      - uses: actions/setup-node@v4
+        if: steps.changes.outputs.site == 'true'
+        with:
+          node-version-file: website/.nvmrc
+
+      - name: Install
+        if: steps.changes.outputs.site == 'true'
+        run: |
+          corepack enable
+          yarn install --immutable
+
+      - name: Lint
+        if: steps.changes.outputs.site == 'true'
+        run: yarn lint
+
+      - name: Tests
+        if: steps.changes.outputs.site == 'true'
+        run: yarn test:run
+
+      - name: Build (static export)
+        if: steps.changes.outputs.site == 'true'
+        run: yarn build
+
+      # The image Coolify deploys, run once: catches a broken Dockerfile or nginx.conf before it reaches main.
+      - name: Docker image
+        if: steps.changes.outputs.site == 'true'
+        run: |
+          docker build -t soundcheckplayer-site:ci .
+          docker run -d --name site -p 8350:80 soundcheckplayer-site:ci
+          sleep 2
+          curl -fsS http://localhost:8350/ | grep -q 'Play your Stems back into the Mixer'
+          curl -fsSI http://localhost:8350/ | grep -qi 'content-security-policy'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8350/nope)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: www.soundcheckplayer.app' http://localhost:8350/)" = 301
+          docker rm -f site

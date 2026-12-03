@@ -1,0 +1,106 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
+import RootLayout from "@/app/layout";
+import Home from "@/app/page";
+
+const ROOT = path.resolve(__dirname, "..");
+const html = renderToStaticMarkup(
+  <RootLayout>
+    <Home />
+  </RootLayout>,
+);
+// The words a visitor reads: tags, scripts and styles removed.
+const text = html
+  .replace(/<script[\s\S]*?<\/script>/g, " ")
+  .replace(/<style[\s\S]*?<\/style>/g, " ")
+  .replace(/<[^>]+>/g, " ")
+  .replace(/&#x27;|&apos;/g, "'")
+  .replace(/&amp;/g, "&")
+  .replace(/\s+/g, " ");
+const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+
+describe("the landing page", () => {
+  it("says what the app is in the heading", () => {
+    expect(html).toMatch(/<h1[^>]*>[^<]*Stems[^<]*<\/h1>/);
+    expect(text).toMatch(/iPhone, iPad and Mac/);
+    expect(text).toMatch(/back into the Mixer over USB/i);
+  });
+
+  it("says only what's true today: X Air switching, a hand-set list, the formats, preview and the two sources", () => {
+    expect(text).toMatch(/X Air \(XR18 and MR18\)/);
+    expect(text).toMatch(/switches .*to USB/i);
+    expect(text).toMatch(/Restore/);
+    expect(text).toMatch(/hand-set list/i);
+    expect(text).toMatch(/WAV, AIFF, Apple Lossless, AAC, FLAC and MP3/);
+    expect(text).toMatch(/any common (sample )?rate/i);
+    expect(text).toMatch(/phone speaker/i);
+    expect(text).toMatch(/ShowRecorder Takes? with Markers/);
+    expect(text).toMatch(/Folder of Stems/);
+    expect(text).toMatch(/DAW/);
+  });
+
+  it("has no pricing and no App Store link", () => {
+    expect(text).not.toMatch(/\$\d|price|pricing|subscription|free trial/i);
+    expect(hrefs.some((h) => h.includes("apps.apple.com"))).toBe(false);
+    expect(text).not.toMatch(/App Store/);
+  });
+
+  it("offers Get the beta, which goes to the email sign-up for now", () => {
+    expect(html).toMatch(/<a[^>]*href="#beta"[^>]*>Get the beta<\/a>/);
+    expect(html).toMatch(/id="beta"/);
+  });
+
+  it("signs people up through Buttondown, tagged soundcheckplayer, as a plain form post", () => {
+    const form = html.match(/<form[\s\S]*?<\/form>/)?.[0] ?? "";
+    expect(form).toMatch(/action="https:\/\/buttondown\.com\/api\/emails\/embed-subscribe\/ericdahl\.dev"/);
+    expect(form).toMatch(/method="post"/);
+    const email = form.match(/<input[^>]*type="email"[^>]*>/)?.[0] ?? "";
+    expect(email).toMatch(/name="email"/);
+    expect(email).toMatch(/required/);
+    expect(form).toMatch(/type="hidden" name="metadata__interest" value="soundcheckplayer"/);
+    expect(form).toMatch(/<label[^>]*for="beta-email"/);
+  });
+
+  it("tags every link to showrecorder.app", () => {
+    const sr = hrefs.filter((h) => h.includes("showrecorder.app"));
+    expect(sr.length).toBeGreaterThan(0);
+    for (const h of sr) expect(h).toMatch(/\?utm_source=soundcheckplayer&utm_campaign=landing$/);
+  });
+
+  it("has privacy and support in the footer", () => {
+    const footer = html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? "";
+    expect(footer).toMatch(/href="#privacy"[^>]*>Privacy</);
+    expect(footer).toMatch(/href="https:\/\/showrecorder\.app\/support\?[^"]*"[^>]*>Support</);
+    expect(footer).toMatch(/ShowRecorder/);
+  });
+
+  it("discloses the visit counts and the email list on the page", () => {
+    expect(html).toMatch(/id="privacy"/);
+    expect(text).toMatch(/PostHog/);
+    expect(text).toMatch(/no cookies/i);
+    expect(text).toMatch(/Buttondown/);
+  });
+
+  it("uses plain sentences: no exclamation points or em dashes", () => {
+    expect(text).not.toMatch(/!/);
+    expect(text).not.toMatch(/—/);
+  });
+
+  it("never shows the Cambridge-MT test Stems", () => {
+    expect(text).not.toMatch(/Scarlett|Maracas|Cabasa|Elec Piano|Percussion/);
+  });
+
+  it("only uses images that exist and were checked to be safe to ship", () => {
+    const srcs = [...html.matchAll(/(?:src|srcSet|srcset)="([^"]+)"/g)].map((m) => m[1]);
+    expect(srcs.length).toBeGreaterThan(0);
+    for (const s of srcs) {
+      expect(s).toMatch(/^\/images\/(player|takes|preview)-(dark|light)\.jpg$|^\/images\/app-icon-256\.png$/);
+      expect(existsSync(path.join(ROOT, "public", s))).toBe(true);
+    }
+  });
+
+  it("gives every image alt text", () => {
+    for (const img of html.match(/<img[^>]*>/g) ?? []) expect(img).toMatch(/alt="[^"]*"/);
+  });
+});

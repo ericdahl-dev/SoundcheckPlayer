@@ -1,0 +1,398 @@
+@import "tailwindcss";
+
+/* soundcheckplayer.app design tokens. A sibling of showrecorder.app: the same charcoal and system type, with the
+   app icon's green in place of ShowRecorder's red. Dark first; a light system appearance gets the light tokens. */
+
+:root {
+  color-scheme: dark;
+
+  --bg: #0e1013;
+  --bg-hero: radial-gradient(120% 80% at 80% 0%, #1d3a28 0%, #0e1013 55%);
+  --bg-band: #171a20;
+  --bg-raised: #1d2128;
+  --ink: #f5f6f8;
+  --muted: #b9bcc5;
+  --hairline: #2f343d;
+  --accent: #30d158;
+  --accent-text: #5ee07d;
+  --button-bg: #30d158;
+  --button-ink: #0b1a10;
+  --link: #6cb8ff;
+  --focus: #64d2ff;
+  --device-edge: #3a3e47;
+  --shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --bg: #ffffff;
+    --bg-hero: radial-gradient(120% 80% at 80% 0%, #e3f7e8 0%, #ffffff 55%);
+    --bg-band: #f4f5f7;
+    --bg-raised: #ffffff;
+    --ink: #0b0c0e;
+    --muted: #45474d;
+    --hairline: #d9dbe0;
+    --accent: #1f9e43;
+    --accent-text: #11762f;
+    --button-bg: #11762f;
+    --button-ink: #ffffff;
+    --link: #0058b0;
+    --focus: #0058b0;
+    --device-edge: #c9ccd2;
+    --shadow: 0 16px 40px rgb(0 0 0 / 0.14);
+  }
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 2px;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.6em;
+}
+
+h1 {
+  font-size: clamp(2.1rem, 7vw, 3.4rem);
+  font-weight: 800;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 4.5vw, 2.1rem);
+  font-weight: 750;
+}
+
+h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+p {
+  margin: 0 0 1em;
+}
+
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.narrow {
+  max-width: 640px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  padding: 8px 12px;
+  background: var(--bg-raised);
+  color: var(--ink);
+  z-index: 10;
+}
+
+.skip-link:focus {
+  top: 8px;
+}
+
+/* Header */
+.site-header {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-decoration: none;
+}
+
+.brand img {
+  border-radius: 8px;
+}
+
+/* Buttons */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--button-bg);
+  color: var(--button-ink);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.button:hover {
+  filter: brightness(1.08);
+}
+
+.button--small {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 0.95rem;
+}
+
+/* Hero */
+.hero {
+  background: var(--bg-hero);
+  padding: 40px 0 48px;
+}
+
+.hero-grid {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+}
+
+.eyebrow {
+  color: var(--accent-text);
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lede {
+  font-size: 1.15rem;
+  color: var(--muted);
+  max-width: 34em;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 24px;
+}
+
+.hero-note {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.hero-shot {
+  justify-self: center;
+}
+
+/* A phone screenshot in a thin frame. */
+.device {
+  display: block;
+  width: min(280px, 78vw);
+  justify-self: center;
+}
+
+.device img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 28px;
+  border: 1px solid var(--device-edge);
+  box-shadow: var(--shadow);
+}
+
+/* Sections */
+section {
+  padding: 56px 0;
+}
+
+.hero {
+  padding-top: 40px;
+}
+
+.band {
+  background: var(--bg-band);
+}
+
+.split {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+}
+
+.cards {
+  display: grid;
+  gap: 16px;
+}
+
+.card {
+  background: var(--bg-raised);
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--accent);
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+
+.card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.split p,
+.beta p,
+.privacy p {
+  color: var(--muted);
+}
+
+/* Sign-up */
+.beta {
+  border-top: 1px solid var(--hairline);
+}
+
+.signup {
+  margin-top: 20px;
+}
+
+.signup label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.signup-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.signup input[type="email"] {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--hairline);
+  background: var(--bg-raised);
+  color: var(--ink);
+  font: inherit;
+}
+
+.signup button {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--button-bg);
+  color: var(--button-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.signup-note {
+  margin-top: 12px;
+  font-size: 0.9rem;
+}
+
+.privacy {
+  background: var(--bg-band);
+  font-size: 0.95rem;
+}
+
+/* Footer */
+.site-footer {
+  border-top: 1px solid var(--hairline);
+  padding: 32px 0 40px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.footer-links a {
+  display: inline-block;
+  padding: 6px 0;
+}
+
+.legal {
+  font-size: 0.8rem;
+}
+
+@media (min-width: 768px) {
+  .hero {
+    padding: 72px 0 80px;
+  }
+
+  .hero-grid {
+    grid-template-columns: 1.2fr 1fr;
+  }
+
+  .split {
+    grid-template-columns: 1.4fr 1fr;
+    gap: 56px;
+  }
+
+  .split--flip > :first-child {
+    order: 2;
+  }
+
+  .cards--two {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  section {
+    padding: 80px 0;
+  }
+}

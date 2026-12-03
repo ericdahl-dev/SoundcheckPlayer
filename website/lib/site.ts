@@ -1,0 +1,23 @@
+// Site-wide constants. The page reads these instead of hard-coding URLs.
+
+export const SITE_NAME = "SoundcheckPlayer";
+export const SITE_URL = "https://soundcheckplayer.app";
+export const SITE_DESCRIPTION =
+  "Play your multitrack Stems from an iPhone, iPad or Mac back into the mixer over USB, for a virtual soundcheck without the band.";
+
+// The public TestFlight link. While it is null, "Get the beta" goes to the email sign-up on the page.
+// Fill it in once SoundcheckPlayer goes to External testers (issue #80).
+export const TESTFLIGHT_URL = null as string | null;
+
+// Where "Get the beta" goes: TestFlight once there is a public link, the email sign-up until then.
+export function betaCta(testflightUrl: string | null = TESTFLIGHT_URL): { href: string; testflight: boolean } {
+  return testflightUrl ? { href: testflightUrl, testflight: true } : { href: "#beta", testflight: false };
+}
+
+// Every link to showrecorder.app is tagged, so PostHog (Owned Sites) shows the visits this site sent.
+const SHOWRECORDER_URL = "https://showrecorder.app";
+const SHOWRECORDER_TAGS = "utm_source=soundcheckplayer&utm_campaign=landing";
+
+export function showRecorderLink(path = "/"): string {
+  return `${SHOWRECORDER_URL}${path}?${SHOWRECORDER_TAGS}`;
+}
