@@ -12,16 +12,13 @@ Every frame is portrait, in Dark unless its name says Sunlight. They are PNG wit
 requires. The status bar shows 9:41, full signal and a full battery that isn't charging. **Checked only in the
 Simulator**, from a Debug build: the meters move to a silent fake interface (`-previewOutputs`), not a real XR18.
 
-The captions are for App Store Connect, or for a caption layer added later. They aren't drawn on the images.
+The captions' one source is [`captions.json`](captions.json), keyed by file name; the table below copies it. Change a
+caption there first.
 
-The captions follow the plan's table. Its subtitle section (#96, after "Virtual Soundcheck" was picked) says the first
-caption should carry "play a multitrack back into your mixer", but the table still has "Every Stem on its own
-channel". Decide which before captions are drawn; something like "Play a multitrack back into your mixer, each Stem on
-its own channel" would do.
 
 | # | File | Caption | What it shows |
 |---|---|---|---|
-| 1 | `01-playing-into-mixer-dark.png` | Every Stem on its own channel | Take 2 playing at 0:12, every Stem on its channel, with Mixer, "1-12 on USB" and "10 Stems" chips |
+| 1 | `01-playing-into-mixer-dark.png` | Play your show back into the mixer | Take 2 playing at 0:12, every Stem on its channel, with Mixer, "1-12 on USB" and "10 Stems" chips |
 | 2 | `02-take-list-mini-player-dark.png` | Pick a Take, with its Markers | The Show's two Takes, with length, date and Markers, and Take 2 in the mini player |
 | 3 | `03-jump-to-song-dark.png` | Jump straight to the song | The "Song 2" Marker tapped, playing about 10 seconds into it |
 | 4 | `04-preview-on-speaker-dark.png` | Prep on your phone before the gig | Preview on: every Stem mixed to stereo on the phone's speaker, no mixer |
@@ -68,8 +65,8 @@ To take them again:
 
 - **The Mixer chip shows an address**, 192.168.1.20, as it does on a real device: the app keeps no name for a Mixer.
 - **The interface name** is `X18/XR18`, the name an XR18 gives over USB, set with `-previewInterfaceName` (Debug only).
-- **Frame 9 shows "X-Air mixer (XR18, MR18)"**, the app's own heading. The listing keeps MR18 out of its copy (open
-  question 4); it is in the app, not in a caption.
+- **Frame 9 shows "X-Air mixer (XR18, MR18)"**, the app's own heading, and it stays. Only the XR18 has been tested on
+  hardware (from an iPhone and a Mac); the MR18 has not. No caption or listing text names the MR18.
 - **Frame 4's header says "Preview"**: that is the feature it shows (Preview mixes to stereo), not the Debug preview.
 - **iPad frame 8's meters** show the levels held at the pause, where the iPhone's are at rest. Both are what the app
   draws.

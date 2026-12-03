@@ -42,7 +42,7 @@ Rules this draft follows:
 **Pick: `Virtual Soundcheck`** (Eric, 2026-12-03). It is the phrase engineers use and search for, and it puts "virtual" and "soundcheck" in a searched field, as issue #1 (story 26) planned.
 
 - **Context, not a blocker:** VIRTUAL SOUNDCHECK is Yamaha's US trademark (reg. 3535630). The phrase is kept out of the app's name; here it describes what the app does. If Yamaha or Apple ever objects, the subtitle can be changed with the next version.
-- **What the subtitle no longer does:** it does not say how the app works, and "play", "stems" and "mixer" are no longer in a searched field. The promotional text, the first line of the description and the first screenshot's caption carry "play a multitrack back into your mixer" instead. See open question 15 for the keywords.
+- **What the subtitle no longer does:** it does not say how the app works, and "play", "stems" and "mixer" are no longer in a searched field. The promotional text and the first line of the description carry "play a multitrack back into your mixer" instead, and the first screenshot's caption is "Play your show back into the mixer" (Eric, 2026-12-03). See open question 15 for the keywords.
 - 12 characters are unused. "Virtual Soundcheck, from stems" (30) would add "stems" to a searched field; that is part of open question 15, not a change made here.
 
 ## Promotional text (170)
@@ -172,7 +172,7 @@ SoundcheckPlayer is not affiliated with or endorsed by Behringer or Music Tribe.
 
 | # | Image | Caption |
 |---|---|---|
-| 1 | `docs/screenshots/67/b-playing-into-mixer-iphone-dark.png` | Every Stem on its own channel |
+| 1 | `docs/screenshots/67/b-playing-into-mixer-iphone-dark.png` | Play your show back into the mixer |
 | 2 | `docs/screenshots/67/g-take-list-mini-player-iphone-dark.png` | Pick a Take, with its Markers |
 | 3 | `docs/screenshots/67/e-landscape-iphone-dark.png` | Jump straight to the song |
 | 4 | `docs/screenshots/67/c-preview-every-lane-moves-iphone-dark.png` | Prep on your phone before the gig |
