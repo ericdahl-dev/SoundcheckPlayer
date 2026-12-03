@@ -50,6 +50,22 @@ describe("the support page", () => {
     expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version/i);
   });
 
+  // A tester on an iPhone thought he could "only select one" file (2026-12-03): the picker chooses a folder, so the
+  // files inside it are grayed out. The grayed-out files and the Open button are from his report, not a device check.
+  it("says what to do when the picker seems to take only one file", () => {
+    const entry = FAQ.find((e) => e.question === "I can only select one file");
+    expect(entry).toBeDefined();
+    const answer = entry?.answer.join(" ") ?? "";
+    expect(answer).toMatch(/You choose a folder, not a file\./);
+    expect(answer).toMatch(/On an iPhone or iPad, tap Choose folder, open the folder that holds the Take's files, then tap Open at the top\./);
+    expect(answer).toMatch(/The files look grayed out; that's normal, because SoundcheckPlayer plays the whole folder\./);
+    expect(answer).not.toMatch(/\btested\b|Mac/);
+    expect(page.text).toContain(answer);
+    const data = supportFaqJsonLd().mainEntity.find((item) => item.name === "I can only select one file");
+    expect(data?.acceptedAnswer.text).toBe(answer);
+    expect(page.html).toContain('"name":"I can only select one file"');
+  });
+
   it("gives the system versions the app is built for (project.yml)", () => {
     expect(page.text).toMatch(/iOS 26/);
     expect(page.text).toMatch(/iPadOS 26/);

@@ -20,6 +20,16 @@ export const FAQ: FaqEntry[] = [
       "If the files are at a different sample rate from the Mixer, SoundcheckPlayer converts them as it plays. It does not change the Mixer's sample rate.",
     ],
   },
+  // The picker chooses a folder (App/ContentView.swift, `.fileImporter(allowedContentTypes: [.folder])`). The
+  // grayed-out files and the Open button come from a tester's report on an iPhone (2026-12-03), not a device check.
+  {
+    id: "one-file",
+    question: "I can only select one file",
+    answer: [
+      "You choose a folder, not a file. On an iPhone or iPad, tap Choose folder, open the folder that holds the Take's files, then tap Open at the top.",
+      "The files look grayed out; that's normal, because SoundcheckPlayer plays the whole folder.",
+    ],
+  },
   {
     id: "x-air",
     question: "How does it switch an X Air Mixer to USB?",

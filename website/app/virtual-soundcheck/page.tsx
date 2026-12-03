@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { metadata as siteMetadata } from "@/app/layout";
+import { GuideStep } from "@/components/GuideStep";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { pageMetadata } from "@/lib/pageMetadata";
@@ -80,10 +81,7 @@ export default function VirtualSoundcheckPage() {
             </p>
             <ol className="steps">
               {STEPS.map((step) => (
-                <li key={step.name} className="step">
-                  <h3>{step.name}</h3>
-                  <p>{step.text}</p>
-                </li>
+                <GuideStep key={step.name} step={step} />
               ))}
             </ol>
             <p>{OTHER_MIXERS}</p>

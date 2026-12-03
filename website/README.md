@@ -67,7 +67,7 @@ changes.
 | The landing page | `app/page.tsx` |
 | `/privacy`: the app, then this website. The words shared with the home page, and the effective date | `app/privacy/page.tsx`, `lib/privacy.ts` |
 | `/support`: the FAQ and the contact | `app/support/page.tsx`, `lib/faq.ts` |
-| `/virtual-soundcheck`: the steps, the comparison, the FAQ and their structured data, with a source for each fact | `app/virtual-soundcheck/page.tsx`, `lib/virtualSoundcheck.ts` |
+| `/virtual-soundcheck`: the steps, the comparison, the FAQ and their structured data, with a source for each fact. A step shows a screenshot under its words when it has a `shot` | `app/virtual-soundcheck/page.tsx`, `lib/virtualSoundcheck.ts`, `components/GuideStep.tsx` |
 | The support contact, one constant (`SUPPORT_CONTACT_URL`, a mailto: for `CONTACT_EMAIL`) | `lib/site.ts` |
 | Support chat (Chatwoot at chatwoot.ericdahl.dev, inbox "SoundcheckPlayer Website"), loaded only when pressed | `lib/chat.ts`, `components/ChatBubble.tsx`, `components/ChatButton.tsx` |
 | Header and footer on every page | `components/SiteHeader.tsx`, `components/SiteFooter.tsx` |
