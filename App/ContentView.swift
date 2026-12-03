@@ -53,6 +53,9 @@ struct ContentView: View {
                                 }
                             }
                         }
+                        if let missing = library.missingCopy {
+                            OtherCopyFolderSection(library: library, missing: missing)
+                        }
                     }
                     .refreshable { await library.reload() }
                 } else {

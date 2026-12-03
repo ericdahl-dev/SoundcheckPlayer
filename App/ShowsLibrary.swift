@@ -9,7 +9,8 @@ import StemFolder
 /// The folder the operator chose in Files (#3, #23): a DAW's folder of Stems, a folder of such folders, or
 /// ShowRecorder's (On My iPhone > ShowRecorder, or its Drive folder), or one holding both. ShowRecorder's Shows are
 /// read from each Copy there by ShowRecorderFolder (#5), everything else that holds audio by StemFolderScan. Remembered
-/// with a security-scoped bookmark, the same way ShowRecorder remembers its Drive folder.
+/// with a security-scoped bookmark, the same way ShowRecorder remembers its Drive folder. An optional second folder
+/// holds the ShowRecorder Copy the first lacks (#46), such as the Drive when the first is On My iPhone › ShowRecorder.
 @MainActor
 @Observable
 final class ShowsLibrary {
@@ -19,8 +20,15 @@ final class ShowsLibrary {
     private(set) var folderName: String?
     private(set) var problem: String?
     private(set) var isLoading = false
+    /// The ShowRecorder Copy the folder lacks, for the optional second folder (#46): nil when it holds both Copies, or
+    /// no ShowRecorder Shows at all.
+    private(set) var missingCopy: DestinationKind?
+    /// The second folder's name, when one is chosen.
+    private(set) var otherFolderName: String?
 
     @ObservationIgnored let store = DriveFolderStore(storage: UserDefaultsBookmarkStorage(key: "showsFolder"))
+    /// The second folder, holding the Copy the first lacks (#46), remembered the same way.
+    @ObservationIgnored let otherStore = DriveFolderStore(storage: UserDefaultsBookmarkStorage(key: "otherCopyFolder"))
 
     var hasFolder: Bool { folderName != nil }
 
@@ -32,31 +40,58 @@ final class ShowsLibrary {
             problem = "That folder couldn't be opened. Choose it again, or choose another folder."
             return
         }
+        otherStore.forget()  // it held the Copy this folder lacked, which may be another one now
+        Task { await reload() }
+    }
+
+    /// Chooses the second folder, for the ShowRecorder Copy the first one lacks (#46).
+    func chooseOther(_ url: URL) {
+        do {
+            try otherStore.choose(url)
+            problem = nil
+        } catch {
+            problem = "That folder couldn't be opened. Choose it again, or choose another folder."
+            return
+        }
+        Task { await reload() }
+    }
+
+    func forgetOther() {
+        otherStore.forget()
         Task { await reload() }
     }
 
     func reload() async {
         isLoading = true
         defer { isLoading = false }
-        let store = store
-        let found: (shows: [ShowSummary], folders: [StemFolderSummary], name: String?) = await Task.detached {
-            guard let access = store.beginAccess() else { return ([], [], nil) }
-            defer { access.end() }
-            return (ShowRecorderFolder(picked: access.folder).shows(),
-                    StemFolderScan.stemFolders(in: access.folder), access.folder.lastPathComponent)
-        }.value
+        let (store, otherStore) = (store, otherStore)
+        let found: (shows: [ShowSummary], folders: [StemFolderSummary], name: String?, missing: DestinationKind?, other: String?)
+            = await Task.detached {
+                guard let access = store.beginAccess() else { return ([], [], nil, nil, nil) }
+                let other = otherStore.beginAccess()
+                defer { access.end(); other?.end() }
+                let missing = ShowRecorderFolder(picked: access.folder).missingCopy
+                let otherName = other.map { DriveFolderStore.shownName(of: $0.folder) ?? $0.folder.lastPathComponent }
+                return (ShowRecorderFolder(picked: access.folder, other: other?.folder).shows(),
+                        StemFolderScan.stemFolders(in: access.folder), access.folder.lastPathComponent, missing, otherName)
+            }.value
         shows = found.shows
         stemFolders = found.folders
         folderName = found.name
+        missingCopy = found.missing
+        otherFolderName = found.other
     }
 
     /// The Takes of `show`, each opened from the Copy best to play (one without Gaps when there is one, #5), with the
     /// folder held open for as long as it plays.
     func takes(of show: ShowSummary) async -> (takes: [ShowTake], access: DriveAccess?) {
-        let store = store
+        let (store, otherStore) = (store, otherStore)
         return await Task.detached {
             guard let access = store.beginAccess() else { return ([], nil) }
-            return (ShowRecorderFolder(picked: access.folder).takes(ofShow: show.name), access)
+            // The second folder (#46) is held open with the first, for as long as the Take plays.
+            let other = otherStore.beginAccess()
+            let both = DriveAccess(folder: access.folder, stop: { access.end(); other?.end() })
+            return (ShowRecorderFolder(picked: access.folder, other: other?.folder).takes(ofShow: show.name), both)
         }.value
     }
 
