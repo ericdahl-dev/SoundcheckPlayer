@@ -18,7 +18,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/questions.ts",
       "lib/screenshots.ts",
     ],
-    fingerprint: "839bb74763f1fb36",
+    fingerprint: "73e9f585b4001792",
   },
   "/privacy": {
     lastModified: "2026-12-03",
@@ -33,7 +33,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
   "/virtual-soundcheck": {
     lastModified: "2026-12-03",
     sources: ["app/virtual-soundcheck/page.tsx", "components/GuideStep.tsx", "lib/virtualSoundcheck.ts"],
-    fingerprint: "4d55061d1402ea2d",
+    fingerprint: "b5429910e63ded7b",
   },
 };
 

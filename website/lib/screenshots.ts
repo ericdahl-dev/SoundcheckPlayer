@@ -50,3 +50,18 @@ export const SHOTS = {
     alt: "Preview on: every Stem mixed to stereo on the phone, with no mixer set up.",
   },
 } satisfies Record<string, Shot>;
+
+// Shots of iOS itself, not of the app, for the guide on /virtual-soundcheck. They stay out of SHOTS, which the home
+// page's structured data lists as the app's own screenshots.
+export const GUIDE_SHOTS = {
+  // The step "Choose the folder." on /virtual-soundcheck: the iPhone folder picker inside a folder that loads (a DAW
+  // export, docs/app-store/fixture/Saturday Show Stems, in On My iPhone), with its files grayed out and Open at the
+  // top, as a tester saw it (#143). Not one Take's folder: choosing that loads nothing (#145). Taken in the iPhone 17
+  // Pro Max Simulator (iOS 27.2, Dark) and cropped to the picker. Dark only.
+  folderPicker: {
+    dark: "/images/folder-picker-stems-dark.jpg",
+    width: 600,
+    height: 1220,
+    alt: "The iPhone folder picker inside the folder Saturday Show Stems: its files, 01 Kick to 10 Click, are grayed out, and the Open button is at the top right.",
+  },
+} satisfies Record<string, Shot>;

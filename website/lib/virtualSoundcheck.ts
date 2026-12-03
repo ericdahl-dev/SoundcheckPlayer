@@ -1,4 +1,4 @@
-import type { Shot } from "@/lib/screenshots";
+import { GUIDE_SHOTS, type Shot } from "@/lib/screenshots";
 import { TESTFLIGHT_URL, betaCta } from "@/lib/site";
 
 // The words of /virtual-soundcheck, a guide for a live-sound engineer. The page renders from this file, and its
@@ -18,7 +18,7 @@ export const PAGE_PATH = "/virtual-soundcheck";
 export const PAGE_TITLE = "How to do a virtual soundcheck";
 export const HOWTO_TITLE = "How to do one with an XR18 or MR18";
 
-// A step may carry a screenshot (`shot`, an entry of SHOTS in lib/screenshots.ts), which the page shows under its
+// A step may carry a screenshot (`shot`, an entry of SHOTS or GUIDE_SHOTS in lib/screenshots.ts), which the page shows under its
 // words (components/GuideStep.tsx).
 export type Step = { name: string; text: string; shot?: Shot };
 
@@ -49,6 +49,7 @@ export const STEPS: Step[] = [
   {
     name: "Choose the folder.",
     text: 'Open SoundcheckPlayer. The first screen asks "Where are your Stems?" Tap "Choose folder". For ShowRecorder on an iPhone, choose On My iPhone › ShowRecorder, or its Drive folder. Choose the whole folder, not one Show or one Take inside it. For a DAW export, choose the folder it exported to, or a folder of such folders. On an iPhone or iPad, go to the folder in the picker, then tap "Open" at the top. Files look grayed out in the picker; that\'s normal, because you choose a folder, not a file.',
+    shot: GUIDE_SHOTS.folderPicker,
   },
   {
     name: "Pick a Take or a Folder of Stems.",
