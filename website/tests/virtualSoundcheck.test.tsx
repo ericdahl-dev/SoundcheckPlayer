@@ -79,7 +79,15 @@ describe("the virtual soundcheck guide", () => {
   });
 
   it("says what was tested on real hardware and nothing more", () => {
-    expect(page.text).toMatch(/tested on a real XR18 and MR18, from an iPhone and from a Mac/);
+    // Eric, 2026-12-03: the only real-hardware runs are the XR18 from an iPhone and the XR18 from a Mac. The MR18 is
+    // supported (the same X Air driver) but has not been run, and neither has an iPad.
+    expect(page.text).toMatch(/tested on a real XR18, from an iPhone and from a Mac\./);
+    for (const sentence of page.text.split(/(?<=[.?])\s+/).filter((s) => /MR18/.test(s))) {
+      if (/\btested\b/i.test(sentence)) expect(sentence).toMatch(/not been tested/);
+    }
+    const structured = JSON.stringify([faqJsonLd(), howToJsonLd()]);
+    expect(structured).not.toMatch(/tested on both|XR18 and MR18, from/);
+    expect(structured).toMatch(/MR18 has not been tested/);
     for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
     expect(page.text).not.toMatch(/X32|M32|WING|Allen|Soundcraft|PreSonus|Mackie/i);
     expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version/i);
