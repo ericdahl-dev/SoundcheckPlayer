@@ -61,6 +61,12 @@ final class Player {
         listener = Task { [weak self] in
             for await event in events { self?.handle(event) }
         }
+        // The output went away or changed (#6): the controller pauses where it was, and Play goes on from there.
+        watch(.AVAudioEngineConfigurationChange) { _ in "The output changed." }
+        #if os(iOS)
+        watch(AVAudioSession.routeChangeNotification, Self.routeLoss)
+        watch(AVAudioSession.interruptionNotification, Self.interruption)
+        #endif
     }
 
     func play(_ take: TakeContents, access: DriveAccess?) {
@@ -115,7 +121,14 @@ final class Player {
         }
     }
 
-    func togglePause() { controller.togglePlay(); refresh() }
+    func togglePause() {
+        #if os(iOS)
+        // An interruption deactivates the session; Play after one activates it again.
+        if !isPlaying { try? AVAudioSession.sharedInstance().setActive(true) }
+        #endif
+        controller.togglePlay()
+        refresh()
+    }
     func jump(toFrame frame: Int) { controller.jump(toFrame: frame); refresh() }
     func jumpToStart() { controller.jumpToStart(); refresh() }
     func nextMarker() { controller.nextMarker(); refresh() }
@@ -138,9 +151,39 @@ final class Player {
         case .finished: notice = "Played to the end."
         case .failed(let why): notice = why
         case .stopped: break
+        case .interfaceLost(let why):
+            refresh()
+            let whole = Int(snapshot.seconds)
+            notice = "\(why) Paused at \(whole / 60):\(String(format: "%02d", whole % 60))."
         }
         refresh()
     }
+
+    private func watch(_ name: Notification.Name, _ why: @escaping @Sendable ([AnyHashable: Any]?) -> String?) {
+        let controller = controller
+        Task {
+            for await reason in NotificationCenter.default.notifications(named: name).compactMap({ why($0.userInfo) }) {
+                controller.interfaceLost(reason)
+            }
+        }
+    }
+
+    #if os(iOS)
+    nonisolated private static func routeLoss(_ info: [AnyHashable: Any]?) -> String? {
+        guard let raw = info?[AVAudioSessionRouteChangeReasonKey] as? UInt else { return nil }
+        switch AVAudioSession.RouteChangeReason(rawValue: raw) {
+        case .oldDeviceUnavailable: return "The interface was unplugged."
+        case .newDeviceAvailable: return "Another output was plugged in."
+        default: return nil
+        }
+    }
+
+    nonisolated private static func interruption(_ info: [AnyHashable: Any]?) -> String? {
+        guard let raw = info?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              AVAudioSession.InterruptionType(rawValue: raw) == .began else { return nil }
+        return "Playback was interrupted."
+    }
+    #endif
 
     private func refresh() { snapshot = controller.snapshot() }
 

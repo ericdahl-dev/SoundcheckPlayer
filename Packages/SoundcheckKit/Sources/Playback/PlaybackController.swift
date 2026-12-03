@@ -58,6 +58,8 @@ public enum PlaybackEvent: Equatable, Sendable {
     case finished
     case failed(String)
     case stopped
+    /// The interface went away or the output changed (#6): paused where it was, and why.
+    case interfaceLost(String)
 }
 
 /// Plays a `PlaybackItem` out of an `AudioOutputDevice` (#31): the state machine, Marker jumps in Take frames, and
@@ -88,6 +90,8 @@ public final class PlaybackController: @unchecked Sendable {
     private var ratio: Double = 1
     private var state: PlaybackSnapshot.State = .stopped
     private var status: String?
+    /// Where playback was when the interface went away (#6): the device is stopped, and Play opens it again here.
+    private var lostAt: Int?
 
     public init(device: @escaping () throws -> any AudioOutputDevice, feeding: Feeding = .thread) {
         makeDevice = device
@@ -131,6 +135,19 @@ public final class PlaybackController: @unchecked Sendable {
     public func play() {
         lock.lock()
         defer { lock.unlock() }
+        if let at = lostAt, let item {
+            do {
+                try load(item)
+            } catch {
+                // Still no interface: stay paused where it was.
+                self.item = item
+                lostAt = at
+                state = .paused
+                emit.yield(.interfaceLost("Couldn't play: \(Self.describe(error))"))
+                return
+            }
+            seek(toTakeFrame: at)
+        }
         guard let session, state == .paused || state == .finished || state == .playing else { return }
         if state == .finished { seek(toTakeFrame: 0) }
         session.play()
@@ -154,6 +171,10 @@ public final class PlaybackController: @unchecked Sendable {
     public func jump(toFrame frame: Int) {
         lock.lock()
         defer { lock.unlock() }
+        if let item, lostAt != nil {
+            lostAt = min(max(frame, 0), item.lengthFrames)
+            return
+        }
         guard session != nil, !isFailed, state != .stopped else { return }
         seek(toTakeFrame: frame)
         if state == .finished { state = .paused }
@@ -186,6 +207,21 @@ public final class PlaybackController: @unchecked Sendable {
         guard session != nil || state != .stopped else { return }
         unload()
         emit.yield(.stopped)
+    }
+
+    /// The interface went away or the output route changed (#6): pauses where it was and stops the output, so nothing
+    /// plays on to the wrong output, and says so once. Play opens the interface again and goes on from the position.
+    public func interfaceLost(_ why: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard session != nil, lostAt == nil, state == .playing || state == .paused else { return }
+        let at = position()
+        session?.pause()
+        session?.stopFeeder()
+        device?.stopOutput()
+        lostAt = at
+        state = .paused
+        emit.yield(.interfaceLost(why))
     }
 
     // MARK: - Polling
@@ -226,6 +262,7 @@ public final class PlaybackController: @unchecked Sendable {
 
     /// Take frames played: the outputs' frames at the Take's rate, kept within the Take.
     private func position() -> Int {
+        if let lostAt { return lostAt }
         guard let session, let item else { return 0 }
         return min(max(Int((Double(session.playedFrames) / ratio).rounded()), 0), item.lengthFrames)
     }
@@ -265,6 +302,7 @@ public final class PlaybackController: @unchecked Sendable {
         session = nil
         item = nil
         status = nil
+        lostAt = nil
         state = .stopped
     }
 
