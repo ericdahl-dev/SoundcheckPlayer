@@ -27,10 +27,17 @@ caption there first.
 | 7 | `07-folder-of-stems-dark.png` | Stems from any DAW, on the channels you choose | The Folder of Stems "Saturday Show Stems" playing, names under the meters |
 | 8 | `08-restore-banner-dark.png` | Restore puts the mixer back | Paused, with the "Channels 1-12 are still playing from USB" banner and Restore |
 | 9 | `09-hand-set-list-dark.png` | Or set USB by hand, from a list | No mixer set up: the Mixer sheet lists each channel to set to USB, with its Stem's name |
+| 10 | `10-switch-to-usb-dark.png` | Switches the mixer to USB for you | Play pressed with a mixer set up: the app has read its inputs and asks "Switch Channels 1-12 to USB?" |
 
 Frames 1 to 6 are the six the plan picked. Frame 3 is portrait now, not landscape, and frame 4 is on the current player
-screen. Frames 7 to 9 are three of the four the plan suggested adding (open question 9). The fourth, the "Switch … to
-USB?" question, needs a mixer that answers, so it isn't here.
+screen. Frames 7 to 10 are the four the plan suggested adding (open question 9). Ten is the App Store's limit per device, and
+the upload order is set in App Store Connect, not by these numbers.
+
+**Frame 10 needs a mixer that answers.** It was taken against ShowRecorder's mixer simulator
+(`tools/mixer-sim/mixer_sim.py --scene tools/mixer-sim/scenes/xr18-band.json --bind 127.0.0.1`, in
+ericdahl-dev/ShowRecorder) on the same Mac, over UDP on localhost: the app read channels 1-12's inputs from it and asked
+to switch them. The Mixer chip would show 127.0.0.1, so the Debug argument `-previewMixerLabel 192.168.1.20` shows the
+address the other frames use. Nothing was switched on a real mixer for this frame.
 
 ## Captioned set
 
@@ -61,6 +68,7 @@ All frames come from [`scripts/capture_screenshots.sh`](../../../scripts/capture
 | 7 | `-previewFolder "docs/app-store/fixture/Saturday Show Stems" -previewOutputs 18 -previewInterfaceName X18/XR18 -mixerAddress 192.168.1.20 -previewAutoplay YES -appearanceMode dark` | Pending switch set; 14 s |
 | 8 | As 1, plus `-previewPauseAfter 9` | Pending switch set; 12 s |
 | 9 | `-previewTake <fixture> -previewTakeNumber 2 -previewOutputs 18 -previewInterfaceName X18/XR18 -previewAutoplay YES -previewSheet mixer -appearanceMode dark` | 14 s |
+| 10 | `-previewTake <fixture> -previewTakeNumber 2 -previewOutputs 18 -previewInterfaceName X18/XR18 -mixerAddress 127.0.0.1 -previewMixerLabel 192.168.1.20 -previewStartFlow YES -previewAutoplay YES -appearanceMode dark` | The mixer simulator running on 127.0.0.1; no pending switch; 7 s |
 
 "Pending switch set" means the script writes a saved switch of channels 1-12 to USB into the app's `pendingRestore`
 default first, the way a real switch leaves it. That gives the "1-12 on USB" chip, and the Restore banner while paused.
