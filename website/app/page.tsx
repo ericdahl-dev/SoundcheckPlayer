@@ -33,12 +33,17 @@ export default function Home() {
         <section className="hero">
           <div className="wrap hero-grid">
             <div className="hero-copy">
-              <h1>Play your Stems back into the Mixer.</h1>
+              <h1>Play your Stems back into the Mixer for a virtual soundcheck.</h1>
               {/* Under the title, so the title starts where showrecorder.app's does (#100). */}
-              <p className="eyebrow">Virtual soundcheck for iPhone, iPad and Mac</p>
+              <p className="eyebrow">Virtual soundcheck app for iPhone, iPad and Mac</p>
               <p className="lede">
-                SoundcheckPlayer plays a band&apos;s multitrack Stems from an iPhone, iPad and Mac back into the Mixer
-                over USB, each Stem on its own channel. Mix the band without the band.
+                SoundcheckPlayer is a virtual soundcheck app. It plays a band&apos;s multitrack Stems from an iPhone,
+                iPad and Mac back into the Mixer over USB, each Stem on its own channel. Mix the band without the band.
+              </p>
+              <p className="hero-what">
+                A virtual soundcheck (or virtual sound check) plays a recorded show back through the Mixer&apos;s
+                channels, so you can set the mix with no band on stage: before a gig, at rehearsal or ahead of a
+                church service. On an X Air (XR18 and MR18), SoundcheckPlayer switches the channels to USB for you.
               </p>
               <p className="hero-actions">
                 <a href={cta.href} className="button" {...ctaTrack}>

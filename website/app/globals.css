@@ -332,6 +332,12 @@ p {
   max-width: 34em;
 }
 
+/* The second paragraph of the hero: what a virtual soundcheck is. */
+.hero-what {
+  color: var(--muted);
+  max-width: 38em;
+}
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;

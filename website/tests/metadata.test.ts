@@ -24,10 +24,23 @@ describe("the page's metadata", () => {
     expect(metadata.alternates?.canonical).toBe("/");
   });
 
-  it("uses the description 'virtual soundcheck' in lowercase, never as the app's name", () => {
-    expect(String(metadata.title)).not.toMatch(/virtual soundcheck/i);
-    expect(SITE_DESCRIPTION).toMatch(/a virtual soundcheck/);
-    expect(OG_IMAGE.alt).not.toMatch(/Virtual Soundcheck/);
+  // "virtual soundcheck" is what people search for (Eric, 2026-12-03), so the title and the description lead with it.
+  it("says virtual soundcheck in the title and the description", () => {
+    expect(String(metadata.title)).toMatch(/^SoundcheckPlayer: virtual soundcheck /);
+    expect(String(metadata.title)).toMatch(/iPhone/);
+    expect(SITE_DESCRIPTION).toMatch(/^Virtual soundcheck app for iPhone, iPad and Mac/);
+    expect(SITE_DESCRIPTION).toMatch(/XR18/);
+  });
+
+  // It is Yamaha's US trademark: a description of what the app does, never its name, and no hint of a link to Yamaha.
+  it("uses it as a description, never as the app's name, and never names Yamaha", () => {
+    for (const text of [String(metadata.title), SITE_DESCRIPTION, OG_IMAGE.alt]) {
+      expect(text).not.toMatch(/Virtual Soundcheck/);
+      expect(text).not.toMatch(/Yamaha|®|™/);
+    }
+    const og = metadata.openGraph as { siteName?: string };
+    expect(metadata.applicationName).toBe("SoundcheckPlayer");
+    expect(og.siteName).toBe("SoundcheckPlayer");
   });
 });
 
