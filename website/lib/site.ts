@@ -5,6 +5,9 @@ export const SITE_URL = "https://soundcheckplayer.app";
 export const SITE_DESCRIPTION =
   "Play your multitrack Stems from an iPhone, iPad or Mac back into the mixer over USB, for a virtual soundcheck without the band.";
 
+// SoundcheckPlayer's support mailbox: the email fallback when the chat does not load, and the contact on /support.
+export const CONTACT_EMAIL = "soundcheckplayer@ericdahl.dev";
+
 // The public TestFlight link. While it is null, "Get the beta" goes to the email sign-up on the page.
 // Fill it in once SoundcheckPlayer goes to External testers (issue #80).
 export const TESTFLIGHT_URL = null as string | null;
