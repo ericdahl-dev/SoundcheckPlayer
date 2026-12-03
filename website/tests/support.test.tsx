@@ -1,6 +1,7 @@
 import SupportPage, { metadata } from "@/app/support/page";
 import { FAQ } from "@/lib/faq";
-import { SUPPORT_CONTACT_URL } from "@/lib/site";
+import { bubbleVisible } from "@/lib/chat";
+import { CONTACT_EMAIL, SUPPORT_CONTACT_URL } from "@/lib/site";
 import { expectNoInventedClaims, renderPage } from "./render";
 
 // /support is the app's support address for the App Store. Its FAQ says only what the app does today. Real-hardware
@@ -53,13 +54,19 @@ describe("the support page", () => {
     expect(page.text).toMatch(/macOS 26/);
   });
 
-  it("takes its contact from the one support constant, which is ShowRecorder's support page for now", () => {
-    expect(SUPPORT_CONTACT_URL).toBe("https://showrecorder.app/support?utm_source=soundcheckplayer&utm_campaign=support");
+  it("gives SoundcheckPlayer's own email from the one support constant, then the chat", () => {
     const contact = page.main.match(/<section[^>]*id="contact"[\s\S]*?<\/section>/)?.[0] ?? "";
-    expect(contact).toContain(`href="${SUPPORT_CONTACT_URL.replace(/&/g, "&amp;")}"`);
-    // No address is typed into the page: the owner has not chosen one.
-    expect(page.html).not.toMatch(/mailto:/);
-    expect(page.text).not.toMatch(/@[a-z0-9-]+\.[a-z]/i);
+    expect(contact).toContain(`href="${SUPPORT_CONTACT_URL}"`);
+    expect(contact).toContain(`>${CONTACT_EMAIL}</a>`);
+    // Email first, then "Chat with us", as on showrecorder.app's /support.
+    const button = contact.search(/<button[^>]*>Chat with us<\/button>/);
+    expect(button).toBeGreaterThan(contact.indexOf("mailto:"));
+    expect(contact).toMatch(/The chat loads only when you press the button\. See the <a href="\/privacy">privacy policy<\/a>\./);
+    expect(page.text).not.toMatch(/ShowRecorder support page/);
+  });
+
+  it("has no floating chat bubble of its own path, only the button", () => {
+    expect(bubbleVisible("/support")).toBe(false);
   });
 
   it("claims nothing that was not checked: no price, no ratings, no legal claims", () => {

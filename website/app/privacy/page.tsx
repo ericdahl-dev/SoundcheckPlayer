@@ -3,8 +3,15 @@ import { metadata as siteMetadata } from "@/app/layout";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { pageMetadata } from "@/lib/pageMetadata";
-import { PRIVACY_APP_VERSION, PRIVACY_EFFECTIVE, PRIVACY_EFFECTIVE_WORDS, SITE_BETA_LIST, SITE_VISITS } from "@/lib/privacy";
-import { SITE_NAME, SUPPORT_CONTACT_URL } from "@/lib/site";
+import {
+  PRIVACY_APP_VERSION,
+  PRIVACY_EFFECTIVE,
+  PRIVACY_EFFECTIVE_WORDS,
+  SITE_BETA_LIST,
+  SITE_CHAT,
+  SITE_VISITS,
+} from "@/lib/privacy";
+import { CONTACT_EMAIL, SITE_NAME, SUPPORT_CONTACT_URL } from "@/lib/site";
 
 // /privacy: the app's privacy policy address, and this site's. Two parts, kept apart: the app, then this website.
 //
@@ -116,6 +123,13 @@ export default function PrivacyPage() {
               ask through the contact below.
             </p>
 
+            <h3>Support chat</h3>
+            <p>{SITE_CHAT}</p>
+            <p>
+              Every page has the chat button in the corner, and the support page has a Chat with us button. If you
+              would rather not use the chat, email the address below.
+            </p>
+
             <h3>Links to ShowRecorder</h3>
             <p>
               Links from this site to showrecorder.app, the site for the developer&apos;s other app, carry a tag
@@ -127,9 +141,8 @@ export default function PrivacyPage() {
 
             <h2 id="contact">Contact</h2>
             <p>
-              Questions about privacy go to Eric Dahl, the developer. {SITE_NAME} does not have its own contact
-              address yet, so for now use <a href={SUPPORT_CONTACT_URL}>the ShowRecorder support page</a> and say
-              that your question is about {SITE_NAME}.
+              Questions about privacy go to Eric Dahl, the developer, at{" "}
+              <a href={SUPPORT_CONTACT_URL}>{CONTACT_EMAIL}</a>.
             </p>
           </div>
         </section>

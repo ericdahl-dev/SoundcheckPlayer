@@ -29,7 +29,4 @@ export function showRecorderLink(path = "/", campaign: Campaign = "landing"): st
 }
 
 // Where people ask for help, and the contact on /privacy and /support. Every contact link reads this one constant.
-// TODO(Eric): the SoundcheckPlayer support address is pending the owner's choice. Until then this is ShowRecorder's
-// support page, from the same developer. When there is an address, set it here (a mailto: works) and reword the
-// contact lines in app/support/page.tsx and app/privacy/page.tsx, which say where the link goes.
-export const SUPPORT_CONTACT_URL = showRecorderLink("/support", "support");
+export const SUPPORT_CONTACT_URL = `mailto:${CONTACT_EMAIL}`;

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { metadata as siteMetadata } from "@/app/layout";
+import { ChatButton } from "@/components/ChatButton";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { FAQ } from "@/lib/faq";
 import { pageMetadata } from "@/lib/pageMetadata";
-import { SITE_NAME, SUPPORT_CONTACT_URL } from "@/lib/site";
+import { CONTACT_EMAIL, SITE_NAME, SUPPORT_CONTACT_URL } from "@/lib/site";
 
 // /support: the app's support address. A short FAQ (lib/faq.ts, only what is true today) and one contact, which
 // comes from SUPPORT_CONTACT_URL in lib/site.ts. No structured data here; the FAQ is plain data so it can be marked
@@ -49,10 +50,10 @@ export default function SupportPage() {
           <div className="wrap narrow">
             <h2 id="contact-title">Contact</h2>
             <p>
-              Help comes from Eric Dahl, the developer. {SITE_NAME} does not have its own support address yet, so for
-              now use <a href={SUPPORT_CONTACT_URL}>the ShowRecorder support page</a> and say that your question is
-              about {SITE_NAME}.
+              Help comes from Eric Dahl, the developer. Email <a href={SUPPORT_CONTACT_URL}>{CONTACT_EMAIL}</a>, or
+              chat with the developer here:
             </p>
+            <ChatButton />
             <p>
               It helps to say which iPhone, iPad or Mac you have, your Mixer or audio interface, and what happened.
             </p>

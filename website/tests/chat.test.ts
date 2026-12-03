@@ -239,14 +239,24 @@ describe("bubbleVisible", () => {
   });
 });
 
-describe("the privacy section", () => {
-  it("says the chat loads only when pressed, runs on the developer's own server, and keeps what is typed", () => {
-    const page = read("app", "page.tsx").replace(/\s+/g, " ");
-    const privacy = page.match(/<section id="privacy"[\s\S]*?<\/section>/)?.[0] ?? "";
-    expect(privacy).toMatch(/The chat button in the corner loads the support chat only when you press it\./);
-    expect(privacy).toMatch(/Chatwoot, run by the developer at chatwoot\.ericdahl\.dev/);
-    expect(privacy).toMatch(/a cookie and local storage/);
-    expect(privacy).toMatch(/keeps what you type, and any email address you give, so the developer can reply/);
+describe("Chat with us on /support", () => {
+  it("uses the shared loader, with the email fallback", () => {
+    const source = read("components", "ChatButton.tsx");
+    expect(source).toMatch(/"use client"/);
+    expect(source).toMatch(/useChat\("support"\)/);
+    expect(source).toMatch(/onClick=\{chat\.open\}/);
+    expect(source).toMatch(/CONTACT_EMAIL/);
+    expect(source).not.toContain("sdk.js");
+    expect(source).not.toMatch(/data-track|trackAttrs/);
+  });
+
+  it("is dimmed while it loads, the same as the bubble", () => {
+    const css = read("app", "globals.css");
+    const button = css.match(/\.chat-button\[aria-busy="true"\]\s*\{[^}]*opacity:\s*([\d.]+)/)?.[1];
+    const bubble = css.match(/\.chat-bubble-button\[aria-busy="true"\]\s*\{[^}]*opacity:\s*([\d.]+)/)?.[1];
+    expect(button).toBe(bubble);
+    expect(css).toMatch(/\.chat-button \{[^}]*min-height: 44px[^}]*background: var\(--button-bg\)/);
+    expect(css).toMatch(/\.chat-button:focus-visible \{[^}]*outline: 3px solid var\(--focus\)/);
   });
 });
 

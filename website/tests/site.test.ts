@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import sitemap from "@/app/sitemap";
-import { SUPPORT_CONTACT_URL, betaCta, showRecorderLink } from "@/lib/site";
+import { CONTACT_EMAIL, SUPPORT_CONTACT_URL, betaCta, showRecorderLink } from "@/lib/site";
 
 describe("links to showrecorder.app", () => {
   it("carry the soundcheckplayer source and the landing campaign", () => {
@@ -24,9 +26,14 @@ describe("the Get the beta button", () => {
 });
 
 describe("the support contact", () => {
-  it("is one address: ShowRecorder's support page, tagged, until SoundcheckPlayer has its own", () => {
-    expect(SUPPORT_CONTACT_URL).toBe(showRecorderLink("/support", "support"));
-    expect(SUPPORT_CONTACT_URL).toMatch(/^https:\/\/showrecorder\.app\/support\?utm_source=soundcheckplayer&utm_campaign=support$/);
+  it("is one address: SoundcheckPlayer's own mailbox", () => {
+    expect(CONTACT_EMAIL).toBe("soundcheckplayer@ericdahl.dev");
+    expect(SUPPORT_CONTACT_URL).toBe("mailto:soundcheckplayer@ericdahl.dev");
+  });
+
+  it("is no longer waiting on the owner's choice", () => {
+    const source = readFileSync(path.resolve(__dirname, "..", "lib", "site.ts"), "utf8");
+    expect(source).not.toMatch(/TODO/);
   });
 });
 

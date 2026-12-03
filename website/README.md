@@ -51,6 +51,8 @@ changes.
 - `tests/virtualSoundcheck.test.tsx` renders `/virtual-soundcheck` and checks that its HowTo and FAQPage structured
   data say exactly what the page says, the trademark note, the tagged showrecorder.app links, the canonical address and
   that "virtual soundcheck" is always lowercase.
+- `tests/chat.test.ts` checks the support chat: the SDK loads only on a click and only once, the email fallback, the
+  bubble on every page but `/support`, no resource hints to the chat host, and the chat host in the CSP.
 - `tests/analytics.test.ts` checks the PostHog setup, the `?internal=1` opt-out and the Content-Security-Policy.
 - `tests/structuredData.test.tsx` checks the SoftwareApplication data restates the page and states no price, offer,
   rating, review or download link.
@@ -63,7 +65,8 @@ changes.
 | `/privacy`: the app, then this website. The words shared with the home page, and the effective date | `app/privacy/page.tsx`, `lib/privacy.ts` |
 | `/support`: the FAQ and the contact | `app/support/page.tsx`, `lib/faq.ts` |
 | `/virtual-soundcheck`: the steps, the comparison, the FAQ and their structured data, with a source for each fact | `app/virtual-soundcheck/page.tsx`, `lib/virtualSoundcheck.ts` |
-| The support contact, one constant (`SUPPORT_CONTACT_URL`) | `lib/site.ts` |
+| The support contact, one constant (`SUPPORT_CONTACT_URL`, a mailto: for `CONTACT_EMAIL`) | `lib/site.ts` |
+| Support chat (Chatwoot at chatwoot.ericdahl.dev, inbox "SoundcheckPlayer Website"), loaded only when pressed | `lib/chat.ts`, `components/ChatBubble.tsx`, `components/ChatButton.tsx` |
 | Header and footer on every page | `components/SiteHeader.tsx`, `components/SiteFooter.tsx` |
 | A page's title, description and canonical address | `lib/pageMetadata.ts` |
 | The sitemap: add each new page here | `app/sitemap.ts` |
@@ -132,8 +135,7 @@ such as pull-request previews, get `X-Robots-Tag: noindex`.
 
 Also for Eric:
 
-- Choose a support address for SoundcheckPlayer. `/support` and `/privacy` send people to showrecorder.app/support
-  for now, through one constant (`SUPPORT_CONTACT_URL`, with a `TODO(Eric)`, in `lib/site.ts`).
+- virtualsoundcheck.app is out of scope; redirect it later if you want.
 
 ### Privacy and support pages
 
@@ -142,9 +144,8 @@ was checked.
 
 - The app part of `/privacy` was checked against the app's code on 2026-12-03 (v0.11.0). When the app changes what it
   sends, stores or asks permission for, change the page and `PRIVACY_EFFECTIVE` in `lib/privacy.ts` with it.
-- The website part shares its words with the home page's privacy section (`SITE_VISITS`, `SITE_BETA_LIST`). Change
-  `lib/analytics.ts` or the sign-up and those words together.
+- The website part shares its words with the home page's privacy section (`SITE_VISITS`, `SITE_BETA_LIST`,
+  `SITE_CHAT`). Change `lib/analytics.ts`, the sign-up or `lib/chat.ts` and those words together.
 - The FAQ (`lib/faq.ts`) is plain data, so it can be marked up as structured data. It calls tested only the XR18 and MR18,
   from an iPhone and a Mac (Eric, 2026-12-03), names no other mixer, and gives no price.
 - nginx serves `out/privacy.html` at `/privacy` (`try_files $uri $uri.html`); CI's Docker step asks for both pages.
-- virtualsoundcheck.app is out of scope; redirect it later if you want.

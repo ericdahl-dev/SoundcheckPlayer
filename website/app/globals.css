@@ -586,6 +586,38 @@ section {
   color: var(--muted);
 }
 
+/* "Chat with us" on /support (components/ChatButton.tsx), as on showrecorder.app: loads Chatwoot only when pressed. */
+.chat {
+  margin-top: 20px;
+}
+
+.chat-button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--button-bg);
+  color: var(--button-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chat-button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.chat-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.doc .chat-note {
+  margin-top: 8px;
+  font-size: 0.9375rem;
+}
+
 /* Chat bubble (components/ChatBubble.tsx), as on showrecorder.app: our own launcher on every page, in the spot and at
    the size of Chatwoot's (64 px, 20 px from the right and bottom; 48 px and 16 px on narrow screens), in the site's
    button green. It loads the chat only when pressed, then hides for Chatwoot's own. */
@@ -637,7 +669,7 @@ section {
 
 .chat-bubble-button[aria-busy="true"] {
   cursor: progress;
-  /* A cue that needs no motion: the spinner only turns when motion is allowed. */
+  /* A cue that needs no motion: the spinner only turns when motion is allowed. Same dimming as .chat-button. */
   opacity: 0.8;
 }
 
