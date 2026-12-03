@@ -1,6 +1,7 @@
 #if canImport(MixerLink)
 import Foundation
 import MixerLink
+import Testing
 
 /// One pending switch as the app saved it before the Input Switch module (#121): what it held, and its bytes.
 struct SavedSwitch: Sendable, CustomTestStringConvertible {
