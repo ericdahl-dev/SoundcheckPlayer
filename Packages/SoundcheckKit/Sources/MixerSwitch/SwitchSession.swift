@@ -98,6 +98,7 @@ public final class SwitchSession {
         }
         var merged = pending
         if let earlier = self.pending {
+            merged.unconfirmed = earlier.unconfirmed
             // X32 blocks the same way as inputs (#104): a block changed before keeps its first read.
             if let was = earlier.change.inputBlocks {
                 var change = merged.change.inputBlocks ?? X32InputBlocks(table: was.table, banks: [:])
@@ -127,12 +128,26 @@ public final class SwitchSession {
                 merged.readTrims.auxReturn = earlier.readTrims.auxReturn
             }
         }
+        // Saved before the write, with none of this switch confirmed yet (#124).
+        merged.note(pending.change, off: pending.change)
         store.save(merged)
         self.pending = merged
         restoreProblem = nil
         var result = SwitchResult.confirmed
         if !pending.change.isEmpty {
             result = await MixerSwitch.apply(pending.change, to: mixer(pending.host), pause: pause)
+            // What the Mixer read back, saved again for the routing chip (#124). No answer confirms nothing, and
+            // neither does a switch restored or forgotten while the Mixer was written.
+            let off: USBReturnRouting? = switch result {
+            case .confirmed: USBReturnRouting()
+            case .notConfirmed(let missing): missing
+            default: nil
+            }
+            if let off, var read = self.pending {
+                read.note(pending.change, off: off)
+                store.save(read)
+                self.pending = read
+            }
         }
         if result == .confirmed, !pending.trimChange.isEmpty {
             guard let trimmer = mixer(pending.host) as? any USBTrimControl else { return .unreachable }

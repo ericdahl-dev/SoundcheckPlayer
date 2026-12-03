@@ -142,6 +142,75 @@ struct StartFlowTests {
             "The mixer stopped answering, so the switch isn't confirmed. Check the inputs on the mixer."))
     }
 
+    // MARK: What reaches the player screen (#124)
+
+    @Test("The player screen is told when the Mixer isn't found: on that Take's screen, not another's (#124)")
+    func noticeNotFound() async {
+        let mixer = FakeMixer(onPreamps)
+        await mixer.set(answers: false)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1]], start: player.start(take1))
+        #expect(flow.switchNotice(for: take1) == "Mixer not found. Playing without switching inputs.")
+        #expect(flow.switchNotice(for: take2) == nil)
+    }
+
+    @Test("The player screen is told when the Mixer doesn't confirm the switch, or stops answering during it (#124)")
+    func noticeNotConfirmed() async {
+        let mixer = FakeMixer(onPreamps)
+        await mixer.set(dropsWrites: true)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        await flow.switchAndPlay()
+        #expect(flow.switchNotice(for: take1) == "Channels 1-4 didn't switch to USB. Check them on the mixer.")
+
+        await flow.play(take2, stems: [[1, 2, 3, 4]], start: player.start(take2))
+        await mixer.set(dropsWrites: true, answers: false)
+        await flow.switchAndPlay()
+        #expect(flow.switchNotice(for: take2)
+                == "The mixer stopped answering, so the switch isn't confirmed. Check the inputs on the mixer.")
+        #expect(flow.switchNotice(for: take1) == nil)
+    }
+
+    @Test("The player screen is told when a restore pending on another Mixer held the switch back (#64, #124)")
+    func noticeOtherMixer() async {
+        let store = MemoryStore()
+        store.saved = PendingSwitch(host: "10.0.0.1", read: onPreamps, change: oneToFour)
+        let flow = StartFlow(session: SwitchSession(host: "10.0.0.2", store: store, pause: .zero) { _ in FakeMixer(onPreamps) })
+        await flow.play(take1, stems: [[5, 6]], start: player.start(take1))
+        #expect(flow.switchNotice(for: take1)
+                == "Inputs on the mixer at 10.0.0.1 are still switched. Restore them first. Playing without switching inputs.")
+    }
+
+    @Test("A confirmed switch, or inputs already on USB, leave the player screen nothing to say (#124)")
+    func noticeNothing() async {
+        let flow = makeFlow(FakeMixer(onPreamps))
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        #expect(flow.switchNotice(for: take1) == nil, "still asking")
+        await flow.switchAndPlay()
+        #expect(flow.switchNotice(for: take1) == nil)
+        await flow.play(take2, stems: [[1, 2]], start: player.start(take2))
+        #expect(flow.switchNotice(for: take2) == nil)
+    }
+
+    @Test("With no Mixer set up, the list to set by hand is the Mixer sheet's and its chip's, not this notice (#65, #124)")
+    func noticeNotSetUp() async {
+        let flow = makeFlow(FakeMixer(onPreamps), host: nil)
+        await flow.play(take1, stems: [[1, 2]], start: player.start(take1))
+        #expect(flow.switchNotice(for: take1) == nil)
+    }
+
+    @Test("A notice stays with what's loaded when Play on another Take is canceled (#124)")
+    func noticeAfterCancel() async {
+        let mixer = FakeMixer(onPreamps)
+        await mixer.set(answers: false)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1]], start: player.start(take1))
+        await mixer.set()
+        await flow.play(take2, stems: [[5, 6]], start: player.start(take2))
+        flow.cancel()
+        #expect(flow.switchNotice(for: take1) == "Mixer not found. Playing without switching inputs.")
+    }
+
     @Test("Play without switching plays and writes nothing")
     func withoutSwitching() async {
         let mixer = FakeMixer(onPreamps)

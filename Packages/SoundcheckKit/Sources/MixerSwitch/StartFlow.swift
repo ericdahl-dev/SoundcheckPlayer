@@ -26,6 +26,8 @@ public final class StartFlow {
     @ObservationIgnored private var asking: (folder: URL, read: USBReturnRouting, change: USBReturnRouting, start: @MainActor () -> Void)?
     /// What's loaded, which a cancel goes back to.
     @ObservationIgnored private var loaded: StartStep?
+    /// The notice of what's loaded is the hand-set list with no Mixer set up (#9).
+    @ObservationIgnored private var loadedByHand = false
 
     public init(session: SwitchSession) {
         self.session = session
@@ -37,7 +39,7 @@ public final class StartFlow {
         step = .reading(folder)
         switch await session.plan(usbChannels: Set(stems.flatMap { $0 })) {
         case .notSetUp:
-            begin(folder, notice: session.handSetReturns(stems: stems)?.note, start)
+            begin(folder, notice: session.handSetReturns(stems: stems)?.note, byHand: true, start)
         case .nothingToSwitch:
             begin(folder, notice: nil, start)
         case .unreachable:
@@ -83,8 +85,17 @@ public final class StartFlow {
         if case .asking = step { step = loaded }
     }
 
-    private func begin(_ folder: URL, notice: String?, _ start: @MainActor () -> Void) {
+    /// What `folder`'s player screen says under its chips once it plays (#124): the Mixer wasn't found, didn't confirm
+    /// the switch, or wasn't switched and why. Nil with nothing to say, for another Take or folder, and with no Mixer
+    /// set up: that list of returns to set by hand is the Mixer sheet's, behind its chip (#65).
+    public func switchNotice(for folder: URL) -> String? {
+        guard case .playing(folder, let notice) = step, !loadedByHand else { return nil }
+        return notice
+    }
+
+    private func begin(_ folder: URL, notice: String?, byHand: Bool = false, _ start: @MainActor () -> Void) {
         start()
+        loadedByHand = byHand
         step = .playing(folder, notice: notice)
         loaded = step
     }

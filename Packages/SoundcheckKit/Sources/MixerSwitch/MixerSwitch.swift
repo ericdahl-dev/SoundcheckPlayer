@@ -10,14 +10,38 @@ public struct PendingSwitch: Codable, Equatable, Sendable {
     /// The USB trims as read before the Mixer sheet changed them, and what it changed (#76).
     public var readTrims: USBReturnTrims
     public var trimChange: USBReturnTrims
+    /// The inputs of `change` the Mixer hasn't read back as written (#124), by channel and the aux return; an X32's
+    /// block is here as its 8 inputs. All of a switch when it's saved, before the write, so after a crash nothing is
+    /// said to be on USB that the Mixer didn't confirm. Restore doesn't read this: it puts back all of `change`.
+    public var unconfirmed: USBReturnRouting
 
     public init(host: String, read: USBReturnRouting, change: USBReturnRouting,
-                readTrims: USBReturnTrims = USBReturnTrims(), trimChange: USBReturnTrims = USBReturnTrims()) {
+                readTrims: USBReturnTrims = USBReturnTrims(), trimChange: USBReturnTrims = USBReturnTrims(),
+                unconfirmed: USBReturnRouting = USBReturnRouting()) {
         self.host = host
         self.read = read
         self.change = change
         self.readTrims = readTrims
         self.trimChange = trimChange
+        self.unconfirmed = unconfirmed
+    }
+
+    /// The USB Channels the Mixer read back on USB, in order, for the routing chip (#124): `change`'s inputs put on
+    /// USB, less the unconfirmed ones. An X-Air's aux return is USB Channels 17-18.
+    public var confirmedUSBChannels: [Int] {
+        let channels = change.channels.filter { $0.value && unconfirmed.channels[$0.key] == nil }.keys.sorted()
+        return channels + (change.auxReturn == true && unconfirmed.auxReturn == nil ? [17, 18] : [])
+    }
+
+    /// Whether an input was to go on USB and the Mixer hasn't read it back there (#124).
+    public var hasUnconfirmedUSB: Bool {
+        unconfirmed.channels.values.contains(true) || unconfirmed.auxReturn == true
+    }
+
+    /// Notes how the Mixer read back `written`: its inputs in `off` are unconfirmed, its others confirmed (#124).
+    mutating func note(_ written: USBReturnRouting, off: USBReturnRouting) {
+        for number in written.channels.keys { unconfirmed.channels[number] = off.channels[number] }
+        if written.auxReturn != nil { unconfirmed.auxReturn = off.auxReturn }
     }
 
     /// A switch saved before #76 has no trims: it loads with none to restore.
@@ -28,6 +52,8 @@ public struct PendingSwitch: Codable, Equatable, Sendable {
         change = try container.decode(USBReturnRouting.self, forKey: .change)
         readTrims = try container.decodeIfPresent(USBReturnTrims.self, forKey: .readTrims) ?? USBReturnTrims()
         trimChange = try container.decodeIfPresent(USBReturnTrims.self, forKey: .trimChange) ?? USBReturnTrims()
+        // A switch saved before #124 loads as it was shown then: all of it on USB.
+        unconfirmed = try container.decodeIfPresent(USBReturnRouting.self, forKey: .unconfirmed) ?? USBReturnRouting()
     }
 }
 

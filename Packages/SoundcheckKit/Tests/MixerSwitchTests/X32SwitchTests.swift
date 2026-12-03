@@ -107,6 +107,8 @@ struct X32SwitchTests {
             • Channel 2
             • Channels 9-10, a stereo pair
             """))
+        // A Mixer is set up, so no hand-set chip or Mixer sheet list carries this: the player screen says it (#124).
+        #expect(flow.switchNotice(for: take)?.hasPrefix(SwitchWording.blocksNotOffered) == true)
         #expect(await mixer.writes.isEmpty)
         #expect(store.saved == nil, "nothing to restore")
     }
@@ -187,6 +189,7 @@ struct X32SwitchTests {
         #expect(await mixer.banks() == [16, 17, 2, 3])
         #expect(await mixer.writes.map(\.inputBlocks) == [X32InputBlocks(table: .record, banks: [0: 16, 1: 17])])
         #expect(x32.pending?.change.summary == "Channels 1-16")
+        #expect(x32.pending?.confirmedUSBChannels == Array(1...16) && x32.pending?.hasUnconfirmedUSB == false)
 
         #expect(await x32.restore() == .confirmed)
         #expect(await mixer.banks() == [4, 5, 2, 3])
@@ -205,6 +208,10 @@ struct X32SwitchTests {
         #expect(flow.step == .playing(take, notice: "Channels 9-16 didn't switch to USB. Check them on the mixer."))
         #expect(player.started == [take])
         #expect(x32.pending != nil)
+        // Only the block that read back is said to be on USB (#124).
+        #expect(x32.pending?.confirmedUSBChannels == Array(1...8))
+        #expect(x32.pending?.hasUnconfirmedUSB == true)
+        #expect(flow.switchNotice(for: take) == "Channels 9-16 didn't switch to USB. Check them on the mixer.")
 
         await mixer.set()
         #expect(await x32.restore() == .confirmed)
@@ -305,6 +312,7 @@ struct X32SwitchTests {
         await flow.play(take, stems: [[9]], start: player.start(take))
         await flow.switchAndPlay()
         #expect(flow.step == .playing(take, notice: "Inputs are still switched from before. Restore them first. Playing without switching inputs."))
+        #expect(flow.switchNotice(for: take) == "Inputs are still switched from before. Restore them first. Playing without switching inputs.")
 
         // The Restore writes the Record table back, but a read shows only the table in use, so with the desk still on
         // Play it can't be confirmed, and stays pending. Back on Record, it is confirmed.

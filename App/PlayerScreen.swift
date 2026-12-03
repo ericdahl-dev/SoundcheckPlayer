@@ -95,13 +95,15 @@ struct PlayerScreen: View {
             outputs: current ? snapshot.output?.channelCount : nil, sampleRate: current ? snapshot.output?.sampleRate : nil,
             previewOffered: current && snapshot.previewOffered, previewMixing: current && snapshot.previewMixing,
             mixer: mixerLabel,
-            switched: routing.pending.map { pending in
-                // In USB Channels, as the lanes are numbered: the aux return is USB 17-18 on an X-Air.
-                let usb = pending.change.channels.filter(\.value).map(\.key) + (pending.change.auxReturn == true ? [17, 18] : [])
-                return PlaybackStatus.ranges(usb).replacingOccurrences(of: "–", with: "-")
+            switched: routing.pending.flatMap { pending in
+                // In USB Channels, as the lanes are numbered, and only those the Mixer read back on USB (#124).
+                let usb = pending.confirmedUSBChannels
+                return usb.isEmpty ? nil : PlaybackStatus.ranges(usb).replacingOccurrences(of: "–", with: "-")
             },
             unplayableChannels: current ? lanes.filter { $0.kind == .unplayable }.count : 0,
-            stemCount: content.stems.count)
+            stemCount: content.stems.count,
+            switchUnconfirmed: routing.pending?.hasUnconfirmedUSB ?? false,
+            notice: flow.switchNotice(for: content.folder))
     }
 
     var body: some View {
@@ -146,6 +148,7 @@ struct PlayerScreen: View {
             VStack(spacing: 8) {
                 header
                 PlayerStatusStrip(chips: PlayerChips.chips(for: state), tap: tap)
+                switchNotice
                 RestoreBanner(routing: routing, player: player)
             }
             .padding(.horizontal, 16)
@@ -179,6 +182,7 @@ struct PlayerScreen: View {
             .padding(.horizontal, 8)
             HStack(alignment: .top, spacing: 8) {
                 VStack(spacing: 4) {
+                    switchNotice
                     RestoreBanner(routing: routing, player: player)
                     meters
                 }
@@ -246,6 +250,26 @@ struct PlayerScreen: View {
         case .playing: Color(Palette.meter(.green, mode: mode == .system ? .dark : mode))
         case .preview: tones.info
         case .paused, .ready: tones.secondary
+        }
+    }
+
+    /// What the start flow says about this screen's switch (#124), in the alert slot above the Restore banner, in the
+    /// warning colors. Portrait shows all of it; a landscape iPhone, where the meters have little height, two lines.
+    @ViewBuilder private var switchNotice: some View {
+        if let notice = PlayerNotice.line(state) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
+                Text(notice)
+                    .lineLimit(isLandscapePhone ? 2 : nil)
+                    .minimumScaleFactor(isLandscapePhone ? 0.8 : 1)
+                    .fixedSize(horizontal: false, vertical: !isLandscapePhone)
+                Spacer(minLength: 0)
+            }
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(tones.text(.alertWarning))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(tones.fill(.alertWarning), in: RoundedRectangle(cornerRadius: 10))
         }
     }
 

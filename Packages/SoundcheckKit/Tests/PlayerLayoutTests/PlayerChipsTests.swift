@@ -27,6 +27,18 @@ struct PlayerChipsTests {
                 == ["mixer:quiet:Skeyelab XR18", "routing:quiet:Not switched", "stems:quiet:1 Stem"])
     }
 
+    @Test("A switch the Mixer didn't confirm: the routing chip says so, filled, and never says on USB (#124)")
+    func switchNotConfirmed() {
+        #expect(shown(state { $0.switched = nil; $0.switchUnconfirmed = true })
+                == ["mixer:quiet:Skeyelab XR18", "routing:warning:Not confirmed", "stems:quiet:16 Stems"])
+    }
+
+    @Test("Part of a switch confirmed: the chip names only the channels the Mixer read back, and stays filled (#124)")
+    func switchPartlyConfirmed() {
+        #expect(shown(state { $0.switched = "1-8"; $0.switchUnconfirmed = true })
+                == ["mixer:quiet:Skeyelab XR18", "routing:warning:1-8 on USB", "stems:quiet:16 Stems"])
+    }
+
     @Test("Preview on the phone's speaker: a filled Preview on chip, tapped to turn it off, and No mixer (panel c)")
     func preview() {
         let preview = state { $0.mixer = nil; $0.switched = nil; $0.outputs = 2; $0.previewOffered = true; $0.previewMixing = true }
