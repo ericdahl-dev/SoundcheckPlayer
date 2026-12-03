@@ -1090,6 +1090,7 @@ private struct MixerSheetView: View {
                         Text("Set up the mixer below: with its address, SoundcheckPlayer switches these for you and puts them back after.")
                     }
                 }
+                MixerInputsSections(routing: routing)
                 MixerAddressSections(routing: routing)
             }
             .navigationTitle("Mixer")

@@ -19,6 +19,16 @@ public struct PendingSwitch: Codable, Equatable, Sendable {
         self.readTrims = readTrims
         self.trimChange = trimChange
     }
+
+    /// A switch saved before #76 has no trims: it loads with none to restore.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        host = try container.decode(String.self, forKey: .host)
+        read = try container.decode(USBReturnRouting.self, forKey: .read)
+        change = try container.decode(USBReturnRouting.self, forKey: .change)
+        readTrims = try container.decodeIfPresent(USBReturnTrims.self, forKey: .readTrims) ?? USBReturnTrims()
+        trimChange = try container.decodeIfPresent(USBReturnTrims.self, forKey: .trimChange) ?? USBReturnTrims()
+    }
 }
 
 /// How a switch or a restore went, from reading the Mixer again after writing. OSC over UDP never says whether a
@@ -39,7 +49,38 @@ public enum MixerSwitch {
     /// Every input on an X-Air, channels 1-16 and the aux return, on USB or on its preamp: the Mixer sheet's "All to
     /// USB" and "All to AD" (#76).
     public static func allInputs(onUSB: Bool) -> USBReturnRouting {
-        USBReturnRouting()  // TODO(#76): stub for the red run
+        USBReturnRouting(channels: Dictionary(uniqueKeysWithValues: (1...16).map { ($0, onUSB) }), auxReturn: onUSB)
+    }
+
+    /// The trims in `wanted` that `readBack` doesn't show as wanted; empty when all match.
+    public static func trimMismatches(wanted: USBReturnTrims, readBack: USBReturnTrims) -> USBReturnTrims {
+        func off(_ want: Double, _ got: Double?) -> Bool { got.map { abs($0 - want) > 0.01 } ?? true }
+        var mismatched = USBReturnTrims()
+        for (channel, db) in wanted.channels where off(db, readBack.channels[channel]) { mismatched.channels[channel] = db }
+        if let aux = wanted.auxReturn, off(aux, readBack.auxReturn) { mismatched.auxReturn = aux }
+        return mismatched
+    }
+
+    /// Writes the trims `wanted` lists, then reads them back like `apply`: `trimsNotConfirmed` with what's off.
+    public static func apply(trims wanted: USBReturnTrims, to mixer: some USBTrimControl,
+                             attempts: Int = 3, pause: Duration = .milliseconds(150)) async -> SwitchResult {
+        await mixer.setUSBTrims(wanted)
+        var off = wanted
+        for attempt in 0..<max(attempts, 1) {
+            if attempt > 0 || pause > .zero { try? await Task.sleep(for: pause) }
+            guard let readBack = try? await mixer.usbTrims() else { return .unreachable }
+            off = trimMismatches(wanted: wanted, readBack: readBack)
+            if off.isEmpty { return .confirmed }
+        }
+        return .trimsNotConfirmed(off)
+    }
+
+    /// The trims that undo `pending.trimChange`: each one it touched, back to what was read (0 dB if unread).
+    static func restoringTrims(_ pending: PendingSwitch) -> USBReturnTrims {
+        var restore = USBReturnTrims()
+        for channel in pending.trimChange.channels.keys { restore.channels[channel] = pending.readTrims.channels[channel] ?? 0 }
+        if pending.trimChange.auxReturn != nil { restore.auxReturn = pending.readTrims.auxReturn ?? 0 }
+        return restore
     }
 
     /// The inputs in `wanted` that `readBack` doesn't show as wanted; empty when all match.

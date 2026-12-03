@@ -44,6 +44,14 @@ final class MixerRouting {
     }
     private(set) var isRestoring = false
 
+    /// The restore banner's line: what's still on USB, or, after only Mixer sheet changes to AD or the trims (#76),
+    /// that they were changed.
+    static func pendingLine(_ pending: PendingSwitch) -> String {
+        let summary = pending.change.summary
+        guard summary != "Nothing" else { return "Inputs or USB trims were changed on the mixer." }
+        return "\(summary) \(ChannelWording.isPlural(summary) ? "are" : "is") still playing from USB."
+    }
+
     /// "The USB trims on channels 1, 7 and the aux return", for a trim write the Mixer didn't confirm (#76).
     static func trimSummary(_ trims: USBReturnTrims) -> String {
         let on = USBReturnRouting(channels: trims.channels.mapValues { _ in true }, auxReturn: trims.auxReturn.map { _ in true })
@@ -67,6 +75,84 @@ final class MixerRouting {
         flow = StartFlow(session: session)
     }
 
+    /// The Mixer sheet's inputs (#76), as last read; empty until read, or when the Mixer didn't answer.
+    private(set) var inputs: [MixerInput] = []
+    /// What the sheet says about its inputs: unreachable, or how the last change went.
+    private(set) var inputsNote: String?
+    private(set) var isBusyWithInputs = false
+
+    /// Reads the inputs afresh as the sheet opens, dropping the last change's note.
+    func refreshInputs() async {
+        inputsNote = nil
+        await readInputs()
+    }
+
+    /// Reads each input's source, USB trim, AD gain and name for the Mixer sheet. Sends no writes.
+    func readInputs() async {
+        guard !address.isEmpty else { inputs = []; return }
+        isBusyWithInputs = true
+        defer { isBusyWithInputs = false }
+        let mixer = XAirDriver(endpoint: MixerEndpoint(host: address, port: Self.xAirPort))
+        guard let sources = try? await mixer.usbReturns(), let trims = try? await mixer.usbTrims() else {
+            inputs = []
+            inputsNote = "Couldn't reach the mixer at \(address). Join its network, then open this again."
+            return
+        }
+        let names = (try? await mixer.sources(usbChannelCount: 18)) ?? []
+        func name(_ routedFrom: String) -> String? {
+            names.first { ($0.routedFrom ?? nil) == routedFrom }?.name.flatMap { $0.isEmpty ? nil : $0 }
+        }
+        var read: [MixerInput] = []
+        for channel in 1...16 {
+            // Read only, to show: nothing here ever writes AD gain.
+            let headamp = try? await mixer.headamp(ofChannel: channel)
+            let gain: Double? = if let headamp { try? await mixer.gainDb(ofHeadamp: headamp) } else { nil }
+            read.append(MixerInput(id: channel, label: "Ch \(channel)", name: name("ch:\(channel)"),
+                                   onUSB: sources.channels[channel], trimDb: trims.channels[channel], adGainDb: gain))
+        }
+        // The aux return's AD gain is the aux line in's preamp (17).
+        read.append(MixerInput(id: MixerInput.auxReturn, label: "Aux", name: name("aux"), onUSB: sources.auxReturn,
+                               trimDb: trims.auxReturn, adGainDb: try? await mixer.gainDb(ofHeadamp: 17)))
+        inputs = read
+    }
+
+    /// Puts one input (1-16, or `MixerInput.auxReturn`) on USB or its preamp, saved for Restore.
+    func setSource(of input: Int, toUSB: Bool) async {
+        await changeInputs(input == MixerInput.auxReturn ? USBReturnRouting(auxReturn: toUSB) : USBReturnRouting(channels: [input: toUSB]))
+    }
+
+    /// "All to USB" and "All to AD".
+    func setAllSources(toUSB: Bool) async {
+        await changeInputs(MixerSwitch.allInputs(onUSB: toUSB))
+    }
+
+    /// "Set all USB trims to 0 dB": only the USB trims, saved for Restore.
+    func setAllUSBTrimsToZero() async {
+        guard !isBusyWithInputs else { return }
+        isBusyWithInputs = true
+        let result = await session.setAllUSBTrimsToZero()
+        isBusyWithInputs = false
+        await finishInputs(result)
+    }
+
+    private func changeInputs(_ wanted: USBReturnRouting) async {
+        guard !isBusyWithInputs else { return }
+        isBusyWithInputs = true
+        let result = await session.setSources(wanted)
+        isBusyWithInputs = false
+        await finishInputs(result)
+    }
+
+    private func finishInputs(_ result: SwitchResult?) async {
+        inputsNote = switch result {
+        case .notConfirmed(let off): "\(off.summary) didn't switch. Check them on the mixer."
+        case .trimsNotConfirmed(let off): "\(Self.trimSummary(off)) didn't change. Check them on the mixer."
+        case .unreachable: "Couldn't reach the mixer at \(address). Join its network, then try again."
+        case .confirmed, nil: nil
+        }
+        if result != .unreachable { await readInputs() }
+    }
+
     /// Puts back what the last switch changed, exactly as it was read.
     func restore() async {
         guard let pending, !isRestoring else { return }
@@ -77,7 +163,9 @@ final class MixerRouting {
         if await session.restore() == .confirmed {
             let summary = pending.change.summary
             let plural = ChannelWording.isPlural(summary)
-            message = "\(summary) \(plural ? "are" : "is") back on \(plural ? "their" : "its") inputs."
+            message = summary == "Nothing" || !pending.trimChange.isEmpty
+                ? "The inputs and USB trims are back as they were."  // the Mixer sheet's changes (#76)
+                : "\(summary) \(plural ? "are" : "is") back on \(plural ? "their" : "its") inputs."
         }
     }
 
@@ -97,6 +185,19 @@ final class MixerRouting {
         found = await MixerScanner.scan(hosts: network.hosts, ports: [Self.xAirPort])
         searchMessage = found.isEmpty ? "No X-Air mixer answered on this network." : nil
     }
+}
+
+/// One row of the Mixer sheet (#76): an input channel (1-16) or the aux return.
+struct MixerInput: Identifiable, Equatable {
+    static let auxReturn = 17
+    let id: Int
+    let label: String
+    let name: String?
+    /// Nil when the Mixer didn't answer for it.
+    let onUSB: Bool?
+    let trimDb: Double?
+    /// Shown only: never written.
+    let adGainDb: Double?
 }
 
 /// The pending switch in UserDefaults, under the same key and JSON form as before #34.

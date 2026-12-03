@@ -269,8 +269,7 @@ struct RestoreBanner: View {
             HStack(spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    let summary = pending.change.summary
-                    Text("\(summary) \(ChannelWording.isPlural(summary) ? "are" : "is") still playing from USB.")
+                    Text(MixerRouting.pendingLine(pending))
                         .font(.callout.weight(.medium))
                     if let problem = routing.restoreProblem {
                         Text(problem).font(.footnote)
