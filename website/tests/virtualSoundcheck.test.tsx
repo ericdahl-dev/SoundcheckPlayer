@@ -67,11 +67,15 @@ describe("the virtual soundcheck guide", () => {
     expect(step?.text).not.toMatch(/open the folder in the picker|plays the whole folder/);
   });
 
-  // A step can carry a screenshot, shown under its words. None has one yet, and the page shows no empty frame.
+  // A step can carry a screenshot, shown under its words. Only "Choose the folder." has one: the picker inside a
+  // folder of Stems, files grayed out and Open at the top (a tester's report, #143). No other step shows an empty frame.
   it("shows a step's screenshot under its text, and nothing where a step has none", () => {
-    for (const step of STEPS) expect(step.shot).toBeUndefined();
+    expect(STEPS.filter((step) => step.shot).map((step) => step.name)).toEqual(["Choose the folder."]);
     const steps = page.main.match(/<ol class="steps">[\s\S]*?<\/ol>/)?.[0] ?? "";
-    expect(steps).not.toMatch(/<img|<picture|<figure/);
+    expect(steps.match(/<img/g)).toHaveLength(1);
+    expect(steps).toMatch(
+      /<img[^>]*src="\/images\/folder-picker-stems-dark\.jpg"[^>]*width="600"[^>]*height="1220"[^>]*alt="The iPhone folder picker inside the folder Saturday Show Stems: its files, 01 Kick to 10 Click, are grayed out, and the Open button is at the top right\."/,
+    );
     const shot = { dark: "/images/example-dark.jpg", width: 506, height: 1100, alt: "An example." };
     const withShot = renderToStaticMarkup(<GuideStep step={{ name: "Name.", text: "Text.", shot }} />);
     expect(withShot).toMatch(/<h3>Name\.<\/h3><p>Text\.<\/p><picture class="device device--phone">/);
