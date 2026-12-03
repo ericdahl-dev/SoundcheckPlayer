@@ -41,6 +41,9 @@ public struct ChannelAssignment: Equatable, Sendable {
 /// 3. Moved and unnumbered files then fill the lowest free channels, in natural order. A stereo one takes the lowest
 ///    free odd-even pair (1-2, 3-4…), as mixers link channels.
 /// 4. A file with nowhere to go doesn't play (`noFreeChannel`).
+///
+/// When a numbered stereo file's next channel is another file's number, the numbers are track numbers, not channels
+/// (#62): numbered files then take the next free channel, or two for stereo, in number order from channel 1.
 public enum ChannelRules {
     /// Channels available when no interface is connected: enough for an X32.
     public static let defaultChannelLimit = 32
@@ -96,10 +99,13 @@ public enum ChannelRules {
         var result = sorted.map { ChannelAssignment(file: $0.name, channels: []) }
         var taken = Set<Int>()
         var placed = Set<Int>()  // indexes of files settled by their number
+        let numbered = sorted.indices.compactMap { index in leadingNumber(sorted[index].name, limit: channelLimit).map { (index, $0) } }
+        let numbers = Set(numbered.map(\.1))
+        let trackOrder = numbered.contains { sorted[$0.0].channelCount >= 2 && numbers.contains($0.1 + 1) }
 
         // 1. Numbered files ask for their number; the first in natural order gets it.
         var asked: [Int: Int] = [:]  // channel → index
-        for (index, file) in sorted.enumerated() {
+        for (index, file) in sorted.enumerated() where !trackOrder {
             guard let number = leadingNumber(file.name, limit: channelLimit) else { continue }
             if asked[number] == nil {
                 asked[number] = index
@@ -123,6 +129,16 @@ public enum ChannelRules {
                 result[index].channels = [number]
             }
             placed.insert(index)
+        }
+        // Track numbers: numbered files one after another, in number order.
+        var next = 1
+        for (index, _) in numbered.sorted(by: { ($0.1, $0.0) < ($1.1, $1.0) }) where trackOrder {
+            let channels = Array(next...next + (sorted[index].channelCount >= 2 ? 1 : 0))
+            guard channels[channels.count - 1] <= channelLimit else { continue }
+            result[index].channels = channels
+            taken.formUnion(channels)
+            placed.insert(index)
+            next += channels.count
         }
         // 3. Everything else fills the lowest free channels, in natural order.
         for (index, file) in sorted.enumerated() where !placed.contains(index) {
