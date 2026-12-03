@@ -15,7 +15,7 @@ packages:
   # as Packages/SoundcheckKit/Package.swift, until Eric tags the next version.
   ShowKit:
     url: https://github.com/ericdahl-dev/ShowKit
-    revision: ba1bdc27c32b9ec3a3de56b0635e4b7cb8ac2573
+    revision: 4b278dc44e2d1f440452ee1d9788f965aae9a695
 
 settings:
   base:
