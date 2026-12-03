@@ -1,3 +1,4 @@
+import Destinations
 import Foundation
 import Shows
 
@@ -35,7 +36,22 @@ public struct ShowRecorderFolder: Equatable, Sendable {
     public init(picked folder: URL, other: URL?) {
         self.init(picked: folder)
         guard let other else { return }
-        if device != nil, drive == nil { drive = other }
+        switch missingCopy {
+        case .drive: drive = other
+        // The Device copy is in its "Shows" folder, whether the operator chose that or ShowRecorder's folder holding it.
+        case .device: device = ShowRecorderFolder(picked: other).device ?? other
+        case nil: break
+        }
+    }
+
+    /// The Copy a second folder would add: the one this folder lacks. Nil when it holds both, or no ShowRecorder Copy
+    /// at all, such as a folder of Stems from a DAW.
+    public var missingCopy: DestinationKind? {
+        switch (device, drive) {
+        case (.some, nil): .drive
+        case (nil, .some): .device
+        default: nil
+        }
     }
 
     /// The Shows, read from both Copies.
