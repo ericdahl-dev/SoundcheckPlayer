@@ -45,6 +45,8 @@ describe("llms.txt", () => {
   });
 
   it("says it is in testing, with no price, no App Store link and no TestFlight link yet", () => {
+    const body = llmsTxt(null);
+    const links = [...body.matchAll(/https?:\/\/[^\s)]+/g)].map((m) => m[0]);
     expect(body).toMatch(/in testing/i);
     expect(body).not.toMatch(/\$\d|subscription|free trial|free to download/i);
     expect(body).toMatch(/Price: none has been announced\./);
