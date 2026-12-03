@@ -19,4 +19,27 @@ public enum ChannelWording {
         case nil: return nil
         }
     }
+
+    /// A place on the mapping screen's channel menu (#23): "3-4", or "3-4, used by Snare.wav" when a file is there.
+    public static func choice(_ choice: ChannelChoice) -> String {
+        let place = choice.channels.map(String.init).joined(separator: "-")
+        return choice.takenBy.isEmpty ? place : "\(place), used by \(list(choice.takenBy))"
+    }
+
+    /// What to fix before Play (#23): channels two files play on, then channels past the interface's outputs (past 32
+    /// with no interface).
+    public static func conflicts(collisions: [Int: [String]], channelsPastOutputs: [Int], outputCount: Int?) -> [String] {
+        var lines = collisions.sorted { $0.key < $1.key }.map { "Channel \($0.key) plays \(list($0.value)) together." }
+        if !channelsPastOutputs.isEmpty {
+            let limit = outputCount.map { "the interface has \($0) output\($0 == 1 ? "" : "s")" }
+                ?? "there are only \(ChannelRules.defaultChannelLimit) channels"
+            lines.append("\(spoken(channelsPastOutputs)) won't play: \(limit).")
+        }
+        return lines
+    }
+
+    /// "A", "A and B", "A, B and C".
+    private static func list(_ items: [String]) -> String {
+        items.count < 2 ? items.joined() : items.dropLast().joined(separator: ", ") + " and " + items.last!
+    }
 }

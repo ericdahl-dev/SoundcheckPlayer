@@ -1,0 +1,89 @@
+import StemFolder
+import SwiftUI
+
+/// The mapping screen (#23): every file in a folder of Stems with the channels it plays on, to pick or clear, with
+/// nothing plugged in. Each change is saved at once, in the app and in the folder's `SoundcheckPlayer.json` (ADR 0001).
+struct ChannelMappingScreen: View {
+    let folder: StemFolderSummary
+    let library: ShowsLibrary
+    /// The open interface's outputs; nil with none, so only channels past 32 are flagged.
+    let outputCount: Int?
+    @State private var mapping: StemMapping?
+    @State private var channelCounts: [String: Int] = [:]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let mapping {
+                    let collisions = ChannelEditing.collisions(mapping.assignments)
+                    let conflicts = ChannelWording.conflicts(collisions: collisions, channelsPastOutputs: mapping.channelsPastOutputs,
+                                                             outputCount: outputCount)
+                    if !conflicts.isEmpty {
+                        Section("Before Play") {
+                            ForEach(conflicts, id: \.self) { Text($0).foregroundStyle(.orange) }
+                        }
+                    }
+                    Section {
+                        ForEach(mapping.assignments, id: \.file) { assignment in
+                            row(assignment, in: mapping,
+                                flagged: Set(collisions.keys).union(mapping.channelsPastOutputs))
+                        }
+                    } footer: {
+                        Text(outputCount.map { "Checked against the interface's \($0) outputs." }
+                             ?? "No interface needed: pick channels 1 to \(ChannelRules.defaultChannelLimit) now, and plug in at the gig.")
+                    }
+                    Section {
+                        Button("Reset to automatic") { change { await library.resetToAutomatic(folder) } }
+                    }
+                } else {
+                    ProgressView()
+                }
+            }
+            .navigationTitle("Edit channels")
+            .toolbar { Button("Done") { dismiss() } }
+            .task { await reload() }
+        }
+    }
+
+    private func row(_ assignment: ChannelAssignment, in mapping: StemMapping, flagged: Set<Int>) -> some View {
+        let choices = ChannelEditing.choices(for: assignment.file, channelCount: channelCounts[assignment.file] ?? 1,
+                                             in: mapping.assignments)
+        return Menu {
+            Button("Don't play") { pick([], for: assignment.file) }
+            ForEach(choices, id: \.channels) { choice in
+                Button(ChannelWording.choice(choice)) { pick(choice.channels, for: assignment.file) }
+            }
+        } label: {
+            HStack {
+                Text(assignment.channels.isEmpty ? "–" : assignment.channels.map(String.init).joined(separator: "-"))
+                    .monospacedDigit().frame(minWidth: 44, alignment: .leading)
+                    .foregroundStyle(flagged.isDisjoint(with: assignment.channels) ? Color.primary : Color.orange)
+                VStack(alignment: .leading) {
+                    Text(assignment.file).foregroundStyle(.primary)
+                    if let why = ChannelWording.note(assignment) {
+                        Text(why).font(.footnote).foregroundStyle(.orange)
+                    }
+                }
+            }
+        }
+        .accessibilityLabel("\(assignment.file), \(ChannelWording.spoken(assignment.channels))")
+    }
+
+    private func pick(_ channels: [Int], for file: String) {
+        change { await library.save(channels: channels, for: file, in: folder) }
+    }
+
+    private func change(_ save: @escaping () async -> Void) {
+        Task {
+            await save()
+            await reload()
+        }
+    }
+
+    private func reload() async {
+        let loaded = await library.mapping(for: folder, outputCount: outputCount)
+        mapping = loaded.mapping
+        channelCounts = loaded.channelCounts
+    }
+}
