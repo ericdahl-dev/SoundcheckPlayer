@@ -39,13 +39,16 @@ struct StartFlowTests {
         StartFlow(session: SwitchSession(host: host, store: MemoryStore(), pause: .zero) { _ in mixer })
     }
 
-    @Test("With no Mixer set up, Play starts at once and nothing goes to the network")
+    @Test("With no Mixer set up, Play starts at once with the returns to set by hand, and nothing goes to the network")
     func notSetUp() async {
         let mixer = FakeMixer(onPreamps)
         let flow = makeFlow(mixer, host: nil)
-        await flow.play(take1, usbChannels: [1, 2], start: player.start(take1))
+        await flow.play(take1, stems: [[1, 2]], start: player.start(take1))
         #expect(player.started == [take1])
-        #expect(flow.step == .playing(take1, notice: nil))
+        #expect(flow.step == .playing(take1, notice: """
+            No mixer is set up, so nothing was switched. On the mixer, set these to their USB return:
+            • Channels 1-2, a stereo pair
+            """))
         #expect(await mixer.traffic == 0)
     }
 
@@ -53,8 +56,9 @@ struct StartFlowTests {
     func reading() async {
         let mixer = GateMixer()
         let flow = makeFlow(mixer)
-        let pressed = Task { await flow.play(take1, usbChannels: [1], start: player.start(take1)) }
-        while await !mixer.isWaiting { await Task.yield() }
+        let pressed = Task { await flow.play(take1, stems: [[1]], start: player.start(take1)) }
+        var tries = 0
+        while await !mixer.isWaiting, tries < 100_000 { tries += 1; await Task.yield() }
         #expect(flow.step == .reading(take1))
         #expect(player.started.isEmpty)
         await mixer.open()
@@ -67,7 +71,7 @@ struct StartFlowTests {
         let mixer = FakeMixer(onPreamps)
         await mixer.set(answers: false)
         let flow = makeFlow(mixer)
-        await flow.play(take1, usbChannels: [1], start: player.start(take1))
+        await flow.play(take1, stems: [[1]], start: player.start(take1))
         #expect(player.started == [take1])
         #expect(flow.step == .playing(take1, notice: "Mixer not found. Playing without switching inputs."))
     }
@@ -75,7 +79,7 @@ struct StartFlowTests {
     @Test("Inputs already on USB play at once, with nothing to say")
     func nothingToSwitch() async {
         let flow = makeFlow(FakeMixer(oneToFour))
-        await flow.play(take1, usbChannels: [1, 2], start: player.start(take1))
+        await flow.play(take1, stems: [[1, 2]], start: player.start(take1))
         #expect(player.started == [take1])
         #expect(flow.step == .playing(take1, notice: nil))
     }
@@ -84,7 +88,7 @@ struct StartFlowTests {
     func asks() async {
         let mixer = FakeMixer(onPreamps)
         let flow = makeFlow(mixer)
-        await flow.play(take1, usbChannels: [1, 2, 3, 4], start: player.start(take1))
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
         #expect(flow.step == .asking(take1, oneToFour))
         #expect(player.started.isEmpty)
         #expect(await mixer.state == onPreamps)
@@ -94,7 +98,7 @@ struct StartFlowTests {
     func switchConfirmed() async {
         let mixer = FakeMixer(onPreamps)
         let flow = makeFlow(mixer)
-        await flow.play(take1, usbChannels: [1, 2, 3, 4], start: player.start(take1))
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
         await flow.switchAndPlay()
         let state = await mixer.state
         #expect(state.channels[1] == true && state.channels[4] == true)
@@ -107,7 +111,7 @@ struct StartFlowTests {
         let mixer = FakeMixer(onPreamps)
         await mixer.set(dropsWrites: true)
         let flow = makeFlow(mixer)
-        await flow.play(take1, usbChannels: [1, 2, 3, 4], start: player.start(take1))
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
         await flow.switchAndPlay()
         #expect(player.started == [take1])
         #expect(flow.step == .playing(take1, notice: "Channels 1-4 didn't switch to USB. Check them on the mixer."))
@@ -117,7 +121,7 @@ struct StartFlowTests {
     func switchLost() async {
         let mixer = FakeMixer(onPreamps)
         let flow = makeFlow(mixer)
-        await flow.play(take1, usbChannels: [1, 2, 3, 4], start: player.start(take1))
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
         await mixer.set(dropsWrites: true, answers: false)
         await flow.switchAndPlay()
         #expect(player.started == [take1])
@@ -129,7 +133,7 @@ struct StartFlowTests {
     func withoutSwitching() async {
         let mixer = FakeMixer(onPreamps)
         let flow = makeFlow(mixer)
-        await flow.play(take1, usbChannels: [1, 2, 3, 4], start: player.start(take1))
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
         flow.playWithoutSwitching()
         #expect(player.started == [take1])
         #expect(flow.step == .playing(take1, notice: nil))
@@ -140,8 +144,8 @@ struct StartFlowTests {
     func cancel() async {
         let mixer = FakeMixer(oneToFour)
         let flow = makeFlow(mixer)
-        await flow.play(take1, usbChannels: [1], start: player.start(take1))
-        await flow.play(take2, usbChannels: [5, 6], start: player.start(take2))
+        await flow.play(take1, stems: [[1]], start: player.start(take1))
+        await flow.play(take2, stems: [[5, 6]], start: player.start(take2))
         #expect(flow.step == .asking(take2, USBReturnRouting(channels: [5: true, 6: true])))
         flow.cancel()
         #expect(player.started == [take1])
@@ -151,7 +155,7 @@ struct StartFlowTests {
     @Test("The choice still goes through when the dialog's dismissal cancels first")
     func cancelThenChoose() async {
         let flow = makeFlow(FakeMixer(onPreamps))
-        await flow.play(take1, usbChannels: [1], start: player.start(take1))
+        await flow.play(take1, stems: [[1]], start: player.start(take1))
         flow.cancel()
         await flow.switchAndPlay()
         #expect(player.started == [take1])
