@@ -73,6 +73,15 @@ struct OutputLevelsTests {
         #expect(levels[0].frames == 0 && levels[1].frames == 0)
     }
 
+    @Test("The snapshot names the interface, its rate and its outputs, for the top of the screen")
+    func interface() throws {
+        let device = FakeAudioDevice(name: "X18/XR18", inputChannelCount: 0, outputChannelCount: 18, sampleRate: 48_000)
+        let player = controller(device)
+        #expect(player.snapshot().output == nil, "nothing loaded")
+        try player.load(patternTake([(usb: [1], pattern: [[0.5]])]))
+        #expect(player.snapshot().output == .init(name: "X18/XR18", sampleRate: 48_000, channelCount: 18))
+    }
+
     @Test("Stopped, there are no levels")
     func stopped() throws {
         let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 2)

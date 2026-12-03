@@ -52,6 +52,16 @@ struct TakeRulesTests {
         #expect(played.out[3].allSatisfy { $0 == -0.75 })
     }
 
+    @Test("Each Stem carries its name, for its meter's label (#25)")
+    func stemNames() throws {
+        let picked = try FixtureShow.folder()
+        try FixtureShow.writeTake(in: picked, stems: [.init(usbChannel: 1, levels: [0.5]), .init(usbChannel: 3, levels: [0.25, 0.25])])
+        let take = try #require(ShowRecorderFolder(picked: picked).takes(ofShow: FixtureShow.name).first)
+        let item = PlaybackItem(take: take)
+        #expect(item.stems.map(\.name) == ["Source 1", "Source 3"])
+        #expect(item.meterStems == [.init(name: "Source 1", usbChannels: [1]), .init(name: "Source 3", usbChannels: [3, 4])])
+    }
+
     @Test("Returns with no Stem stay silent, such as a channel that wasn't armed")
     func silentReturns() throws {
         let picked = try FixtureShow.folder()

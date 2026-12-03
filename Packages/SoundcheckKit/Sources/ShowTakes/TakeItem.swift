@@ -12,7 +12,7 @@ extension PlaybackItem {
         self.init(
             stems: take.stems.map { stem in
                 let file = stem.file
-                return .init(usbChannels: stem.usbChannels) { rate in try open(file, rate) }
+                return .init(name: stem.name, usbChannels: stem.usbChannels) { rate in try open(file, rate) }
             },
             sampleRate: Double(take.sampleRate), lengthFrames: TakeTransport.open(take).lengthFrames,
             markers: take.markers.map(\.position), sourceRates: [Double(take.sampleRate)], note: showTake.gapNote)
