@@ -37,6 +37,8 @@ changes.
   and the Buttondown form tagged `soundcheckplayer`; every showrecorder.app link tagged; privacy and support in the
   footer; no exclamation points, em dashes or Cambridge-MT Stem names; and only the checked screenshots.
 - `tests/site.test.ts` checks the tagged showrecorder.app links and where "Get the beta" goes.
+- `tests/metadata.test.ts` checks the title and description lengths, the canonical address, and that the share
+  image is a 1200 x 630 PNG on the Open Graph card and a large Twitter card.
 - `tests/analytics.test.ts` checks the PostHog setup, the `?internal=1` opt-out and the Content-Security-Policy.
 
 ## Where things live
@@ -45,6 +47,7 @@ changes.
 | --- | --- |
 | The page | `app/page.tsx` |
 | Title, description, theme color | `app/layout.tsx` |
+| Share image (1200 x 630) and its alt text | `public/og-image.png`, `lib/metadata.ts` |
 | Styles and tokens (Dark first, light when the system is light) | `app/globals.css` |
 | `/llms.txt`, the facts for AI assistants (only what the page says) | `lib/llms.ts`, `app/llms.txt/route.ts`, `tests/llms.test.ts` |
 | Site URL, TestFlight link, tagged showrecorder.app links | `lib/site.ts` |
