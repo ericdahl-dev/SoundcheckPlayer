@@ -16,6 +16,9 @@ export function SiteFooter({ campaign }: { campaign: Campaign }) {
             <li>
               <a href="/support">Support</a>
             </li>
+            <li>
+              <a href="/virtual-soundcheck">Virtual soundcheck guide</a>
+            </li>
           </ul>
         </nav>
         <p className="legal">

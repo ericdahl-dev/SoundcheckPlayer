@@ -545,3 +545,36 @@ section {
 .doc-note {
   font-size: 0.95rem;
 }
+
+/* /virtual-soundcheck: the steps and the comparison table. */
+.steps {
+  padding-left: 1.4em;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.compare caption {
+  text-align: left;
+  color: var(--muted);
+  padding-bottom: 8px;
+}
+
+.compare th,
+.compare td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.compare td {
+  color: var(--muted);
+}

@@ -46,6 +46,7 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
     `- [${SITE_NAME}](${page()}): the home page. What the app plays, what it does on the mixer, and Preview.`,
     `- [Get the beta](${page("#beta")}): the email sign-up for the TestFlight invite.`,
     `- [Support](${page("support")}): common questions (the audio files it plays, X Air switching and Restore, the hand-set list, Preview) and how to reach the developer.`,
+    `- [How to do a virtual soundcheck](${page("virtual-soundcheck")}): a step-by-step guide with an XR18 or MR18, where the multitrack comes from, a laptop with a DAW compared with a phone, and common questions.`,
     `- [Privacy](${page("privacy")}): what the app does with your information (it collects none and uses only the local network, for the mixer), how the site counts visits (PostHog, no cookies) and where the beta list is kept (Buttondown).`,
     "",
     "## Optional",
