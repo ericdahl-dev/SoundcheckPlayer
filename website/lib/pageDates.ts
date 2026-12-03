@@ -28,12 +28,12 @@ export const PAGE_DATES: Record<string, PageDate> = {
   "/support": {
     lastModified: "2026-12-03",
     sources: ["app/support/page.tsx", "components/ChatButton.tsx", "lib/faq.ts"],
-    fingerprint: "7466ee27bb9c2e21",
+    fingerprint: "85eba52c0c053ffa",
   },
   "/virtual-soundcheck": {
     lastModified: "2026-12-03",
     sources: ["app/virtual-soundcheck/page.tsx", "components/GuideStep.tsx", "lib/virtualSoundcheck.ts"],
-    fingerprint: "f5939a82620299dd",
+    fingerprint: "4d55061d1402ea2d",
   },
 };
 

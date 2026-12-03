@@ -22,12 +22,17 @@ export const FAQ: FaqEntry[] = [
   },
   // The picker chooses a folder (App/ContentView.swift, `.fileImporter(allowedContentTypes: [.folder])`). The
   // grayed-out files and the Open button come from a tester's report on an iPhone (2026-12-03), not a device check.
+  // Which folder loads is read in the code (#143): ShowRecorder's folder, its "Shows" folder or a Drive folder of
+  // Shows (ShowTakes/ShowRecorderFolder.swift); a folder of audio files or a folder of such folders
+  // (StemFolder/StemFolderScan.swift). One Show or one Take chosen alone loads nothing, and the list then says
+  // "No Stems in ..." with a "Choose another folder" button (App/ContentView.swift).
   {
     id: "one-file",
     question: "I can only select one file",
     answer: [
-      "You choose a folder, not a file. On an iPhone or iPad, tap Choose folder, open the folder that holds the Take's files, then tap Open at the top.",
-      "The files look grayed out; that's normal, because SoundcheckPlayer plays the whole folder.",
+      "You choose a folder, not a file. On an iPhone or iPad, tap Choose folder, go to the folder, then tap Open at the top. Files look grayed out in the picker; that's normal.",
+      'For a ShowRecorder recording, choose the ShowRecorder folder under On My iPhone or On My iPad, or its Drive folder. Choose the whole folder, not one Show or one Take inside it. If you chose a Show or a Take, the app says "No Stems in" that folder. Tap Choose another folder.',
+      "For Stems from a DAW, choose the folder the audio files are in, or a folder of such folders.",
     ],
   },
   {
