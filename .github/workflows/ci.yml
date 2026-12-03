@@ -24,6 +24,18 @@ jobs:
         working-directory: Packages/SoundcheckKit
         run: swift test
 
+  # The package also builds on Linux, where the Apple-only targets compile empty.
+  package-tests-linux:
+    name: Package tests (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test SoundcheckKit
+        working-directory: Packages/SoundcheckKit
+        run: swift test
+
   build:
     name: App (${{ matrix.platform }})
     # Standard GitHub-hosted runner: free for public repositories. Never -large/-xlarge (always billed).
