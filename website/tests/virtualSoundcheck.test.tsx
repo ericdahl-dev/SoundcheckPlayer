@@ -1,0 +1,129 @@
+import VirtualSoundcheckPage, { metadata } from "@/app/virtual-soundcheck/page";
+import sitemap from "@/app/sitemap";
+import { llmsTxt } from "@/lib/llms";
+import {
+  COMPARISON,
+  STEPS,
+  faqJsonLd,
+  howToJsonLd,
+  virtualSoundcheckFaq,
+} from "@/lib/virtualSoundcheck";
+import { expectNoInventedClaims, renderPage } from "./render";
+
+// /virtual-soundcheck: a guide for a live-sound engineer. Every fact on it has a source in the app's code or docs
+// (listed in lib/virtualSoundcheck.ts). "virtual soundcheck" describes what the app does; it is Yamaha's US trademark
+// (reg. 3535630) and never the app's name.
+
+const page = renderPage(<VirtualSoundcheckPage />);
+const ldBlocks = [...page.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) =>
+  JSON.parse(m[1]),
+);
+const howTo = ldBlocks.find((block) => block["@type"] === "HowTo");
+const faqPage = ldBlocks.find((block) => block["@type"] === "FAQPage");
+
+describe("the virtual soundcheck guide", () => {
+  it("renders, with one H1 that says virtual soundcheck", () => {
+    expect(page.html.match(/<h1/g)).toHaveLength(1);
+    const h1 = page.main.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "";
+    expect(h1).toMatch(/virtual soundcheck/);
+  });
+
+  it("has its own title, description and canonical address", () => {
+    expect(String(metadata.title)).toMatch(/virtual soundcheck/);
+    expect(String(metadata.title)).toMatch(/ - SoundcheckPlayer$/);
+    expect(String(metadata.description).length).toBeLessThanOrEqual(155);
+    expect(metadata.alternates?.canonical).toBe("/virtual-soundcheck");
+    expect(metadata.openGraph).toMatchObject({ url: "/virtual-soundcheck" });
+  });
+
+  it("marks up the steps as a HowTo whose text is the text on the page", () => {
+    expect(howTo).toEqual(howToJsonLd());
+    expect(howTo.step).toHaveLength(STEPS.length);
+    STEPS.forEach((step, i) => {
+      expect(howTo.step[i]).toMatchObject({ "@type": "HowToStep", position: i + 1, name: step.name, text: step.text });
+      expect(page.text).toContain(step.name);
+      expect(page.text).toContain(step.text);
+    });
+    expect(page.main.match(/<li class="step"/g)).toHaveLength(STEPS.length);
+  });
+
+  it("marks up the FAQ as an FAQPage whose questions and answers are the text on the page", () => {
+    const faq = virtualSoundcheckFaq();
+    expect(faqPage).toEqual(faqJsonLd());
+    expect(faqPage.mainEntity).toHaveLength(faq.length);
+    faq.forEach((entry, i) => {
+      expect(faqPage.mainEntity[i]).toEqual({
+        "@type": "Question",
+        name: entry.question,
+        acceptedAnswer: { "@type": "Answer", text: entry.answer },
+      });
+      expect(page.text).toContain(entry.question);
+      expect(page.text).toContain(entry.answer);
+    });
+  });
+
+  it("escapes the structured data so no text can close its script tag", () => {
+    for (const m of page.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+      expect(m[1]).not.toContain("<");
+    }
+  });
+
+  it("asks for the beta on the home page until there is a TestFlight link, then sends people to TestFlight", () => {
+    const get = (url: string | null) => virtualSoundcheckFaq(url).find((entry) => entry.id === "get");
+    expect(get(null)?.answer).toMatch(/in testing/);
+    expect(get(null)?.link?.href).toBe("/#beta");
+    const withLink = get("https://testflight.apple.com/join/abc123");
+    expect(withLink?.link?.href).toBe("https://testflight.apple.com/join/abc123");
+    expect(withLink?.answer).toContain(withLink?.link?.text);
+    expect(page.hrefs).toContain("/#beta");
+  });
+
+  it("says what was tested on real hardware and nothing more", () => {
+    expect(page.text).toMatch(/tested on a real XR18 and MR18, from an iPhone and from a Mac/);
+    for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
+    expect(page.text).not.toMatch(/X32|M32|WING|Allen|Soundcraft|PreSonus|Mackie/i);
+    expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version/i);
+  });
+
+  it("compares a laptop with a phone fairly, in an accessible table", () => {
+    expect(COMPARISON.length).toBeGreaterThanOrEqual(4);
+    const table = page.main.match(/<table[\s\S]*?<\/table>/)?.[0] ?? "";
+    expect(table).toMatch(/<caption/);
+    expect(table.match(/<th scope="col"/g)).toHaveLength(2);
+    expect(table.match(/<th scope="row"/g)).toHaveLength(COMPARISON.length);
+    expect(page.text).toMatch(/no recording, editing, plugins, looping or mixing/i);
+    expect(page.text).toMatch(/not on the App Store/);
+  });
+
+  it("has the trademark disclaimer", () => {
+    expect(page.text).toMatch(/"virtual soundcheck" is used here only to describe playing a recording back through a Mixer/);
+    expect(page.text).toMatch(/SoundcheckPlayer is not affiliated with Yamaha/);
+  });
+
+  it("tags every link to showrecorder.app with this page's campaign", () => {
+    const sr = page.hrefs.filter((h) => h.includes("showrecorder.app"));
+    expect(sr).toContain("https://showrecorder.app/?utm_source=soundcheckplayer&utm_campaign=virtual-soundcheck");
+    for (const h of sr) expect(h).toMatch(/\?utm_source=soundcheckplayer&utm_campaign=virtual-soundcheck$/);
+    expect(page.hrefs.some((h) => h.includes("apps.apple.com"))).toBe(false);
+    expect(page.text).not.toMatch(/https?:\/\//);
+  });
+
+  it("claims nothing that was not checked: no price, no ratings, no legal claims", () => {
+    expectNoInventedClaims(page.text);
+  });
+
+  it('writes "virtual soundcheck" in lowercase, with no em dashes or exclamation points', () => {
+    expect(page.text).not.toMatch(/Virtual Soundcheck|VIRTUAL SOUNDCHECK/);
+    // Only the footer link may start a line with a capital V, as a sentence would.
+    expect(page.main).not.toMatch(/Virtual soundcheck/);
+    expect(page.text).not.toMatch(/—/);
+    expect(page.text).not.toMatch(/!/);
+    expect(page.html).not.toMatch(/—/);
+  });
+
+  it("is in the sitemap, llms.txt and every page's footer", () => {
+    expect(sitemap().map((entry) => entry.url)).toContain("https://soundcheckplayer.app/virtual-soundcheck");
+    expect(llmsTxt()).toContain("](https://soundcheckplayer.app/virtual-soundcheck)");
+    expect(page.footer).toMatch(/href="\/virtual-soundcheck"[^>]*>Virtual soundcheck guide</);
+  });
+});

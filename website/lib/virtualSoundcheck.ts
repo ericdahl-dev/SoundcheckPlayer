@@ -1,0 +1,195 @@
+import { TESTFLIGHT_URL, betaCta } from "@/lib/site";
+
+// The words of /virtual-soundcheck, a guide for a live-sound engineer. The page renders from this file, and its
+// structured data (HowTo and FAQPage) is built from the same strings, so the two never say different things.
+//
+// Rules for this file:
+// - "virtual soundcheck" is lowercase and only describes what the app does. VIRTUAL SOUNDCHECK is Yamaha's US
+//   trademark (reg. 3535630; see the repo's CLAUDE.md), so it is never the app's name and never implies a Yamaha link.
+// - Every fact has a source in the app's code or docs, noted next to it. Say nothing that is not built today.
+// - Real-hardware testing so far (Eric, 2026-12-03): the XR18 and MR18, from an iPhone and from a Mac. The iPad is
+//   not confirmed, so nothing says it was tested.
+// - Switching exists for the X Air Mixers only. Name no other mixer model and promise nothing.
+// - No price, no App Store link, no ratings or quotes, no em dashes, no exclamation points.
+// - Capitalize the glossary words (GLOSSARY.md): Stem, Take, Show, Marker, Mixer, Folder of Stems.
+
+export const PAGE_PATH = "/virtual-soundcheck";
+export const PAGE_TITLE = "How to do a virtual soundcheck";
+export const HOWTO_TITLE = "How to do one with an XR18 or MR18";
+
+export type Step = { name: string; text: string };
+
+// The HowTo. Sources, step by step:
+// 2. App/ContentView.swift, the empty library screen and `showRecorderHint` (lines 60-113).
+// 3. Packages/SoundcheckKit/Sources/StemFolder/ChannelRules.swift (numbered files, then the lowest open channels,
+//    stereo takes two), App/ChannelMappingScreen.swift ("Edit channels", "Don't play", nothing plugged in),
+//    docs/adr/0001-soundcheckplayer-json.md.
+// 4. App/ContentView.swift `MixerAddressSections`, App/MixerRouting.swift (`xr18WiFi`, `findMixers`).
+// 6. App/ContentView.swift `StartDialog`.
+// 7. docs/app-store/listing.md, claims table (#75, #68): Marker jumps, drag, 10-second skips with no Markers.
+// 8. App/ContentView.swift `RestoreBanner`, App/MixerRouting.swift (`pendingLine`, `restore`; the pending switch is
+//    saved, so Restore is offered at the next launch), App/MixerInputsSections.swift ("AD gain is shown only, never
+//    changed").
+export const STEPS: Step[] = [
+  {
+    name: "Get your multitrack.",
+    text: "Record the show with ShowRecorder, or export one Stem per channel from your DAW. Both are covered below, under Where the multitrack comes from.",
+  },
+  {
+    name: "Choose the folder.",
+    text: 'Open SoundcheckPlayer. The first screen asks "Where are your Stems?" Tap "Choose folder". For ShowRecorder on an iPhone, choose On My iPhone › ShowRecorder, or its Drive folder. For a DAW export, choose the folder it exported to, or a folder of such folders.',
+  },
+  {
+    name: "Pick a Take or a Folder of Stems.",
+    text: 'In a folder, a file whose name starts with a number, like "01 Kick", plays on that channel, and the other files fill the lowest open channels. A stereo file takes two channels. "Edit channels" lets you move a file or leave it out, with nothing plugged in. Your choice is saved in a small SoundcheckPlayer.json file in that folder.',
+  },
+  {
+    name: "Set up the Mixer.",
+    text: 'In Settings, under "X-Air mixer (XR18, MR18)", use "Find mixers", "Use the XR18\'s own Wi-Fi (192.168.1.1)", or type the Mixer\'s address. The iPhone or Mac must be on the Mixer\'s network.',
+  },
+  {
+    name: "Connect to the Mixer's USB port.",
+    text: "Plug the iPhone or Mac into the Mixer's USB port.",
+  },
+  {
+    name: "Press Play.",
+    text: 'The app names the channels it will play on and asks to switch them to USB: "Those channels will play the Stems instead of their inputs until you restore them." Choose "Switch and play", "Play without switching" or "Cancel".',
+  },
+  {
+    name: "Mix.",
+    text: "Work on EQ, dynamics, effects and monitor mixes while the show plays. Jump from Marker to Marker in a ShowRecorder Take, drag the playhead, or skip 10 seconds back and forward when there are no Markers.",
+  },
+  {
+    name: "Restore.",
+    text: "When you stop, a banner says which channels are still playing from USB. Restore puts them back the way they were. If the app was closed in between, Restore is offered again the next time it opens. SoundcheckPlayer never changes preamp gain.",
+  },
+];
+
+// Other Mixers. Sources: Packages/SoundcheckKit/Sources/MixerSwitch/HandSetReturns.swift, App/PlayerScreen.swift
+// ("Set these to USB on the mixer"), Packages/SoundcheckKit/Sources/PlayerLayout/MixerSheet.swift and PlayerChips.swift
+// ("won't play"), Packages/SoundcheckKit/Sources/StemFolder/ChannelWording.swift.
+export const OTHER_MIXERS =
+  'Another Mixer or audio interface: with no Mixer set up, the app switches nothing and lists the channels to set to USB yourself, under "Set these to USB on the mixer". If the interface has fewer outputs than the Stems need, it says which channels won\'t play.';
+
+// The formats. Sources: Packages/SoundcheckKit/Sources/StemFolder/StemFolderScan.swift (`audioExtensions`),
+// Packages/SoundcheckKit/Tests/PlaybackTests/StemFormatTests.swift and AudioFileStemReaderTests.swift (`commonRates`;
+// MP3 stops at 48 kHz), Packages/SoundcheckKit/Sources/Playback/AudioFileStemReader.swift (converted as it plays).
+export const FORMATS =
+  "WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3, mono or stereo, at 44.1, 48, 88.2 or 96 kHz (MP3 at 44.1 or 48 kHz)";
+
+export type ComparisonRow = { topic: string; laptop: string; phone: string };
+
+// A laptop with a DAW and a phone with SoundcheckPlayer. The laptop side is what any DAW does, with no product named
+// and no numbers. The phone side is the app's real limits: it only plays (CLAUDE.md, issue #1), the switching and
+// hand-set list (sources above), and it is in testing (lib/site.ts, TESTFLIGHT_URL).
+export const COMPARISON: ComparisonRow[] = [
+  {
+    topic: "Setting up",
+    laptop: "Build a session and route each track to its USB output.",
+    phone: "Choose a folder. Numbered files go to their channels, and Edit channels moves any of them.",
+  },
+  {
+    topic: "What it does",
+    laptop: "Playback, with full editing, plugins and recording.",
+    phone: "Playback only: no recording, editing, plugins, looping or mixing in the app.",
+  },
+  {
+    topic: "Finding a song",
+    laptop: "The DAW's timeline and its own ways to jump and loop.",
+    phone: "Markers in a ShowRecorder Take, the playhead, and 10-second skips.",
+  },
+  {
+    topic: "The Mixer's inputs",
+    laptop: "You switch them to USB yourself, and back afterward.",
+    phone: "On an XR18 or MR18 it asks, switches the channels it plays on, and Restore puts them back. Other Mixers are switched by hand from a list it shows.",
+  },
+  {
+    topic: "More Stems than outputs",
+    laptop: "You decide what to route in the session.",
+    phone: "Channels past the interface's outputs won't play, and the app says which.",
+  },
+  {
+    topic: "Where to get it",
+    laptop: "The DAW you already use.",
+    phone: "In testing, not on the App Store.",
+  },
+];
+
+export type QuestionEntry = { id: string; question: string; answer: string; link?: { text: string; href: string } };
+
+// The FAQ. Sources: as for the steps above; the requirements are project.yml's deployment targets; "does not record"
+// is CLAUDE.md and the spec (issue #1); "Get the beta" follows betaCta() in lib/site.ts.
+export function virtualSoundcheckFaq(testflightUrl: string | null = TESTFLIGHT_URL): QuestionEntry[] {
+  const cta = betaCta(testflightUrl);
+  const get = cta.testflight
+    ? { text: "Join the public beta on TestFlight", href: cta.href }
+    : { text: "Leave your email on the home page", href: `/${cta.href}` };
+  return [
+    {
+      id: "what",
+      question: "What is a virtual soundcheck?",
+      answer:
+        "Playing a multitrack recording of a show back into the same Mixer, each track on the channel it came from, in place of the live inputs, so you can work on the mix without the band.",
+    },
+    {
+      id: "xr18",
+      question: "How do I do a virtual soundcheck on an XR18?",
+      answer:
+        "Record every channel, or export Stems from a DAW. In SoundcheckPlayer, choose the folder and a Take, set the XR18's address in Settings, connect to its USB port and press Play. The app asks, then switches those channels to USB, and Restore puts them back when you are done.",
+    },
+    {
+      id: "laptop",
+      question: "Can I do a virtual soundcheck without a laptop?",
+      answer: "Yes. With SoundcheckPlayer, an iPhone with iOS 26 plays the Stems into the Mixer over USB.",
+    },
+    {
+      id: "mr18",
+      question: "Does it work with an MR18?",
+      answer: "Yes. SoundcheckPlayer switches an MR18 to USB and back the same way as an XR18. It has been tested on both.",
+    },
+    {
+      id: "formats",
+      question: "Which file formats can I use?",
+      answer: `${FORMATS}. Files at another sample rate are converted as they play.`,
+    },
+    {
+      id: "record",
+      question: "Does SoundcheckPlayer record?",
+      answer: "No. It only plays. ShowRecorder, a separate app from the same maker, records.",
+    },
+    {
+      id: "settings",
+      question: "Will it change my Mixer's settings?",
+      answer:
+        "Only the channels it plays on, and only after it asks. Restore puts them back the way they were. It never changes preamp gain.",
+    },
+    {
+      id: "get",
+      question: "How do I get SoundcheckPlayer?",
+      answer: `It is in testing. ${get.text}${cta.testflight ? "." : " to get the TestFlight invite."}`,
+      link: get,
+    },
+  ];
+}
+
+// schema.org data for the steps and the FAQ, built from the strings the page shows.
+export function howToJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name: HOWTO_TITLE,
+    step: STEPS.map((step, i) => ({ "@type": "HowToStep", position: i + 1, name: step.name, text: step.text })),
+  };
+}
+
+export function faqJsonLd(testflightUrl: string | null = TESTFLIGHT_URL) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: virtualSoundcheckFaq(testflightUrl).map((entry) => ({
+      "@type": "Question",
+      name: entry.question,
+      acceptedAnswer: { "@type": "Answer", text: entry.answer },
+    })),
+  };
+}

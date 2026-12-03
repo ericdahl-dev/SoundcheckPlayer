@@ -2,7 +2,7 @@
 
 The site for SoundcheckPlayer: a static Next.js site (App Router, TypeScript, Tailwind CSS 4) exported to plain HTML
 and served by nginx. It is set up the same way as showrecorder.app (ShowRecorder's `website/`), trimmed to the
-landing page, `/privacy` and `/support`. It lives in this repo beside the app, but it is its own project, and nothing in the Xcode project reads it.
+landing page, `/privacy`, `/support` and the `/virtual-soundcheck` guide. It lives in this repo beside the app, but it is its own project, and nothing in the Xcode project reads it.
 
 ## Requirements
 
@@ -48,6 +48,9 @@ changes.
   and a Mac are called tested (not the iPad), that the contact comes from `SUPPORT_CONTACT_URL`, and that there is no FAQ structured data in the page.
 - `tests/layout.test.tsx` checks that the width, header, type scale and hero order are showrecorder.app's (#100), so
   the two sites' headers and titles line up.
+- `tests/virtualSoundcheck.test.tsx` renders `/virtual-soundcheck` and checks that its HowTo and FAQPage structured
+  data say exactly what the page says, the trademark note, the tagged showrecorder.app links, the canonical address and
+  that "virtual soundcheck" is always lowercase.
 - `tests/analytics.test.ts` checks the PostHog setup, the `?internal=1` opt-out and the Content-Security-Policy.
 - `tests/structuredData.test.tsx` checks the SoftwareApplication data restates the page and states no price, offer,
   rating, review or download link.
@@ -59,6 +62,7 @@ changes.
 | The landing page | `app/page.tsx` |
 | `/privacy`: the app, then this website. The words shared with the home page, and the effective date | `app/privacy/page.tsx`, `lib/privacy.ts` |
 | `/support`: the FAQ and the contact | `app/support/page.tsx`, `lib/faq.ts` |
+| `/virtual-soundcheck`: the steps, the comparison, the FAQ and their structured data, with a source for each fact | `app/virtual-soundcheck/page.tsx`, `lib/virtualSoundcheck.ts` |
 | The support contact, one constant (`SUPPORT_CONTACT_URL`) | `lib/site.ts` |
 | Header and footer on every page | `components/SiteHeader.tsx`, `components/SiteFooter.tsx` |
 | A page's title, description and canonical address | `lib/pageMetadata.ts` |

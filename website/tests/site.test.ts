@@ -31,10 +31,11 @@ describe("the support contact", () => {
 });
 
 describe("the sitemap", () => {
-  it("lists the home page, /privacy and /support, with no trailing slash on the two pages", () => {
+  it("lists the home page, /privacy, /support and /virtual-soundcheck, with no trailing slash on the pages", () => {
     const urls = sitemap().map((entry) => entry.url);
     expect(urls).toContain("https://soundcheckplayer.app/");
     expect(urls).toContain("https://soundcheckplayer.app/privacy");
     expect(urls).toContain("https://soundcheckplayer.app/support");
+    expect(urls).toContain("https://soundcheckplayer.app/virtual-soundcheck");
   });
 });
