@@ -39,7 +39,7 @@ final class MixerRouting {
         case .unreachable: return "Couldn't reach the mixer at \(pending.host). Join its network, then press Restore again."
         case .trimsNotConfirmed(let off):
             return "\(Self.trimSummary(off)) didn't go back. Check the mixer, then press Restore again."
-        case .confirmed, nil: return nil
+        case .confirmed, .otherMixerPending, nil: return nil  // a restore is never refused (#64)
         }
     }
     private(set) var isRestoring = false
@@ -148,6 +148,7 @@ final class MixerRouting {
         case .notConfirmed(let off): "\(off.summary) didn't switch. Check them on the mixer."
         case .trimsNotConfirmed(let off): "\(Self.trimSummary(off)) didn't change. Check them on the mixer."
         case .unreachable: "Couldn't reach the mixer at \(address). Join its network, then try again."
+        case .otherMixerPending(let other): SwitchSession.otherMixerNote(other)
         case .confirmed, nil: nil
         }
         if result != .unreachable { await readInputs() }

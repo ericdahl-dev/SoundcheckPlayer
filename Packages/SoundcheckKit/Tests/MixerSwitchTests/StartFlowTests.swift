@@ -52,6 +52,19 @@ struct StartFlowTests {
         #expect(await mixer.traffic == 0)
     }
 
+    @Test("With a restore pending on a different Mixer, Play starts without switching, asks nothing, and says why (#64)")
+    func otherMixerPending() async {
+        let store = MemoryStore()
+        store.saved = PendingSwitch(host: "10.0.0.1", read: onPreamps, change: oneToFour)
+        let mixer = FakeMixer(onPreamps)
+        let flow = StartFlow(session: SwitchSession(host: "10.0.0.2", store: store, pause: .zero) { _ in mixer })
+        await flow.play(take1, stems: [[5, 6]], start: player.start(take1))
+        #expect(player.started == [take1])
+        #expect(flow.step == .playing(take1, notice: "Inputs on the mixer at 10.0.0.1 are still switched. Restore them first. Playing without switching inputs."))
+        #expect(await mixer.traffic == 0)
+        #expect(store.saved?.host == "10.0.0.1")
+    }
+
     @Test("While the Mixer is read, the step is reading, for the spinner on that Play")
     func reading() async {
         let mixer = GateMixer()

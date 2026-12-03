@@ -19,6 +19,8 @@ public enum SwitchPlan: Equatable, Sendable {
     /// Every input the Take needs is on USB already.
     case nothingToSwitch
     case switchNeeded(read: USBReturnRouting, change: USBReturnRouting)
+    /// A restore is still pending on the Mixer at this other address (#64): nothing was read or sent.
+    case otherMixerPending(String)
 }
 
 /// A Mixer switch from plan to restore (#34). The pending switch is saved before anything is written, and cleared only
@@ -46,9 +48,23 @@ public final class SwitchSession {
         pending = store.load()
     }
 
-    /// Reads the Mixer and works out what switching `usbChannels` to USB would change.
+    /// The address of a different Mixer than `host` with a restore still pending (#64). A switch here would be merged
+    /// under that host and never restored, so none is made until that Mixer is restored or forgotten.
+    public var otherMixerPending: String? {
+        guard let pending, pending.host != host else { return nil }
+        return pending.host
+    }
+
+    /// What to tell the operator when `otherMixerPending` holds a switch back (#64).
+    public static func otherMixerNote(_ host: String) -> String {
+        "Inputs on the mixer at \(host) are still switched. Restore them first."
+    }
+
+    /// Reads the Mixer and works out what switching `usbChannels` to USB would change. With a restore pending on a
+    /// different Mixer, reads and sends nothing (#64).
     public func plan(usbChannels: Set<Int>) async -> SwitchPlan {
         guard let host else { return .notSetUp }
+        if let other = otherMixerPending { return .otherMixerPending(other) }
         guard let read = try? await mixer(host).usbReturns() else { return .unreachable }
         let change = read.switchingOn(usbChannels: usbChannels)
         return change.isEmpty ? .nothingToSwitch : .switchNeeded(read: read, change: change)
@@ -62,7 +78,9 @@ public final class SwitchSession {
 
     /// Saves `pending`, then switches. Only after the operator agreed. A switch while a restore is pending merges into
     /// it (#60): inputs it already changed keep their first read, so one Restore puts back the routing from before both.
+    /// A switch for a different Mixer than the one with a restore pending is refused, saving and sending nothing (#64).
     public func apply(_ pending: PendingSwitch) async -> SwitchResult {
+        if let earlier = self.pending, earlier.host != pending.host { return .otherMixerPending(earlier.host) }
         var merged = pending
         if let earlier = self.pending {
             for (number, on) in earlier.change.channels {
@@ -101,6 +119,7 @@ public final class SwitchSession {
     /// saves what changes, then writes and confirms. Nil when no Mixer is set up.
     public func setSources(_ wanted: USBReturnRouting) async -> SwitchResult? {
         guard let host else { return nil }
+        if let other = otherMixerPending { return .otherMixerPending(other) }
         guard let read = try? await mixer(host).usbReturns() else { return .unreachable }
         var change = USBReturnRouting()
         for (channel, on) in wanted.channels where read.channels[channel] != on { change.channels[channel] = on }
@@ -112,6 +131,7 @@ public final class SwitchSession {
     /// From the Mixer sheet (#76): sets every USB trim that isn't 0 dB to 0 dB. Never touches AD gain.
     public func setAllUSBTrimsToZero() async -> SwitchResult? {
         guard let host else { return nil }
+        if let other = otherMixerPending { return .otherMixerPending(other) }
         guard let trimmer = mixer(host) as? any USBTrimControl, let read = try? await trimmer.usbTrims() else { return .unreachable }
         var change = USBReturnTrims()
         for (channel, db) in read.channels where db != 0 { change.channels[channel] = 0 }

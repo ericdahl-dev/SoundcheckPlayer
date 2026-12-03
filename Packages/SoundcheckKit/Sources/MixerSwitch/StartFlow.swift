@@ -45,6 +45,9 @@ public final class StartFlow {
         case .switchNeeded(let read, let change):
             asking = (folder, read, change, start)
             step = .asking(folder, change)
+        case .otherMixerPending(let other):
+            // Play without switching (#64), the simpler of the brief's two choices: the first Mixer is restored first.
+            begin(folder, notice: SwitchSession.otherMixerNote(other) + " Playing without switching inputs.", start)
         }
     }
 
@@ -59,6 +62,7 @@ public final class StartFlow {
         case .notConfirmed(let off): "\(off.summary) didn't switch to USB. Check them on the mixer."
         case .unreachable: "The mixer stopped answering, so the switch isn't confirmed. Check the inputs on the mixer."
         case .trimsNotConfirmed: nil  // Play never changes trims
+        case .otherMixerPending(let other): SwitchSession.otherMixerNote(other) + " Playing without switching inputs."
         }
         begin(asking.folder, notice: notice, asking.start)
     }

@@ -334,6 +334,41 @@ struct SwitchSessionTests {
         #expect(await mixer.state == allOnPreamps)
     }
 
+    @Test("A switch to a different Mixer while a restore is pending is refused, never merged under the first host; the first Mixer's restore still puts its inputs back (#64)")
+    func otherHostNotMerged() async {
+        let mixerA = FakeMixer(allOnPreamps)
+        let mixerB = FakeMixer(allOnPreamps)
+        let session = SwitchSession(host: "10.0.0.1", store: store, pause: .zero) { $0 == "10.0.0.1" ? mixerA : mixerB }
+        let first = PendingSwitch(host: "10.0.0.1", read: allOnPreamps, change: switchOneToFour)
+        #expect(await session.apply(first) == .confirmed)
+        session.host = "10.0.0.2"
+        #expect(await session.plan(usbChannels: [5, 6]) == .otherMixerPending("10.0.0.1"), "plan says so, sending nothing")
+        let second = PendingSwitch(host: "10.0.0.2", read: allOnPreamps, change: USBReturnRouting(channels: [5: true, 6: true]))
+        #expect(await session.apply(second) == .otherMixerPending("10.0.0.1"))
+        #expect(session.pending == first && store.saved == first, "the first host's pending switch is untouched")
+        #expect(await mixerB.traffic == 0, "nothing goes to the second Mixer")
+        #expect(await session.restore() == .confirmed)
+        #expect(await mixerA.state == allOnPreamps, "the first Mixer's inputs are back")
+        #expect(session.pending == nil)
+        guard case .switchNeeded = await session.plan(usbChannels: [5, 6]) else {
+            Issue.record("once restored, the second Mixer switches as usual")
+            return
+        }
+    }
+
+    @Test("The Mixer sheet's changes on a different Mixer are refused the same way while a restore is pending (#64)")
+    func otherHostSheetRefused() async {
+        let mixerA = FakeMixer(allOnPreamps)
+        let mixerB = FakeMixer(allOnPreamps, trims: USBReturnTrims(channels: [1: -6]))
+        let session = SwitchSession(host: "10.0.0.1", store: store, pause: .zero) { $0 == "10.0.0.1" ? mixerA : mixerB }
+        let first = PendingSwitch(host: "10.0.0.1", read: allOnPreamps, change: switchOneToFour)
+        _ = await session.apply(first)
+        session.host = "10.0.0.2"
+        #expect(await session.setSources(USBReturnRouting(channels: [7: true])) == .otherMixerPending("10.0.0.1"))
+        #expect(await session.setAllUSBTrimsToZero() == .otherMixerPending("10.0.0.1"))
+        #expect(await mixerB.written.isEmpty && session.pending == first)
+    }
+
     @Test("Forget clears the pending switch and sends nothing")
     func forget() async {
         let mixer = FakeMixer(switchOneToFour)
