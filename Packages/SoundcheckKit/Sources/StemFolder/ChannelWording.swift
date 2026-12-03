@@ -9,6 +9,11 @@ public enum ChannelWording {
         }
     }
 
+    /// Whether a Mixer summary such as "Channels 1-16" or "Channel 3" takes "are" rather than "is".
+    public static func isPlural(_ summary: String) -> Bool {
+        false
+    }
+
     /// Why a Stem isn't on its own number, and where it went; nil when it is.
     public static func note(_ assignment: ChannelAssignment) -> String? {
         let place = assignment.channels.map(String.init).joined(separator: "-")
