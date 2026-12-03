@@ -135,5 +135,11 @@ jobs:
           curl -fsS http://localhost:8350/support | grep -q 'Common questions'
           curl -fsSI http://localhost:8350/ | grep -qi 'content-security-policy'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8350/nope)" = 404
+          curl -s http://localhost:8350/nope | grep -q 'Page not found'
+          # The 404 page asked for by name, and a folder, are a 404 too: not a page, and not a redirect.
+          for path in /404 /404.html /_not-found /_not-found.html /images /_next; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8350$path")" = 404
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8350/favicon.ico)" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: www.soundcheckplayer.app' http://localhost:8350/)" = 301
           docker rm -f site

@@ -68,6 +68,7 @@ changes.
 | A page's title, description and canonical address | `lib/pageMetadata.ts` |
 | The sitemap: add each new page here | `app/sitemap.ts` |
 | The Questions block (each answer restates the page; also in `/llms.txt`) | `lib/questions.ts`, `tests/questions.test.tsx` |
+| The 404 page (exported as `404.html`; nginx serves it with a 404 status) | `app/not-found.tsx` |
 | Title, description, theme color | `app/layout.tsx` |
 | Share image (1200 x 630) and its alt text | `public/og-image.png`, `lib/metadata.ts` |
 | Styles and tokens (Dark first, light when the system is light) | `app/globals.css` |
