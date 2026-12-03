@@ -256,6 +256,62 @@ struct SwitchSessionTests {
         #expect(first.restoreProblem == nil)
     }
 
+    /// Plans a switch for `usbChannels` and applies it, as "Switch and play" does.
+    func switchFor(_ usbChannels: Set<Int>, in session: SwitchSession) async {
+        guard case .switchNeeded(let read, let change) = await session.plan(usbChannels: usbChannels) else {
+            Issue.record("expected a switch for \(usbChannels.sorted())")
+            return
+        }
+        #expect(await session.apply(PendingSwitch(host: "fake", read: read, change: change)) == .confirmed)
+    }
+
+    @Test("Two switches before a restore: one Restore puts every input back as it was before the first (#60)")
+    func secondSwitchMerges() async {
+        var original = allOnPreamps
+        original.channels[3] = true  // channel 3 was on USB already, before the first switch
+        let mixer = FakeMixer(original)
+        let first = session(mixer)
+        await switchFor(Set(1...8), in: first)
+        await switchFor(Set(1...12), in: first)
+        #expect(await first.restore() == .confirmed)
+        let after = await mixer.state
+        for channel in 1...12 { #expect(after.channels[channel] == original.channels[channel], "channel \(channel)") }
+        #expect(after.channels[3] == true)
+        #expect(first.pending == nil)
+    }
+
+    @Test("Switching the same inputs twice keeps the pending switch's original read (#60)")
+    func sameSwitchTwice() async {
+        let mixer = FakeMixer(allOnPreamps)
+        let first = session(mixer)
+        _ = await first.apply(PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour))
+        let onUSB = await mixer.state
+        _ = await first.apply(PendingSwitch(host: "fake", read: onUSB, change: switchOneToFour))
+        #expect(first.pending == PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour))
+    }
+
+    @Test("The aux return is merged the same way: one Restore puts it back on its preamp (#60)")
+    func auxReturnMerges() async {
+        let mixer = FakeMixer(allOnPreamps)
+        let first = session(mixer)
+        await switchFor([17, 18], in: first)
+        await switchFor([1, 2, 17, 18], in: first)
+        #expect(await first.restore() == .confirmed)
+        #expect(await mixer.state == allOnPreamps)
+    }
+
+    @Test("The merged pending switch survives a reload from the store, and restores from there (#60)")
+    func mergedSurvivesReload() async {
+        let mixer = FakeMixer(allOnPreamps)
+        let first = session(mixer)
+        await switchFor(Set(1...8), in: first)
+        await switchFor(Set(1...12), in: first)
+        let next = session(mixer)
+        #expect(next.pending?.change.channels.keys.sorted() == Array(1...12))
+        #expect(await next.restore() == .confirmed)
+        #expect(await mixer.state == allOnPreamps)
+    }
+
     @Test("Forget clears the pending switch and sends nothing")
     func forget() async {
         let mixer = FakeMixer(switchOneToFour)
