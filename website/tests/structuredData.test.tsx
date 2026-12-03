@@ -54,7 +54,7 @@ describe("the page's structured data", () => {
     const shots = softwareApplicationJsonLd().screenshot;
     expect(shots).toHaveLength(Object.keys(SHOTS).length);
     for (const shot of shots) {
-      expect(shot.url).toMatch(/^https:\/\/soundcheckplayer\.app\/images\/(player|takes|preview)-dark\.jpg$/);
+      expect(shot.url).toMatch(/^https:\/\/soundcheckplayer\.app\/images\/((takes|preview)|(ipad|iphone)-[a-z0-9-]+)-dark\.jpg$/);
       expect(existsSync(path.join(ROOT, "public", shot.url.replace(SITE_URL, "")))).toBe(true);
       expect(Object.values(SHOTS).map((s) => s.alt)).toContain(shot.caption);
     }

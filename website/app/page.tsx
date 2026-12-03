@@ -45,8 +45,10 @@ export default function Home() {
                 <span className="hero-note">In testing now. Join the list for the TestFlight invite.</span>
               </p>
             </div>
-            <div className="hero-shot">
-              <Screenshot shot={SHOTS.player} priority />
+            {/* showrecorder.app's pair: the iPad's meters lead, the iPhone stands at its foot, never over them. */}
+            <div className="devices">
+              <Screenshot shot={SHOTS.heroIpad} priority />
+              <Screenshot shot={SHOTS.heroPhone} priority />
             </div>
           </div>
         </section>

@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import RootLayout from "@/app/layout";
@@ -123,12 +123,64 @@ describe("the landing page", () => {
     const srcs = [...html.matchAll(/(?:src|srcSet|srcset)="([^"]+)"/g)].map((m) => m[1]);
     expect(srcs.length).toBeGreaterThan(0);
     for (const s of srcs) {
-      expect(s).toMatch(/^\/images\/(player|takes|preview)-(dark|light)\.jpg$|^\/images\/app-icon-256\.png$/);
+      expect(s).toMatch(
+        /^\/images\/(takes|preview)-(dark|light)\.jpg$|^\/images\/(ipad|iphone)-[a-z0-9-]+-dark\.jpg$|^\/images\/app-icon-256\.png$/,
+      );
       expect(existsSync(path.join(ROOT, "public", s))).toBe(true);
     }
   });
 
   it("gives every image alt text", () => {
     for (const img of html.match(/<img[^>]*>/g) ?? []) expect(img).toMatch(/alt="[^"]*"/);
+  });
+
+  // showrecorder.app's hero: an iPad whose meters lead, and an iPhone standing at its foot, beside it rather than
+  // over it. Both are the app's own App Store frames of the fixture Show (docs/app-store/screenshots).
+  describe("the hero's device pair", () => {
+    const hero = html.match(/<section class="hero">[\s\S]*?<\/section>/)?.[0] ?? "";
+    const devices = hero.match(/<div class="devices">[\s\S]*?<\/div>/)?.[0] ?? "";
+    const imgIn = (kind: string) =>
+      devices.match(new RegExp(`<picture class="device device--${kind}">[\\s\\S]*?(<img[^>]*>)`))?.[1] ?? "";
+
+    it("shows an iPad, then an iPhone, in the hero", () => {
+      expect(devices).not.toBe("");
+      expect(devices.indexOf("device--ipad")).toBeGreaterThan(-1);
+      expect(devices.indexOf("device--phone")).toBeGreaterThan(devices.indexOf("device--ipad"));
+    });
+
+    it("gives each device alt text that names it, and its width and height", () => {
+      const ipad = imgIn("ipad");
+      const phone = imgIn("phone");
+      expect(ipad).toMatch(/alt="[^"]*iPad[^"]*"/);
+      expect(phone).toMatch(/alt="[^"]*iPhone[^"]*"/);
+      for (const img of [ipad, phone]) {
+        expect(img).toMatch(/width="\d+"/);
+        expect(img).toMatch(/height="\d+"/);
+        expect(img).toMatch(/loading="eager"/);
+      }
+    });
+
+    it("sizes each image to its frame's shape: 3:4 for the 13-inch iPad, 1320:2868 for the iPhone", () => {
+      const size = (img: string) => [Number(img.match(/width="(\d+)"/)?.[1]), Number(img.match(/height="(\d+)"/)?.[1])];
+      const [iw, ih] = size(imgIn("ipad"));
+      const [pw, ph] = size(imgIn("phone"));
+      expect(ih / iw).toBeCloseTo(2752 / 2064, 2);
+      expect(ph / pw).toBeCloseTo(2868 / 1320, 2);
+    });
+
+    it("uses image files that exist", () => {
+      for (const img of [imgIn("ipad"), imgIn("phone")]) {
+        const src = img.match(/src="([^"]+)"/)?.[1] ?? "";
+        expect(src).toMatch(/^\/images\/.+\.jpg$/);
+        expect(existsSync(path.join(ROOT, "public", src))).toBe(true);
+      }
+    });
+  });
+
+  // No image on the site may come from the Cambridge-MT test Stems, nor carry their names.
+  it("has no image file named after the test Stems", () => {
+    for (const name of readdirSync(path.join(ROOT, "public", "images"))) {
+      expect(name).not.toMatch(/scarlett|cambridge|mt-|band|drums|percussion|maracas|cabasa|elec|piano|stems-test/i);
+    }
   });
 });
