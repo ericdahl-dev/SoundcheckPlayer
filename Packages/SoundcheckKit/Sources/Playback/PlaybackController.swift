@@ -73,6 +73,9 @@ public struct PlaybackSnapshot: Equatable, Sendable {
     public var status: String?
     /// Each output's level since the last snapshot, one per output, for the meters (#25); empty when nothing is loaded.
     public var levels: [OutputLevel] = []
+    /// In the preview mix (#65): each USB Channel's own level before the mix, since the last snapshot, one per channel
+    /// up to the last with a Stem, so every Stem's lane moves. Empty with the preview off.
+    public var stemLevels: [OutputLevel] = []
     /// The interface, while one is open; nil when stopped.
     public var output: Output?
     /// The stereo prep preview can be turned on (#39): 2 outputs or fewer, and Stems on channels past them.
@@ -299,6 +302,7 @@ public final class PlaybackController: @unchecked Sendable {
         var now = PlaybackSnapshot()
         now.state = state
         now.levels = session?.takeLevels() ?? []
+        now.stemLevels = session?.takeStemLevels() ?? []
         now.output = device.map { .init(name: $0.name, sampleRate: $0.sampleRate, channelCount: $0.outputChannelCount) }
         guard let item else { return now }
         if let device {
