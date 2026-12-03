@@ -105,6 +105,19 @@ struct MixerSwitchTests {
         #expect(MixerSwitch.mismatches(wanted: switchOneToFour, readBack: USBReturnRouting(channels: [1: true, 2: true, 3: true, 4: true])).isEmpty)
     }
 
+    @Test("An X32 block that reads back as another bank is a mismatch, though neither bank is the card (#104)")
+    func blockMismatches() {
+        // Restored to AES50 A (4, 5), but the desk reads back local inputs on 9-16: every input is off USB either way.
+        let offUSB = Dictionary(uniqueKeysWithValues: (1...16).map { ($0, false) })
+        let wanted = USBReturnRouting(channels: offUSB, inputBlocks: X32InputBlocks(table: .record, banks: [0: 4, 1: 5]))
+        let readBack = USBReturnRouting(channels: offUSB, inputBlocks: X32InputBlocks(table: .record, banks: [0: 4, 1: 1, 2: 2, 3: 3]))
+        let off = MixerSwitch.mismatches(wanted: wanted, readBack: readBack)
+        #expect(off.inputBlocks == X32InputBlocks(table: .record, banks: [1: 5]))
+        #expect(off.summary == "Nothing", "no input is wanted on USB, so the summary names none")
+        #expect(Set(off.channels.keys) == Set(9...16))
+        #expect(MixerSwitch.mismatches(wanted: wanted, readBack: USBReturnRouting(channels: offUSB, inputBlocks: wanted.inputBlocks)).isEmpty)
+    }
+
     @Test("A switch that reaches the Mixer is confirmed")
     func switchConfirmed() async {
         let mixer = FakeMixer(allOnPreamps)

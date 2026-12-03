@@ -13,9 +13,10 @@ packages:
     path: Packages/SoundcheckKit
   # Shared with ShowRecorder, pinned exactly (ShowKit#3), the same as Packages/SoundcheckKit/Package.swift.
   # 0.3.0 adds the X-Air USB return trims (#76); 0.3.1 builds on Linux.
+  # This commit adds the X32's and M32's input blocks (#104); it is pinned by commit until its tag is pushed.
   ShowKit:
     url: https://github.com/ericdahl-dev/ShowKit
-    exactVersion: 0.3.1
+    revision: f045ffc1abb969f9aed93cc5f9564c2584d7c55a
 
 settings:
   base:
