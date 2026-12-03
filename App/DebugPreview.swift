@@ -21,6 +21,9 @@ import UIKit
 /// - `-previewInterfaceName <name>`: names that fake interface, for screenshots ("X18/XR18"); otherwise it is
 ///   "Preview interface (silent)".
 /// - `-previewAutoplay YES`: presses Play; `-previewPauseAfter <seconds>` pauses again after that long.
+/// - `-previewStartFlow YES`: Play on a Take goes through the start flow, as in the app: with a Mixer set up
+///   (`-mixerAddress`), it reads the Mixer and asks to switch its channels to USB first.
+/// - `-previewMixerLabel <text>`: the Mixer chip shows this instead of the address, for a mixer simulator on 127.0.0.1.
 /// - `-previewLandscape YES`: turns an iPhone or iPad to landscape, for a Simulator with no window to turn.
 enum DebugPreview {
     static let device: FakeAudioDevice? = {
@@ -51,6 +54,8 @@ enum DebugPreview {
 
     static var autoplay: Bool { UserDefaults.standard.bool(forKey: "previewAutoplay") }
 
+    static var startFlow: Bool { UserDefaults.standard.bool(forKey: "previewStartFlow") }
+
     /// `-previewPauseAfter <seconds>`: pauses that long after autoplay, for a paused screen with moving meters behind it.
     @MainActor
     static func pauseIfAsked(_ player: Player) async {
@@ -79,6 +84,16 @@ struct DebugPreviewScreen: View {
     @State private var takes: [ShowTake] = []
     @State private var folder: (summary: StemFolderSummary, assignments: [ChannelAssignment])?
 
+    /// Plays the Take: straight away, or through the start flow with `-previewStartFlow`, as ContentView does.
+    private func start(_ take: ShowTake) {
+        guard DebugPreview.startFlow else { player.play(take, access: nil); return }
+        Task {
+            await routing.flow.play(take.contents.folder, stems: take.contents.stems.map(\.usbChannels)) {
+                player.play(take, access: nil)
+            }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             if UserDefaults.standard.string(forKey: "previewScreen") == "takes", let take {
@@ -103,10 +118,13 @@ struct DebugPreviewScreen: View {
                 }
             } else if let take {
                 PlayerScreen(content: PlayerContent(take: take, show: take.contents.metadata.show), player: player, routing: routing) {
-                    player.play(take, access: nil)
+                    start(take)
                 }
                 .task {
-                    if DebugPreview.autoplay { player.play(take, access: nil) }
+                    if DebugPreview.autoplay {
+                        player.nowPlaying = PlayerContent(take: take, show: take.contents.metadata.show)
+                        start(take)
+                    }
                     await DebugPreview.pauseIfAsked(player)
                 }
             } else {

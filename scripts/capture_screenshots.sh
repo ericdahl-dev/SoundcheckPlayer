@@ -81,5 +81,22 @@ sleep 12; shot 08-restore-banner-dark
 launch no "${take2[@]}" "${xr18[@]}" -previewAutoplay YES -previewSheet mixer -appearanceMode dark
 sleep 14; shot 09-hand-set-list-dark
 
+# 10: Play with a mixer set up asks to switch its channels to USB. It needs a mixer that answers: ShowRecorder's
+# tools/mixer-sim (xr18-band.json) on this Mac, on 127.0.0.1. The chip shows 192.168.1.20, as in the other frames.
+if python3 - <<'PY'
+import socket, sys
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(1)
+s.sendto(b"/xinfo\0\0,\0\0\0", ("127.0.0.1", 10024))
+try: s.recvfrom(512)
+except OSError: sys.exit(1)
+PY
+then
+    launch no "${take2[@]}" "${xr18[@]}" -mixerAddress 127.0.0.1 -previewMixerLabel 192.168.1.20 -previewStartFlow YES \
+        -previewAutoplay YES -appearanceMode dark
+    sleep 7; shot 10-switch-to-usb-dark
+else
+    echo "Skipped 10-switch-to-usb-dark: no mixer answers on 127.0.0.1:10024 (start ShowRecorder's tools/mixer-sim)." >&2
+fi
+
 xcrun simctl terminate "$udid" "$app" 2>/dev/null || true
 xcrun simctl spawn "$udid" defaults delete "$app" 2>/dev/null || true
