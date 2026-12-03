@@ -58,6 +58,7 @@ public final class StartFlow {
         case .confirmed: nil
         case .notConfirmed(let off): "\(off.summary) didn't switch to USB. Check them on the mixer."
         case .unreachable: "The mixer stopped answering, so the switch isn't confirmed. Check the inputs on the mixer."
+        case .trimsNotConfirmed: nil  // Play never changes trims
         }
         begin(asking.folder, notice: notice, asking.start)
     }

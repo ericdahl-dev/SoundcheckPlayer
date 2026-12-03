@@ -11,10 +11,11 @@ packages:
   # SoundcheckPlayer's own code (the playback session), tested with swift test.
   SoundcheckKit:
     path: Packages/SoundcheckKit
-  # Shared with ShowRecorder, pinned exactly (ShowKit#3).
+  # Shared with ShowRecorder, pinned exactly (ShowKit#3). A commit, not a release, for the USB trims (#76), the same
+  # as Packages/SoundcheckKit/Package.swift, until Eric tags the next version.
   ShowKit:
     url: https://github.com/ericdahl-dev/ShowKit
-    exactVersion: 0.2.0
+    revision: e53147b94ba90a8c522a42914bea6ac2358091ff
 
 settings:
   base:

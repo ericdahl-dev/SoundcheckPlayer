@@ -80,6 +80,17 @@ public final class SwitchSession {
         return await MixerSwitch.apply(pending.change, to: mixer(pending.host), pause: pause)
     }
 
+    /// From the Mixer sheet (#76): puts the inputs `wanted` lists on USB (true) or their preamps (false). Reads first,
+    /// saves what changes, then writes and confirms. Nil when no Mixer is set up.
+    public func setSources(_ wanted: USBReturnRouting) async -> SwitchResult? {
+        nil  // TODO(#76): stub for the red run
+    }
+
+    /// From the Mixer sheet (#76): sets every USB trim that isn't 0 dB to 0 dB. Never touches AD gain.
+    public func setAllUSBTrimsToZero() async -> SwitchResult? {
+        nil  // TODO(#76): stub for the red run
+    }
+
     /// Puts back what the pending switch changed, exactly as it was read. Nil when nothing is pending.
     public func restore() async -> SwitchResult? {
         guard let pending else { return nil }

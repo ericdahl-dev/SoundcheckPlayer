@@ -7,11 +7,17 @@ public struct PendingSwitch: Codable, Equatable, Sendable {
     public var host: String
     public var read: USBReturnRouting
     public var change: USBReturnRouting
+    /// The USB trims as read before the Mixer sheet changed them, and what it changed (#76).
+    public var readTrims: USBReturnTrims
+    public var trimChange: USBReturnTrims
 
-    public init(host: String, read: USBReturnRouting, change: USBReturnRouting) {
+    public init(host: String, read: USBReturnRouting, change: USBReturnRouting,
+                readTrims: USBReturnTrims = USBReturnTrims(), trimChange: USBReturnTrims = USBReturnTrims()) {
         self.host = host
         self.read = read
         self.change = change
+        self.readTrims = readTrims
+        self.trimChange = trimChange
     }
 }
 
@@ -24,10 +30,18 @@ public enum SwitchResult: Equatable, Sendable {
     case notConfirmed(USBReturnRouting)
     /// The Mixer didn't answer the read-back: nothing is known.
     case unreachable
+    /// The Mixer answered, but these USB trims don't read back as written (#76).
+    case trimsNotConfirmed(USBReturnTrims)
 }
 
 /// Switching the Mixer's inputs to USB and putting them back, each confirmed by reading the Mixer again.
 public enum MixerSwitch {
+    /// Every input on an X-Air, channels 1-16 and the aux return, on USB or on its preamp: the Mixer sheet's "All to
+    /// USB" and "All to AD" (#76).
+    public static func allInputs(onUSB: Bool) -> USBReturnRouting {
+        USBReturnRouting()  // TODO(#76): stub for the red run
+    }
+
     /// The inputs in `wanted` that `readBack` doesn't show as wanted; empty when all match.
     public static func mismatches(wanted: USBReturnRouting, readBack: USBReturnRouting) -> USBReturnRouting {
         var off = USBReturnRouting()

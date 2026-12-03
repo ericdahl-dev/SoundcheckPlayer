@@ -37,10 +37,18 @@ final class MixerRouting {
         switch session.restoreProblem {
         case .notConfirmed(let off): return "\(off.summary) didn't go back. Check the mixer, then press Restore again."
         case .unreachable: return "Couldn't reach the mixer at \(pending.host). Join its network, then press Restore again."
+        case .trimsNotConfirmed(let off):
+            return "\(Self.trimSummary(off)) didn't go back. Check the mixer, then press Restore again."
         case .confirmed, nil: return nil
         }
     }
     private(set) var isRestoring = false
+
+    /// "The USB trims on channels 1, 7 and the aux return", for a trim write the Mixer didn't confirm (#76).
+    static func trimSummary(_ trims: USBReturnTrims) -> String {
+        let on = USBReturnRouting(channels: trims.channels.mapValues { _ in true }, auxReturn: trims.auxReturn.map { _ in true })
+        return "The USB trims on \(on.summary.prefix(1).lowercased() + on.summary.dropFirst())"
+    }
 
     private static let addressKey = "mixerAddress"
     /// The XR18's own Wi-Fi access point.

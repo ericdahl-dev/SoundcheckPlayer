@@ -16,7 +16,8 @@ let package = Package(
         .library(name: "PlayerLayout", targets: ["PlayerLayout"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/ericdahl-dev/ShowKit", exact: "0.2.0"),
+        // A ShowKit commit, not a release, for the USB trims (#76) until Eric tags the next version.
+        .package(url: "https://github.com/ericdahl-dev/ShowKit", revision: "e53147b94ba90a8c522a42914bea6ac2358091ff"),
     ],
     targets: [
         // Streaming a Take's Stems to the interface's outputs, each to the USB return of the channel it was recorded
