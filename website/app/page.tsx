@@ -148,6 +148,12 @@ export default function Home() {
               The <a href="/privacy">privacy page</a> has the details, and what the app itself does with your
               information.
             </p>
+            <p>
+              The chat button in the corner loads the support chat only when you press it. Nothing from the chat loads
+              before that. The chat is Chatwoot, run by the developer at chatwoot.ericdahl.dev. Once opened, it stores
+              an identifier in your browser (a cookie and local storage) to keep your conversation, and keeps what you
+              type, and any email address you give, so the developer can reply.
+            </p>
           </div>
         </section>
       </main>

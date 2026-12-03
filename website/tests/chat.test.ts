@@ -239,6 +239,17 @@ describe("bubbleVisible", () => {
   });
 });
 
+describe("the privacy section", () => {
+  it("says the chat loads only when pressed, runs on the developer's own server, and keeps what is typed", () => {
+    const page = read("app", "page.tsx").replace(/\s+/g, " ");
+    const privacy = page.match(/<section id="privacy"[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(privacy).toMatch(/The chat button in the corner loads the support chat only when you press it\./);
+    expect(privacy).toMatch(/Chatwoot, run by the developer at chatwoot\.ericdahl\.dev/);
+    expect(privacy).toMatch(/a cookie and local storage/);
+    expect(privacy).toMatch(/keeps what you type, and any email address you give, so the developer can reply/);
+  });
+});
+
 describe("the support email", () => {
   it("is SoundcheckPlayer's own mailbox", () => {
     expect(CONTACT_EMAIL).toBe("soundcheckplayer@ericdahl.dev");
