@@ -3,6 +3,7 @@ import AudioIO
 import CoreAudioIO
 import Destinations
 import Foundation
+import Meters
 import Observation
 import Playback
 import Shows
@@ -30,6 +31,10 @@ final class Player {
     private(set) var markers: [NamedMarker] = []
     /// The last thing worth saying that isn't in the status line: played to the end, or what went wrong.
     private(set) var notice: String?
+    /// The loaded item's meters (#25): which channels show, and which are dimmed, unplayable or linked.
+    private(set) var lanes: [MeterLane] = []
+    /// The meters' levels, kept apart from the rest so a new reading redraws the meters and nothing else.
+    let meterModel = MeterModel()
 
     var isPlaying: Bool { snapshot.state == .playing }
     var seconds: Double { snapshot.seconds }
@@ -46,18 +51,24 @@ final class Player {
     @ObservationIgnored private var access: DriveAccess?
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var listener: Task<Void, Never>?
+    @ObservationIgnored private var meterStems: [MeterLanes.Stem] = []
+    @ObservationIgnored private var lastMeterRead = ContinuousClock.now
 
     init() {
         #if os(macOS)
         // The controller opens the device in load(), which Player calls on the main actor.
-        controller = PlaybackController(device: { [outputs] in
+        var device: () throws -> any AudioOutputDevice = { [outputs] in
             try MainActor.assumeIsolated {
                 try EngineOutputDevice(name: outputs.chosen?.name ?? "Interface", deviceID: outputs.chosenDeviceID)
             }
-        })
+        }
         #else
-        controller = PlaybackController(device: { try EngineOutputDevice(name: "Interface") })
+        var device: () throws -> any AudioOutputDevice = { try EngineOutputDevice(name: "Interface") }
         #endif
+        #if DEBUG
+        if let preview = DebugPreview.device { device = { preview } }
+        #endif
+        controller = PlaybackController(device: device)
         let events = controller.events
         listener = Task { [weak self] in
             for await event in events { self?.handle(event) }
@@ -87,7 +98,7 @@ final class Player {
         let item = PlaybackItem(
             stems: stems.map { stem in
                 let file = stem.file
-                return .init(usbChannels: stem.channels) { rate in try AudioFileStemReader(url: file, outputSampleRate: rate) }
+                return .init(name: file.deletingPathExtension().lastPathComponent, usbChannels: stem.channels) { rate in try AudioFileStemReader(url: file, outputSampleRate: rate) }
             },
             sampleRate: rate, lengthFrames: length, sourceRates: formats.map(\.rate),
             unassignedFiles: assignments.filter(\.channels.isEmpty).count)
@@ -106,6 +117,7 @@ final class Player {
             try? audio.setPreferredOutputNumberOfChannels(audio.maximumOutputNumberOfChannels)
             #endif
             try controller.load(item)
+            meterStems = item.meterStems
             self.markers = markers.sorted { $0.position < $1.position }
             controller.play()
             refresh()
@@ -137,6 +149,7 @@ final class Player {
         access = nil
         takeFolder = nil
         markers = []
+        meterStems = []
         notice = nil
         refresh()
     }
@@ -180,14 +193,36 @@ final class Player {
     }
     #endif
 
-    private func refresh() { snapshot = controller.snapshot() }
+    /// Reads the controller: where playback stands, and each output's level since the last read for the meters (#25).
+    private func refresh() {
+        var now = controller.snapshot()
+        let levels = now.levels
+        now.levels = []
+        // Only a change redraws what reads the snapshot; the levels go to the meters alone.
+        if now != snapshot { snapshot = now }
+        let fresh = MeterLanes.lanes(stems: meterStems, outputs: now.output?.channelCount)
+        if fresh != lanes {
+            lanes = fresh
+            meterModel.reset(channelCount: fresh.count)
+        }
+        let clock = ContinuousClock.now
+        let elapsed = (clock - lastMeterRead).components
+        lastMeterRead = clock
+        let seconds = min(max(Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18, 0.001), 0.25)
+        // Lane n shows output n; paused, nothing plays, so the meters fall.
+        meterModel.update(from: fresh.map { lane in
+            let level = levels.indices.contains(lane.channel - 1) ? levels[lane.channel - 1] : OutputLevel(peak: 0, meanRectified: 0, frames: 0)
+            return ChannelLevel(peak: level.peak, meanRectified: level.meanRectified, frames: level.frames)
+        }, seconds: seconds)
+    }
 
-    /// Polls the controller ten times a second while something is loaded, as ShowRecorder's Take player does.
+    /// Polls the controller 30 times a second while something is loaded, as ShowRecorder's record screen does for its
+    /// meters.
     private func startTicker() {
         ticker?.cancel()
         ticker = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(100))
+                try? await Task.sleep(for: .milliseconds(33))
                 guard let self else { return }
                 self.refresh()
                 if self.snapshot.state == .playing { self.notice = nil }

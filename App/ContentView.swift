@@ -36,7 +36,7 @@ struct ContentView: View {
                             Section("Stems") {
                                 ForEach(library.stemFolders) { folder in
                                     NavigationLink {
-                                        StemFolderView(folder: folder, library: library, player: player, flow: routing.flow)
+                                        StemFolderView(folder: folder, library: library, player: player, routing: routing)
                                     } label: {
                                         HStack {
                                             Text(folder.name)
@@ -50,7 +50,7 @@ struct ContentView: View {
                         if !library.shows.isEmpty {
                             Section("ShowRecorder Shows") {
                                 ForEach(library.shows) { show in
-                                    NavigationLink(show.name) { TakesView(show: show, library: library, player: player, flow: routing.flow) }
+                                    NavigationLink(show.name) { TakesView(show: show, library: library, player: player, routing: routing) }
                                 }
                             }
                         }
@@ -108,41 +108,27 @@ struct ContentView: View {
     }
 }
 
-/// A Show's Takes, each with Play and Pause.
+/// A Show's Takes, each with its length, when it was recorded and its Markers (#37); choosing one opens the player
+/// screen (#25).
 struct TakesView: View {
     let show: ShowSummary
     let library: ShowsLibrary
     let player: Player
-    let flow: StartFlow
+    let routing: MixerRouting
     @State private var takes: [ShowTake] = []
 
     var body: some View {
         List {
             ForEach(takes, id: \.contents.folder) { showTake in
-                let take = showTake.contents
-                let current = player.takeFolder == take.folder
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("Take \(take.metadata.take)").font(.headline)
-                        Text("\(take.stems.count) Stems").foregroundStyle(.secondary)
-                        Spacer()
-                        Button {
-                            if current { player.togglePause() } else { play(showTake) }
-                        } label: {
-                            PlayLabel(playing: current && player.isPlaying, reading: flow.step == .reading(take.folder))
-                        }
-                        .buttonStyle(.borderless)
-                        .disabled(flow.step == .reading(take.folder))
-                        .accessibilityLabel("\(current && player.isPlaying ? "Pause" : "Play") Take \(take.metadata.take)")
+                NavigationLink {
+                    PlayerScreen(content: PlayerContent(take: showTake, show: show.name), player: player, routing: routing) {
+                        play(showTake)
                     }
-                    if current {
-                        JumpBar(player: player)
-                    }
-                    StartStatus(flow: flow, player: player, folder: take.folder)
+                } label: {
+                    TakeRow(take: showTake, isPlaying: player.takeFolder == showTake.contents.folder && player.isPlaying)
                 }
             }
         }
-        .modifier(StartDialog(flow: flow))
         .navigationTitle(show.name)
         .task {
             let opened = await library.takes(of: show)
@@ -153,7 +139,7 @@ struct TakesView: View {
 
     /// Plays through the start flow (#32): at once, or after asking to switch the Mixer's inputs.
     private func play(_ take: ShowTake) {
-        Task { await flow.play(take.contents.folder, stems: take.contents.stems.map(\.usbChannels)) { start(take) } }
+        Task { await routing.flow.play(take.contents.folder, stems: take.contents.stems.map(\.usbChannels)) { start(take) } }
     }
 
     private func start(_ take: ShowTake) {
@@ -164,36 +150,60 @@ struct TakesView: View {
     }
 }
 
-/// A folder of Stems from a DAW (#23): each file with the channel it plays on, and Play. The channels come from the
-/// automatic rules for now; changing them is the next slice.
+/// One Take in the library (#37): its number, and its length, when it was recorded and how many Markers it has.
+struct TakeRow: View {
+    let take: ShowTake
+    let isPlaying: Bool
+
+    var body: some View {
+        let contents = take.contents
+        let seconds = Int(Double(TakeTransport.open(contents).lengthFrames) / Double(max(contents.sampleRate, 1)))
+        let markers = contents.markers.count
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text("Take \(contents.metadata.take)").font(.headline)
+                if isPlaying {
+                    Image(systemName: "speaker.wave.2.fill").foregroundStyle(.tint).accessibilityLabel("Playing")
+                }
+                Spacer()
+                Text("\(contents.stems.count) Stems").font(.callout).foregroundStyle(.secondary)
+            }
+            Text("\(seconds / 60):\(String(format: "%02d", seconds % 60)) · \(contents.metadata.startedAt.formatted(date: .abbreviated, time: .shortened)) · \(markers == 0 ? "No Markers" : markers == 1 ? "1 Marker" : "\(markers) Markers")")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// A folder of Stems from a DAW (#23), on the player screen (#25), with each file and the channel it plays on a tap
+/// away. The channels come from the automatic rules and the operator's saved mapping.
 struct StemFolderView: View {
     let folder: StemFolderSummary
     let library: ShowsLibrary
     let player: Player
-    let flow: StartFlow
+    let routing: MixerRouting
     @State private var assignments: [ChannelAssignment] = []
-
-    private var current: Bool { player.takeFolder == folder.folder }
+    @State private var showingChannels = false
 
     var body: some View {
-        List {
-            Section {
-                HStack {
-                    Text("\(folder.files.count) Stems").font(.headline)
-                    Spacer()
-                    Button {
-                        if current { player.togglePause() } else { play() }
-                    } label: {
-                        PlayLabel(playing: current && player.isPlaying, reading: flow.step == .reading(folder.folder))
-                    }
-                    .buttonStyle(.borderless)
-                    .disabled(assignments.isEmpty || flow.step == .reading(folder.folder))
-                    .accessibilityLabel(current && player.isPlaying ? "Pause" : "Play")
-                }
-                if current { JumpBar(player: player) }
-                StartStatus(flow: flow, player: player, folder: folder.folder)
+        PlayerScreen(content: content, player: player, routing: routing) { play() }
+            .toolbar {
+                Button("Channels") { showingChannels = true }
             }
-            Section("Channels") {
+            .sheet(isPresented: $showingChannels) { channels }
+            .task { assignments = await library.assignments(for: folder) }
+    }
+
+    private var content: PlayerContent {
+        PlayerContent(title: folder.name, subtitle: "\(folder.files.count) Stems", folder: folder.folder,
+                      stems: assignments.filter { !$0.channels.isEmpty }.map {
+                          .init(name: ($0.file as NSString).deletingPathExtension, usbChannels: $0.channels)
+                      })
+    }
+
+    private var channels: some View {
+        NavigationStack {
+            List {
                 ForEach(assignments, id: \.file) { assignment in
                     HStack {
                         Text(assignment.channels.isEmpty ? "–" : assignment.channels.map(String.init).joined(separator: "-"))
@@ -208,46 +218,18 @@ struct StemFolderView: View {
                     }
                 }
             }
+            .navigationTitle("Channels")
+            .toolbar { Button("Done") { showingChannels = false } }
         }
-        .modifier(StartDialog(flow: flow))
-        .navigationTitle(folder.name)
-        .task { assignments = await library.assignments(for: folder) }
     }
 
     private func play() {
-        Task { await flow.play(folder.folder, stems: assignments.map(\.channels)) { start() } }
+        guard !assignments.isEmpty else { return }
+        Task { await routing.flow.play(folder.folder, stems: assignments.map(\.channels)) { start() } }
     }
 
     private func start() {
         Task { player.play(folder, assignments: assignments, access: await library.openFolder()) }
-    }
-}
-
-/// Play or Pause, with a spinner while the Mixer is read (#32).
-struct PlayLabel: View {
-    let playing: Bool
-    let reading: Bool
-
-    var body: some View {
-        Group {
-            if reading { ProgressView() } else { Image(systemName: playing ? "pause.fill" : "play.fill").font(.title2) }
-        }
-        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-    }
-}
-
-/// The status line and the start's notice, only under the row that's loaded (#32).
-struct StartStatus: View {
-    let flow: StartFlow
-    let player: Player
-    let folder: URL
-
-    var body: some View {
-        if case .playing(folder, let notice) = flow.step {
-            ForEach([notice, player.status].compactMap { $0 }, id: \.self) { line in
-                Text(line).font(.footnote).foregroundStyle(.secondary)
-            }
-        }
     }
 }
 
@@ -271,53 +253,6 @@ struct StartDialog: ViewModifier {
         } message: {
             Text("Those channels will play the Stems instead of their inputs until you restore them.")
         }
-    }
-}
-
-/// The position, jumps to the start and between Markers, and each Marker to jump to (#4).
-struct JumpBar: View {
-    let player: Player
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 20) {
-                Text(clock(player.seconds)).monospacedDigit()
-                if player.lengthSeconds > 0 {
-                    Text("of \(clock(player.lengthSeconds))").monospacedDigit().foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button { player.jumpToStart() } label: { Image(systemName: "backward.end.fill").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
-                    .accessibilityLabel("Jump to the start")
-                if !player.markers.isEmpty {
-                    Button { player.previousMarker() } label: { Image(systemName: "chevron.backward.2").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
-                        .accessibilityLabel("Previous Marker")
-                    Button { player.nextMarker() } label: { Image(systemName: "chevron.forward.2").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
-                        .accessibilityLabel("Next Marker")
-                }
-            }
-            .buttonStyle(.borderless)
-            if !player.markers.isEmpty {
-                ForEach(Array(player.markers.enumerated()), id: \.offset) { _, marker in
-                    Button {
-                        player.jump(toFrame: marker.position)
-                    } label: {
-                        HStack {
-                            Image(systemName: "flag.fill").foregroundStyle(.orange)
-                            Text(marker.name.isEmpty ? "Marker" : marker.name)
-                            Spacer()
-                            Text(clock(Double(marker.position) / player.sampleRate)).monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                }
-            }
-        }
-    }
-
-    private func clock(_ seconds: Double) -> String {
-        let whole = Int(seconds)
-        return String(format: "%d:%02d", whole / 60, whole % 60)
     }
 }
 
