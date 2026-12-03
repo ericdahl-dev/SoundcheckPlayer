@@ -21,3 +21,21 @@ const SHOWRECORDER_URL = "https://showrecorder.app";
 export function showRecorderLink(path = "/", campaign: "landing" | "llms" = "landing"): string {
   return `${SHOWRECORDER_URL}${path}?utm_source=soundcheckplayer&utm_campaign=${campaign}`;
 }
+
+// The crawlers that feed AI search and assistants, named in robots.txt so the policy is explicit: all of them may
+// read the site. The same list as showrecorder.app; training crawlers (Google-Extended, Applebot-Extended, CCBot)
+// are included on purpose.
+export const AI_CRAWLERS = [
+  "GPTBot",
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "ClaudeBot",
+  "Claude-SearchBot",
+  "Claude-User",
+  "PerplexityBot",
+  "Perplexity-User",
+  "Google-Extended",
+  "Applebot",
+  "Applebot-Extended",
+  "CCBot",
+];

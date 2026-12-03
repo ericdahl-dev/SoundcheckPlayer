@@ -39,6 +39,8 @@ changes.
 - `tests/site.test.ts` checks the tagged showrecorder.app links and where "Get the beta" goes.
 - `tests/metadata.test.ts` checks the title and description lengths, the canonical address, and that the share
   image is a 1200 x 630 PNG on the Open Graph card and a large Twitter card.
+- `tests/robots.test.ts` checks that robots.txt allows every crawler, names the AI crawlers (`AI_CRAWLERS` in
+  `lib/site.ts`) and blocks nothing.
 - `tests/analytics.test.ts` checks the PostHog setup, the `?internal=1` opt-out and the Content-Security-Policy.
 
 ## Where things live
