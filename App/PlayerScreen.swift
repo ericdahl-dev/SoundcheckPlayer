@@ -107,11 +107,18 @@ struct PlayerScreen: View {
         #else
         .navigationBarBackButtonHidden()
         #endif
-        .onAppear { idleMeters.reset(channelCount: lanes.count) }
+        .onAppear {
+            idleMeters.reset(channelCount: lanes.count)
+            #if DEBUG
+            // `-previewSheet mixer` (Debug only): opens a sheet, for screenshots.
+            sheet = UserDefaults.standard.string(forKey: "previewSheet").flatMap(PlayerSheet.init(rawValue:))
+            #endif
+        }
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .settings: SettingsSheet(routing: routing)
-            case .mixer: MixerView(routing: routing)
+            case .mixer:
+                MixerSheetView(routing: routing, sheet: mixerSheet, channels: { self.sheet = .channels })
             case .channels:
                 ChannelsSheet(content: content, lanes: lanes, status: isCurrent ? player.status : nil,
                               edit: editChannels.map { edit in { self.sheet = nil; edit() } })
@@ -230,7 +237,55 @@ struct PlayerScreen: View {
         }
     }
 
+    /// What the Mixer sheet lists: the hand-set USB returns and what won't play (#65).
+    private var mixerSheet: MixerSheet {
+        let state = state
+        return MixerSheet(stems: content.stems.map { .init(name: $0.name, channels: $0.usbChannels) }, outputs: state.outputs,
+                          mixerSetUp: state.mixer != nil, previewMixing: state.previewMixing)
+    }
+
     private var meters: some View {
+        GeometryReader { geometry in
+            let previewLine = isCurrent && player.snapshot.previewMixing
+            if LaneNameBand.shows(isFolder: content.isFolder, lanes: lanes) {
+                // A Folder of Stems: the numbers on the grid, the names in a band under it (#67).
+                let layout = MeterLaneLayout(channelCount: lanes.count, availableWidth: geometry.size.width)
+                let size = LaneNameBand.pointSize(laneWidth: layout.laneWidth)
+                let band = LaneNameBand.height(names: LaneNameBand.labels(lanes).map(\.name), pointSize: size)
+                VStack(spacing: 4) {
+                    MeterGrid(model: isCurrent ? player.meterModel : idleMeters, sources: [], compact: true)
+                        .overlay { LaneMarks(lanes: lanes, outputs: isCurrent ? player.snapshot.output?.channelCount : nil) }
+                    LaneNameBandView(lanes: lanes, pointSize: size).frame(height: band)
+                    if previewLine { previewNote }
+                }
+            } else {
+                VStack(spacing: 4) {
+                    takeMeters
+                    if previewLine { previewNote }
+                }
+            }
+        }
+        .padding(.horizontal, isLandscapePhone ? 0 : 16)
+        .frame(maxHeight: .infinity)
+    }
+
+    /// The blue line under the meters in the preview (#65): every Stem is heard, mixed down.
+    private var previewNote: some View {
+        let sides = player.snapshot.output?.channelCount == 1 ? "mono" : "stereo"
+        let count = content.stems.count
+        return VStack(spacing: 4) {
+            Rectangle().fill(tones.info).frame(height: 1)
+            Label("All \(count) Stem\(count == 1 ? "" : "s") mixed to \(sides), for prep", systemImage: "arrow.triangle.merge")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(tones.info)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+    }
+
+    /// A Take's meters, with ShowKit's name chips (#53).
+    private var takeMeters: some View {
         GeometryReader { geometry in
             // ShowKit's chips when every name fits one at a readable size; else the names go up the lanes, or show for
             // the lane being touched (#53).
@@ -249,8 +304,6 @@ struct PlayerScreen: View {
                     }
                 }
         }
-        .padding(.horizontal, isLandscapePhone ? 0 : 16)
-        .frame(maxHeight: .infinity)
     }
 
     /// Each lane's label: the Stem's name on its Mixer color, or a dash where there's no Stem.
@@ -881,5 +934,98 @@ extension Color {
         #else
         Color(uiColor: .systemBackground)
         #endif
+    }
+}
+
+/// A Folder of Stems' names, written up a band under the lanes (#67): one per Stem, centered on a stereo pair, at
+/// `min(13, lane width − 1)` pt, cut with an ellipsis past the band. Placed with the grid's own `MeterLaneLayout`.
+private struct LaneNameBandView: View {
+    let lanes: [MeterLane]
+    let pointSize: Double
+    @Environment(\.appearanceMode) private var mode
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let height = geometry.size.height
+            let layout = MeterLaneLayout(channelCount: lanes.count, availableWidth: width)
+            ForEach(LaneNameBand.labels(lanes), id: \.firstChannel) { label in
+                let start = LaneNames.laneStart(label.firstChannel - 1, layout: layout, width: width)
+                let span = Double(label.laneCount) * layout.laneWidth + Double(label.laneCount - 1) * layout.spacing
+                Text(label.name)
+                    .font(.system(size: pointSize, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .foregroundStyle(Tones(mode: mode).primary)
+                    // Written up the lane, from its foot.
+                    .frame(width: height - LaneNameBand.padding, height: pointSize * LaneNames.lineHeightPerPoint, alignment: .leading)
+                    .rotationEffect(.degrees(-90))
+                    .position(x: start + span / 2, y: height / 2)
+                    .opacity(label.dimmed ? 0.55 : 1)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(LaneNameBand.labels(lanes).map { label in
+            label.laneCount == 2 ? "Channels \(label.firstChannel) and \(label.firstChannel + 1), \(label.name)."
+                : "Channel \(label.firstChannel), \(label.name)."
+        }.joined(separator: " "))
+    }
+}
+
+/// The Mixer, from its chips (#65, #67): with no Mixer on an interface past 2 outputs, the USB returns to set by hand in
+/// two columns; the Stems past the outputs; then setting up the Mixer.
+private struct MixerSheetView: View {
+    let routing: MixerRouting
+    let sheet: MixerSheet
+    let channels: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if !sheet.handSet.isEmpty {
+                    Section {
+                        LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
+                                  alignment: .leading, spacing: 10) {
+                            ForEach(sheet.handSet, id: \.channels) { row in
+                                HStack(spacing: 8) {
+                                    Text(row.channels).font(.callout.weight(.bold)).monospacedDigit()
+                                    Text(row.name).font(.callout).lineLimit(1).minimumScaleFactor(0.8)
+                                }
+                                .accessibilityElement(children: .combine)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    } header: {
+                        Text("Set these to USB on the mixer")
+                    } footer: {
+                        Text("No mixer is set up, so nothing was switched.")
+                    }
+                }
+                if let wontPlay = sheet.wontPlay {
+                    Section {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "speaker.slash.fill").warningText()
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(wontPlay.channels) won't play").font(.callout.weight(.semibold))
+                                Text("\(ListFormatter.localizedString(byJoining: wontPlay.names)) \(wontPlay.names.count == 1 ? "is" : "are") past the outputs.")
+                                    .font(.footnote).secondaryText()
+                            }
+                            Spacer()
+                            Button("Channels", action: channels)
+                        }
+                    }
+                }
+                if !sheet.handSet.isEmpty {
+                    Section {} footer: {
+                        Text("Set up the mixer below: with its address, SoundcheckPlayer switches these for you and puts them back after.")
+                    }
+                }
+                MixerAddressSections(routing: routing)
+            }
+            .navigationTitle("Mixer")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .appearanceRoot()
     }
 }

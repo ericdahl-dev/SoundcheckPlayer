@@ -16,7 +16,7 @@ import UIKit
 /// - `-previewTakeNumber <n>`: that Take of the Show, not the first.
 /// - `-previewOutputs <n>`: plays to a silent fake interface with `n` outputs, pulled by a timer, instead of the real
 ///   output, so every meter moves without a sound.
-/// - `-previewAutoplay YES`: presses Play.
+/// - `-previewAutoplay YES`: presses Play; `-previewPauseAfter <seconds>` pauses again after that long.
 /// - `-previewLandscape YES`: turns an iPhone or iPad to landscape, for a Simulator with no window to turn.
 enum DebugPreview {
     static let device: FakeAudioDevice? = {
@@ -46,6 +46,15 @@ enum DebugPreview {
 
     static var autoplay: Bool { UserDefaults.standard.bool(forKey: "previewAutoplay") }
 
+    /// `-previewPauseAfter <seconds>`: pauses that long after autoplay, for a paused screen with moving meters behind it.
+    @MainActor
+    static func pauseIfAsked(_ player: Player) async {
+        let seconds = UserDefaults.standard.double(forKey: "previewPauseAfter")
+        guard seconds > 0 else { return }
+        try? await Task.sleep(for: .seconds(seconds))
+        if player.isPlaying { player.togglePause() }
+    }
+
     @MainActor
     static func turnIfAsked() {
         #if os(iOS)
@@ -70,17 +79,23 @@ struct DebugPreviewScreen: View {
                 let content = PlayerContent(
                     title: folder.summary.name, subtitle: "\(folder.summary.files.count) Stems", folder: folder.summary.folder,
                     stems: folder.assignments.filter { !$0.channels.isEmpty }.map {
-                        .init(name: ($0.file as NSString).deletingPathExtension, usbChannels: $0.channels)
+                        .init(name: StemDisplayName.name($0.file), usbChannels: $0.channels)
                     }, isFolder: true)
                 PlayerScreen(content: content, player: player, routing: routing) {
                     player.play(folder.summary, assignments: folder.assignments, access: nil)
                 }
-                .task { if DebugPreview.autoplay { player.play(folder.summary, assignments: folder.assignments, access: nil) } }
+                .task {
+                    if DebugPreview.autoplay { player.play(folder.summary, assignments: folder.assignments, access: nil) }
+                    await DebugPreview.pauseIfAsked(player)
+                }
             } else if let take {
                 PlayerScreen(content: PlayerContent(take: take, show: take.contents.metadata.show), player: player, routing: routing) {
                     player.play(take, access: nil)
                 }
-                .task { if DebugPreview.autoplay { player.play(take, access: nil) } }
+                .task {
+                    if DebugPreview.autoplay { player.play(take, access: nil) }
+                    await DebugPreview.pauseIfAsked(player)
+                }
             } else {
                 Text("No Take in \(DebugPreview.takeFolder?.path ?? "the preview folder").")
             }

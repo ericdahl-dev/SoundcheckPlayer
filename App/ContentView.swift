@@ -200,7 +200,7 @@ struct StemFolderView: View {
     private var content: PlayerContent {
         PlayerContent(title: folder.name, subtitle: "\(folder.files.count) Stems", folder: folder.folder,
                       stems: assignments.filter { !$0.channels.isEmpty }.map {
-                          .init(name: ($0.file as NSString).deletingPathExtension, usbChannels: $0.channels)
+                          .init(name: StemDisplayName.name($0.file), usbChannels: $0.channels)
                       }, isFolder: true)
     }
 
@@ -301,7 +301,16 @@ struct MixerForm: View {
     @Bindable var routing: MixerRouting
 
     var body: some View {
-            Form {
+        Form { MixerAddressSections(routing: routing) }
+            .navigationTitle("Mixer")
+    }
+}
+
+/// The Mixer's address and Find Mixers, as sections of a form.
+struct MixerAddressSections: View {
+    @Bindable var routing: MixerRouting
+
+    var body: some View {
                 Section("X-Air mixer (XR18, MR18)") {
                     TextField("Address", text: $routing.address)
                         .autocorrectionDisabled()
@@ -318,8 +327,6 @@ struct MixerForm: View {
                 if let message = routing.message {
                     Section("Last switch") { Text(message).font(.footnote) }
                 }
-            }
-            .navigationTitle("Mixer")
     }
 }
 
