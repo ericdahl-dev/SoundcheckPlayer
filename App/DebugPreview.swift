@@ -1,6 +1,7 @@
 #if DEBUG
 import AudioIO
 import Foundation
+import Playback
 import Shows
 import ShowTakes
 import StemFolder
@@ -17,13 +18,16 @@ import UIKit
 /// - `-previewScreen takes`: the Show's Take list instead, with the Take playing in the mini player (#67).
 /// - `-previewOutputs <n>`: plays to a silent fake interface with `n` outputs, pulled by a timer, instead of the real
 ///   output, so every meter moves without a sound.
+/// - `-previewInterfaceName <name>`: names that fake interface, for screenshots ("X18/XR18"); otherwise it is
+///   "Preview interface (silent)".
 /// - `-previewAutoplay YES`: presses Play; `-previewPauseAfter <seconds>` pauses again after that long.
 /// - `-previewLandscape YES`: turns an iPhone or iPad to landscape, for a Simulator with no window to turn.
 enum DebugPreview {
     static let device: FakeAudioDevice? = {
         let outputs = UserDefaults.standard.integer(forKey: "previewOutputs")
         guard outputs > 0 else { return nil }
-        let device = FakeAudioDevice(name: "Preview interface (silent)", inputChannelCount: 0, outputChannelCount: outputs)
+        let name = PreviewInterface.name(asked: UserDefaults.standard.string(forKey: "previewInterfaceName"))
+        let device = FakeAudioDevice(name: name, inputChannelCount: 0, outputChannelCount: outputs)
         let thread = Thread {
             while true {
                 _ = device.pull(frameCount: 1_600)
