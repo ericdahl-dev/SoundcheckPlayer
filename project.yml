@@ -48,6 +48,8 @@ targets:
         product: CoreAudioIO
       - package: ShowKit
         product: MixerLink
+      - package: ShowKit
+        product: Meters
     entitlements:
       path: App/SoundcheckPlayer.entitlements
       properties:
