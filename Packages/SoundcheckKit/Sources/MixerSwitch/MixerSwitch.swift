@@ -85,12 +85,11 @@ public enum MixerSwitch {
         return restore
     }
 
-    /// The inputs in `wanted` that `readBack` doesn't show as wanted; empty when all match.
+    /// The inputs in `wanted` that `readBack` doesn't show as wanted; empty when all match. An X32's or M32's block
+    /// (#104) matches only when it reads back as the same bank in the same table, so a block put back to the wrong
+    /// bank isn't confirmed (ShowKit's `unconfirmed(in:)`).
     public static func mismatches(wanted: USBReturnRouting, readBack: USBReturnRouting) -> USBReturnRouting {
-        var off = USBReturnRouting()
-        for (channel, on) in wanted.channels where readBack.channels[channel] != on { off.channels[channel] = on }
-        if let aux = wanted.auxReturn, readBack.auxReturn != aux { off.auxReturn = aux }
-        return off
+        wanted.unconfirmed(in: readBack)
     }
 
     /// Writes `change`, then reads the Mixer back to confirm it.
