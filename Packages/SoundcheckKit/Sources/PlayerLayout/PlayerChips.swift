@@ -28,7 +28,8 @@ public struct PlayerChip: Equatable, Sendable, Identifiable {
 /// Which chips show for each state (#67).
 public enum PlayerChips {
     /// The preview: its chip first, then the Mixer. A problem: the filled chips first, then the Mixer unless the
-    /// hand-set chip stands in for it. Otherwise: the Mixer, what's switched to USB when there's a Mixer, and the Stems.
+    /// hand-set chip stands in for it. Otherwise: the Mixer, what the Mixer confirmed on USB when there's a Mixer, and
+    /// the Stems.
     public static func chips(for state: PlayerState) -> [PlayerChip] {
         let mixer = PlayerChip(kind: .mixer, tone: .quiet, text: state.mixer ?? "No mixer")
         if state.previewMixing {
@@ -46,7 +47,9 @@ public enum PlayerChips {
         }
         var chips = [mixer]
         if state.mixer != nil {
-            chips.append(PlayerChip(kind: .routing, tone: .quiet, text: state.switched.map { "\($0) on USB" } ?? "Not switched"))
+            // Only what the Mixer read back is "on USB" (#124); a switch it didn't confirm fills the chip.
+            let text = state.switched.map { "\($0) on USB" } ?? (state.switchUnconfirmed ? "Not confirmed" : "Not switched")
+            chips.append(PlayerChip(kind: .routing, tone: state.switchUnconfirmed ? .warning : .quiet, text: text))
         }
         chips.append(PlayerChip(kind: .stems, tone: .quiet, text: state.stemCount == 1 ? "1 Stem" : "\(state.stemCount) Stems"))
         return chips

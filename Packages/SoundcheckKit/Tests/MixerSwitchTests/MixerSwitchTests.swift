@@ -91,6 +91,13 @@ actor CrashOnWrite: USBReturnControl {
     }
 }
 
+/// A PendingSwitch as saved before #124, with nothing about what the Mixer confirmed.
+private struct Before124: Codable {
+    var host: String
+    var read: USBReturnRouting
+    var change: USBReturnRouting
+}
+
 private let allOnPreamps = USBReturnRouting(channels: Dictionary(uniqueKeysWithValues: (1...16).map { ($0, false) }), auxReturn: false)
 private let switchOneToFour = USBReturnRouting(channels: [1: true, 2: true, 3: true, 4: true])
 
@@ -302,11 +309,6 @@ struct SwitchSessionTests {
 
     @Test("A pending switch saved before #124 loads as it was shown then: its channels on USB")
     func savedBefore124() throws {
-        struct Before124: Codable {
-            var host: String
-            var read: USBReturnRouting
-            var change: USBReturnRouting
-        }
         let old = Before124(host: "fake", read: allOnPreamps, change: switchOneToFour)
         let loaded = try JSONDecoder().decode(PendingSwitch.self, from: JSONEncoder().encode(old))
         #expect(loaded.confirmedUSBChannels == [1, 2, 3, 4] && !loaded.hasUnconfirmedUSB)

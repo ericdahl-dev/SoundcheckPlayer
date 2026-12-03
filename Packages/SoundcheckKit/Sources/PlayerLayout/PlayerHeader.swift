@@ -14,14 +14,19 @@ public struct PlayerState: Equatable, Sendable {
     public var previewMixing: Bool
     /// The Mixer set up for Mixer Link, by name or address; nil when there is none.
     public var mixer: String?
-    /// The channels a pending switch put on USB, as "1-18"; nil when nothing is switched.
+    /// The channels the Mixer read back on USB after a switch, as "1-18"; nil when none did (#124).
     public var switched: String?
+    /// A switch was sent that the Mixer hasn't confirmed, in whole or in part (#124).
+    public var switchUnconfirmed: Bool
+    /// What the start flow says about this screen's switch (#124): the Mixer wasn't found, or didn't confirm it.
+    public var notice: String?
     /// Channels with a Stem past the interface's outputs, with the preview off.
     public var unplayableChannels: Int
     public var stemCount: Int
 
     public init(isLoaded: Bool, isPlaying: Bool, interface: String?, outputs: Int?, sampleRate: Double?, previewOffered: Bool,
-                previewMixing: Bool, mixer: String?, switched: String?, unplayableChannels: Int, stemCount: Int) {
+                previewMixing: Bool, mixer: String?, switched: String?, unplayableChannels: Int, stemCount: Int,
+                switchUnconfirmed: Bool = false, notice: String? = nil) {
         self.isLoaded = isLoaded
         self.isPlaying = isPlaying
         self.interface = interface
@@ -33,6 +38,8 @@ public struct PlayerState: Equatable, Sendable {
         self.switched = switched
         self.unplayableChannels = unplayableChannels
         self.stemCount = stemCount
+        self.switchUnconfirmed = switchUnconfirmed
+        self.notice = notice
     }
 }
 
