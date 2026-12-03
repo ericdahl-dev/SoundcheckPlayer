@@ -96,7 +96,8 @@ struct StartFlowTests {
         let flow = makeFlow(mixer)
         await flow.play(take1, usbChannels: [1, 2, 3, 4], start: player.start(take1))
         await flow.switchAndPlay()
-        #expect(await mixer.state.channels[1] == true && mixer.state.channels[4] == true)
+        let state = await mixer.state
+        #expect(state.channels[1] == true && state.channels[4] == true)
         #expect(player.started == [take1])
         #expect(flow.step == .playing(take1, notice: nil))
     }
