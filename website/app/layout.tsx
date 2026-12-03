@@ -5,7 +5,9 @@ import { OG_IMAGE } from "@/lib/metadata";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const TITLE = `${SITE_NAME}: play your Stems back into the mixer`;
+// "virtual soundcheck" is what people search for. It describes what the app does and is never its name (Yamaha's US
+// trademark): keep it lowercase, after the name.
+const TITLE = `${SITE_NAME}: virtual soundcheck on iPhone, iPad and Mac`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
