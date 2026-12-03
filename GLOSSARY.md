@@ -72,3 +72,13 @@ _Avoid_: Channel (unqualified), input
 The connection over which the recorder reads Source names and colors, Snapshots and Mixer Triggers from the Mixer. It is separate from the USB audio, and recording never depends on it.
 _Avoid_: OSC connection, control link
 
+
+## Playback (SoundcheckPlayer only)
+
+**Folder of Stems**:
+A folder of audio files that isn't ShowRecorder's, usually a DAW's multitrack export (#23). It plays like a Take, with channels from the channel rules or the operator's mapping, and has no Markers.
+_Avoid_: Session, project, export (for the folder in the app)
+
+**Take frame**:
+A sample position on the Take's own timeline, at the Take's sample rate. Markers, jumps and the position shown are in Take frames. The playback controller turns them into output frames (at the Audio interface's rate) in one place (#31). For a Folder of Stems, Take frames are counted at its highest file rate.
+_Avoid_: Sample (alone), output frame (for a position the operator sees)

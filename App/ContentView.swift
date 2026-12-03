@@ -273,13 +273,13 @@ struct JumpBar: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 20) {
                 Text(clock(player.seconds)).monospacedDigit()
-                if let transport = player.transport {
-                    Text("of \(clock(transport.lengthSeconds))").monospacedDigit().foregroundStyle(.secondary)
+                if player.lengthSeconds > 0 {
+                    Text("of \(clock(player.lengthSeconds))").monospacedDigit().foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button { player.jumpToStart() } label: { Image(systemName: "backward.end.fill") }
                     .accessibilityLabel("Jump to the start")
-                if player.transport != nil {
+                if !player.markers.isEmpty {
                     Button { player.previousMarker() } label: { Image(systemName: "chevron.backward.2") }
                         .accessibilityLabel("Previous Marker")
                     Button { player.nextMarker() } label: { Image(systemName: "chevron.forward.2") }
@@ -287,8 +287,8 @@ struct JumpBar: View {
                 }
             }
             .buttonStyle(.borderless)
-            if let transport = player.transport, !transport.markers.isEmpty {
-                ForEach(Array(transport.markers.enumerated()), id: \.offset) { _, marker in
+            if !player.markers.isEmpty {
+                ForEach(Array(player.markers.enumerated()), id: \.offset) { _, marker in
                     Button {
                         player.jump(toFrame: marker.position)
                     } label: {
@@ -296,7 +296,7 @@ struct JumpBar: View {
                             Image(systemName: "flag.fill").foregroundStyle(.orange)
                             Text(marker.name.isEmpty ? "Marker" : marker.name)
                             Spacer()
-                            Text(clock(Double(marker.position) / Double(transport.sampleRate))).monospacedDigit()
+                            Text(clock(Double(marker.position) / player.sampleRate)).monospacedDigit()
                                 .foregroundStyle(.secondary)
                         }
                     }
