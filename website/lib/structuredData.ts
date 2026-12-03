@@ -12,8 +12,9 @@ export function softwareApplicationJsonLd() {
     url: SITE_URL,
     description: SITE_DESCRIPTION,
     applicationCategory: "MultimediaApplication",
-    // "iPhone, iPad and Mac" on the page.
-    operatingSystem: "iOS, iPadOS, macOS",
+    // "iPhone, iPad and Mac" on the page; the versions are project.yml's deployment targets (iOS 26.0, macOS 26.0).
+    // Change them here when project.yml changes.
+    operatingSystem: "iOS 26, iPadOS 26, macOS 26",
     image: `${SITE_URL}/images/app-icon-256.png`,
     screenshot: Object.values(SHOTS).map((shot) => ({
       "@type": "ImageObject",

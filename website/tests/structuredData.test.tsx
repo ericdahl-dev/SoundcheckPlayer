@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import Home from "@/app/page";
@@ -26,8 +26,16 @@ describe("the page's structured data", () => {
     expect(data.name).toBe("SoundcheckPlayer");
     expect(data.url).toBe(SITE_URL);
     expect(data.description).toBe(SITE_DESCRIPTION);
-    expect(data.operatingSystem).toBe("iOS, iPadOS, macOS");
+    expect(data.operatingSystem).toBe("iOS 26, iPadOS 26, macOS 26");
     expect(data.author).toEqual({ "@type": "Person", name: "Eric Dahl" });
+  });
+
+  it("gives the OS versions the app is built for, from project.yml", () => {
+    const project = readFileSync(path.join(ROOT, "..", "project.yml"), "utf8");
+    const target = (os: string) => project.match(new RegExp(`^\\s+${os}: "(\\d+)\\.\\d+"`, "m"))?.[1];
+    expect(softwareApplicationJsonLd().operatingSystem).toBe(
+      `iOS ${target("iOS")}, iPadOS ${target("iOS")}, macOS ${target("macOS")}`,
+    );
   });
 
   it("states no price, offer, rating, review or download link: the app has none yet", () => {
