@@ -99,7 +99,7 @@ struct PreviewMixTests {
         // Four identical ramps at n/65536, so the mix at frame n is exactly 4 × n/65536 × 1/2 = n/32768.
         let ramp = (0..<5000).map { Float($0) / 65536 }
         let (session, device) = try playing((3...6).map { mono($0, ramp) }, outputs: 2)
-        #expect(device.pull(frameCount: 2)[0] == [0, 1 / 32768])
+        #expect(device.pull(frameCount: 2)[0] == [0, Float(1) / 32768])
         try session.seek(toFrame: 2000)
         _ = device.pull(frameCount: 1)
         try session.fill()

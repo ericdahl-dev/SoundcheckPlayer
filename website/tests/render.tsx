@@ -1,0 +1,32 @@
+import { expect } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import RootLayout from "@/app/layout";
+
+// A page inside the layout, as tests read it: the HTML, the words a visitor reads, and where its links go.
+export function renderPage(page: React.ReactElement) {
+  const html = renderToStaticMarkup(<RootLayout>{page}</RootLayout>);
+  const text = html
+    .replace(/<script[\s\S]*?<\/script>/g, " ")
+    .replace(/<style[\s\S]*?<\/style>/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ");
+  const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+  const main = html.match(/<main[\s\S]*?<\/main>/)?.[0] ?? "";
+  const footer = html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? "";
+  return { html, text, hrefs, main, footer };
+}
+
+// What no page may say: a price, a legal claim nobody checked, a rating, or the Cambridge-MT test Stems.
+export function expectNoInventedClaims(text: string) {
+  expect(text).not.toMatch(/\$\s?\d|\bprice|pricing|subscription|free trial|free to download|\bfree\b/i);
+  expect(text).not.toMatch(/GDPR|CCPA|COPPA|HIPAA|compliant|compliance|certified/i);
+  expect(text).not.toMatch(/\bstars?\b|\brated\b|\breviews?\b|award|testimonial/i);
+  expect(text).not.toMatch(/Scarlett|Maracas|Cabasa|Elec ?Piano|Percussion|Drums/i);
+  expect(text).not.toMatch(/Virtual Soundcheck/);
+  expect(text).not.toMatch(/!|—/);
+  // The name is never glued to the next word (it is followed by a space, punctuation, or ".app" / ".json").
+  expect(text).not.toMatch(/SoundcheckPlayer[a-z]/);
+}

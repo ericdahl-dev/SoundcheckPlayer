@@ -1,9 +1,11 @@
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, TESTFLIGHT_URL, showRecorderLink } from "@/lib/site";
+import { SUMMARY, questions } from "@/lib/questions";
+import { SITE_NAME, SITE_URL, TESTFLIGHT_URL, showRecorderLink } from "@/lib/site";
 
 // The text of /llms.txt: what an AI assistant may say about SoundcheckPlayer.
 //
 // Rules for this file:
-// - Say only what the landing page (app/page.tsx) says. When the page changes, change this with it.
+// - Say only what the landing page (app/page.tsx) says, and for /support and /privacy what those pages say. When a
+//   page changes, change this with it.
 // - No price: none is decided. No App Store link: the app is in testing.
 // - "virtual soundcheck" describes what the app does. It is never the app's name (Yamaha's trademark).
 // - Plain ASCII only: nginx serves .txt files with no character set (tests/llms.test.ts checks).
@@ -19,7 +21,7 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
   return [
     `# ${SITE_NAME}`,
     "",
-    `> ${SITE_DESCRIPTION}`,
+    `> ${SUMMARY}`,
     "",
     "## Facts",
     "",
@@ -27,6 +29,8 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
     `- What it is not: a recorder. ${SITE_NAME} plays and does not record. The recorder is ShowRecorder, a separate app from the same maker: ${showRecorder}`,
     `- Name: ${SITE_NAME}, one word. "virtual soundcheck" describes what it does and is not its name.`,
     `- Status: in testing on iPhone, iPad and Mac. It is not on the App Store. ${getIt}`,
+    "- Needs: iOS 26 on an iPhone, iPadOS 26 on an iPad, or macOS 26 on a Mac.",
+    "- Run on real hardware so far: an XR18 and an MR18, from an iPhone and from a Mac.",
     "- Price: none has been announced.",
     "- Plays a ShowRecorder Take: pick a Take from a Show recorded with ShowRecorder. Its Markers come along, so you can jump to the song you want to work on.",
     "- Plays a Folder of Stems from a DAW: a multitrack export in WAV, AIFF, Apple Lossless, AAC, FLAC and MP3, at any common sample rate. You set which channel each Stem plays on.",
@@ -34,11 +38,16 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
     "- Other mixers: the app shows a hand-set list of the channels to set to USB on the mixer. You switch them yourself, then play.",
     "- Preview: mixes every Stem to stereo on the phone speaker, with no mixer, so you can learn the songs and find your Markers before the gig.",
     "",
+    "## Questions",
+    "",
+    ...questions(testflightUrl).flatMap((f) => [`### ${f.q}`, "", f.a, ""]),
     "## Pages",
     "",
-    `- [${SITE_NAME}](${page()}): the one page of the site. What the app plays, what it does on the mixer, and Preview.`,
+    `- [${SITE_NAME}](${page()}): the home page. What the app plays, what it does on the mixer, and Preview.`,
     `- [Get the beta](${page("#beta")}): the email sign-up for the TestFlight invite.`,
-    `- [Privacy](${page("#privacy")}): how the site counts visits (PostHog, no cookies) and where the beta list is kept (Buttondown).`,
+    `- [Support](${page("support")}): common questions (the audio files it plays, X Air switching and Restore, the hand-set list, Preview) and how to reach the developer.`,
+    `- [How to do a virtual soundcheck](${page("virtual-soundcheck")}): a step-by-step guide with an XR18 or MR18, where the multitrack comes from, a laptop with a DAW compared with a phone, and common questions.`,
+    `- [Privacy](${page("privacy")}): what the app does with your information (it collects none and uses only the local network, for the mixer), how the site counts visits (PostHog, no cookies) and where the beta list is kept (Buttondown).`,
     "",
     "## Optional",
     "",

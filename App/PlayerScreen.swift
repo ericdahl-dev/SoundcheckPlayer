@@ -77,6 +77,16 @@ struct PlayerScreen: View {
     private var lanes: [MeterLane] { isCurrent ? player.lanes : MeterLanes.lanes(stems: content.stems, outputs: nil) }
     private var tones: Tones { Tones(mode: mode) }
 
+    /// The Mixer chip: the Mixer's address. A Debug screenshot of a mixer simulator on 127.0.0.1 can show a LAN address
+    /// with `-previewMixerLabel` (docs/app-store/screenshots).
+    private var mixerLabel: String? {
+        #if DEBUG
+        PreviewMixerLabel.label(address: routing.address, asked: UserDefaults.standard.string(forKey: "previewMixerLabel"))
+        #else
+        routing.address.isEmpty ? nil : routing.address
+        #endif
+    }
+
     private var state: PlayerState {
         let snapshot = player.snapshot
         let current = isCurrent
@@ -84,7 +94,7 @@ struct PlayerScreen: View {
             isLoaded: current, isPlaying: current && player.isPlaying, interface: current ? snapshot.output?.name : nil,
             outputs: current ? snapshot.output?.channelCount : nil, sampleRate: current ? snapshot.output?.sampleRate : nil,
             previewOffered: current && snapshot.previewOffered, previewMixing: current && snapshot.previewMixing,
-            mixer: routing.address.isEmpty ? nil : routing.address,
+            mixer: mixerLabel,
             switched: routing.pending.map { pending in
                 // In USB Channels, as the lanes are numbered: the aux return is USB 17-18 on an X-Air.
                 let usb = pending.change.channels.filter(\.value).map(\.key) + (pending.change.auxReturn == true ? [17, 18] : [])

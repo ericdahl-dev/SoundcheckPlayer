@@ -1,4 +1,7 @@
-import { betaCta, showRecorderLink } from "@/lib/site";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import sitemap from "@/app/sitemap";
+import { CONTACT_EMAIL, SUPPORT_CONTACT_URL, betaCta, showRecorderLink } from "@/lib/site";
 
 describe("links to showrecorder.app", () => {
   it("carry the soundcheckplayer source and the landing campaign", () => {
@@ -19,5 +22,27 @@ describe("the Get the beta button", () => {
       href: "https://testflight.apple.com/join/abc123",
       testflight: true,
     });
+  });
+});
+
+describe("the support contact", () => {
+  it("is one address: SoundcheckPlayer's own mailbox", () => {
+    expect(CONTACT_EMAIL).toBe("soundcheckplayer@ericdahl.dev");
+    expect(SUPPORT_CONTACT_URL).toBe("mailto:soundcheckplayer@ericdahl.dev");
+  });
+
+  it("is no longer waiting on the owner's choice", () => {
+    const source = readFileSync(path.resolve(__dirname, "..", "lib", "site.ts"), "utf8");
+    expect(source).not.toMatch(/TODO/);
+  });
+});
+
+describe("the sitemap", () => {
+  it("lists the home page, /privacy, /support and /virtual-soundcheck, with no trailing slash on the pages", () => {
+    const urls = sitemap().map((entry) => entry.url);
+    expect(urls).toContain("https://soundcheckplayer.app/");
+    expect(urls).toContain("https://soundcheckplayer.app/privacy");
+    expect(urls).toContain("https://soundcheckplayer.app/support");
+    expect(urls).toContain("https://soundcheckplayer.app/virtual-soundcheck");
   });
 });

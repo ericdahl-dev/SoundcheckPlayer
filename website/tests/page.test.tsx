@@ -27,6 +27,28 @@ describe("the landing page", () => {
     expect(text).toMatch(/back into the Mixer over USB/i);
   });
 
+  // "virtual soundcheck" is what people search for (Eric, 2026-12-03): the heading, the line above it and the opening
+  // paragraphs say it, in sentences written for people.
+  it("says virtual soundcheck in the heading and the opening, and what one is", () => {
+    const hero = html.match(/<section class="hero">[\s\S]*?<\/section>/)?.[0] ?? "";
+    const heroText = hero.replace(/<[^>]+>/g, " ").replace(/&#x27;|&apos;/g, "'").replace(/\s+/g, " ");
+    expect(hero.match(/<h1/g)).toHaveLength(1);
+    expect(hero).toMatch(/<h1[^>]*>[^<]*virtual soundcheck[^<]*<\/h1>/);
+    expect(heroText).toMatch(/Virtual soundcheck app for iPhone, iPad and Mac/);
+    expect(heroText).toMatch(/SoundcheckPlayer is a virtual soundcheck app/);
+    expect(heroText).toMatch(/virtual sound check/);
+    expect(heroText).toMatch(/with no band on stage/);
+    expect(heroText).toMatch(/X Air \(XR18 and MR18\)/);
+    expect(heroText).toMatch(/church/);
+  });
+
+  // Yamaha's US trademark: a description only. The app's name is SoundcheckPlayer, and the page names no link to Yamaha.
+  it("never uses Virtual Soundcheck as a name, and never names Yamaha", () => {
+    expect(text).not.toMatch(/Virtual Soundcheck/);
+    expect(text).not.toMatch(/Yamaha/);
+    expect(text).not.toMatch(/virtual sound ?check(™|®)/i);
+  });
+
   it("says only what's true today: X Air switching, a hand-set list, the formats, preview and the two sources", () => {
     expect(text).toMatch(/X Air \(XR18 and MR18\)/);
     expect(text).toMatch(/switches .*to USB/i);
@@ -70,13 +92,14 @@ describe("the landing page", () => {
 
   it("has privacy and support in the footer", () => {
     const footer = html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? "";
-    expect(footer).toMatch(/href="#privacy"[^>]*>Privacy</);
-    expect(footer).toMatch(/href="https:\/\/showrecorder\.app\/support\?[^"]*"[^>]*>Support</);
+    expect(footer).toMatch(/href="\/privacy"[^>]*>Privacy</);
+    expect(footer).toMatch(/href="\/support"[^>]*>Support</);
     expect(footer).toMatch(/ShowRecorder/);
   });
 
   it("discloses the visit counts and the email list on the page", () => {
     expect(html).toMatch(/id="privacy"/);
+    expect(html.match(/<section id="privacy"[\s\S]*?<\/section>/)?.[0]).toMatch(/href="\/privacy"/);
     expect(text).toMatch(/PostHog/);
     expect(text).toMatch(/no cookies/i);
     expect(text).toMatch(/Buttondown/);

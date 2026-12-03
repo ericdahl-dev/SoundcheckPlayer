@@ -3,7 +3,10 @@
 export const SITE_NAME = "SoundcheckPlayer";
 export const SITE_URL = "https://soundcheckplayer.app";
 export const SITE_DESCRIPTION =
-  "Play your multitrack Stems from an iPhone, iPad or Mac back into the mixer over USB, for a virtual soundcheck without the band.";
+  "Virtual soundcheck app for iPhone, iPad and Mac. Play your multitrack Stems back into an XR18 or another mixer over USB, and mix without the band.";
+
+// SoundcheckPlayer's support mailbox: the email fallback when the chat does not load, and the contact on /support.
+export const CONTACT_EMAIL = "soundcheckplayer@ericdahl.dev";
 
 // The public TestFlight link. While it is null, "Get the beta" goes to the email sign-up on the page.
 // Fill it in once SoundcheckPlayer goes to External testers (issue #80).
@@ -17,10 +20,16 @@ export function betaCta(testflightUrl: string | null = TESTFLIGHT_URL): { href: 
 // Every link to showrecorder.app is tagged, so PostHog (Owned Sites) shows the visits this site sent.
 const SHOWRECORDER_URL = "https://showrecorder.app";
 
-// `campaign` says where the link is: "landing" for the page, "llms" for /llms.txt.
-export function showRecorderLink(path = "/", campaign: "landing" | "llms" = "landing"): string {
+// `campaign` says where the link is: "landing" for the home page, "privacy", "support" and "virtual-soundcheck" for
+// those pages, "llms" for /llms.txt.
+export type Campaign = "landing" | "privacy" | "support" | "virtual-soundcheck" | "llms";
+
+export function showRecorderLink(path = "/", campaign: Campaign = "landing"): string {
   return `${SHOWRECORDER_URL}${path}?utm_source=soundcheckplayer&utm_campaign=${campaign}`;
 }
+
+// Where people ask for help, and the contact on /privacy and /support. Every contact link reads this one constant.
+export const SUPPORT_CONTACT_URL = `mailto:${CONTACT_EMAIL}`;
 
 // The crawlers that feed AI search and assistants, named in robots.txt so the policy is explicit: all of them may
 // read the site. The same list as showrecorder.app; training crawlers (Google-Extended, Applebot-Extended, CCBot)
