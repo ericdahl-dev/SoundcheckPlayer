@@ -38,6 +38,8 @@ targets:
         product: MixerSwitch
       - package: SoundcheckKit
         product: ShowTakes
+      - package: SoundcheckKit
+        product: PlayerLayout
       - package: ShowKit
         product: Shows
       - package: ShowKit

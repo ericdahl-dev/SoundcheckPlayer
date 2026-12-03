@@ -2,6 +2,7 @@ import Meters
 import MixerLink
 import MixerSwitch
 import Playback
+import PlayerLayout
 import Shows
 import ShowTakes
 import SwiftUI
@@ -95,11 +96,27 @@ struct PlayerScreen: View {
     }
 
     private var meters: some View {
-        MeterGrid(model: isCurrent ? player.meterModel : idleMeters, sources: sources, compact: isLandscapePhone)
-            .overlay { LaneMarks(lanes: lanes, outputs: isCurrent ? player.snapshot.output?.channelCount : nil) }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .frame(maxHeight: .infinity)
+        GeometryReader { geometry in
+            // ShowKit's chips when every name fits one at a readable size; else the names go up the lanes, or show for
+            // the lane being touched (#53).
+            let layout = MeterLaneLayout(channelCount: lanes.count, availableWidth: geometry.size.width)
+            let style = LaneNames.style(layout: layout, meterHeight: geometry.size.height - LaneNameMarks.labelHeight,
+                                        names: lanes.map(\.name), compact: isLandscapePhone)
+            // Off ShowKit's chips, a compact grid draws each lane's number on a Mixer-color bar, as with more than 8
+            // lanes; with 8 or fewer it would draw its own chip too, so it gets no names and the marks speak them.
+            let showKitNames = style == .underLanes || lanes.count > LaneNames.compactNamedLanes
+            MeterGrid(model: isCurrent ? player.meterModel : idleMeters, sources: showKitNames ? sources : [],
+                      compact: style == .underLanes ? isLandscapePhone : true)
+                .overlay { LaneMarks(lanes: lanes, outputs: isCurrent ? player.snapshot.output?.channelCount : nil) }
+                .overlay {
+                    if style != .underLanes {
+                        LaneNameMarks(lanes: lanes, colors: sources.map(\.color), style: style, speaks: !showKitNames)
+                    }
+                }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxHeight: .infinity)
     }
 
     /// Each lane's label: the Stem's name on its Mixer color, or a dash where there's no Stem.
@@ -255,6 +272,101 @@ private struct LaneMarks: View {
     }
 }
 
+/// Stem names written up the lanes, or the touched lane's name, when ShowKit's chips would cut them short (#53).
+/// Placed with the grid's own `MeterLaneLayout`, like `LaneMarks`.
+private struct LaneNameMarks: View {
+    let lanes: [MeterLane]
+    let colors: [MixerColor]
+    let style: LaneNameStyle
+    /// Whether VoiceOver hears the names here: when the grid was given none.
+    let speaks: Bool
+
+    /// The lane's number and color bar under the meter, which the names stay above.
+    static let labelHeight = 26.0
+
+    @State private var touched: Int?
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let layout = MeterLaneLayout(channelCount: lanes.count, availableWidth: width)
+            let meterBottom = geometry.size.height - Self.labelHeight
+            switch style {
+            case .alongLanes(let size):
+                // The rule keeps chips in the meter's foot when it can; at the floor size (a short Mac window) a longer
+                // name takes more of the meter rather than being cut short.
+                let longest = meterBottom - 4
+                ForEach(lanes.filter { $0.name != nil }, id: \.channel) { lane in
+                    let name = lane.name ?? ""
+                    let length = min(LaneNames.chipLength(of: name, pointSize: size), longest)
+                    let x = LaneNames.laneStart(lane.channel - 1, layout: layout, width: width) + layout.laneWidth / 2
+                    chip(name, color: color(lane), size: size)
+                        .frame(width: length, height: layout.laneWidth - 2)
+                        .rotationEffect(.degrees(-90))
+                        .position(x: x, y: meterBottom - 2 - length / 2)
+                        .opacity(lane.kind == .playing ? 1 : 0.5)
+                }
+                .allowsHitTesting(false)
+            case .onTouch:
+                Color.clear
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 0)
+                        .onChanged { touched = LaneNames.lane(atX: $0.location.x, layout: layout, width: width) }
+                        .onEnded { _ in touched = nil })
+                if let touched, lanes.indices.contains(touched), let name = lanes[touched].name {
+                    let x = LaneNames.laneStart(touched, layout: layout, width: width) + layout.laneWidth / 2
+                    chip(name, color: color(lanes[touched]), size: LaneNames.fullSize + 4)
+                        .fixedSize()
+                        .padding(.vertical, 4)
+                        .position(x: min(max(x, 60), width - 60), y: 24)
+                        .allowsHitTesting(false)
+                }
+            case .underLanes:
+                EmptyView()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityHidden(!speaks)
+    }
+
+    private func color(_ lane: MeterLane) -> MixerColor {
+        colors.indices.contains(lane.channel - 1) ? colors[lane.channel - 1] : MixerColor(hue: .white, inverted: false)
+    }
+
+    /// The name on its Mixer color, drawn as ShowKit draws a chip.
+    private func chip(_ name: String, color: MixerColor, size: Double) -> some View {
+        Text(name)
+            .font(.system(size: size, weight: .semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .padding(.horizontal, 4)
+            .foregroundStyle(color.inverted ? Color.black : color.chipColor)
+            .background(color.inverted ? color.chipColor : Color.screenBackground.opacity(0.85), in: RoundedRectangle(cornerRadius: 3))
+            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(color.chipColor.opacity(0.6)))
+    }
+
+    private var spoken: String {
+        lanes.compactMap { lane in lane.name.map { "Channel \(lane.channel), \($0)." } }.joined(separator: " ")
+    }
+}
+
+extension MixerColor {
+    /// ShowKit's chip colors (its `swiftUIColor` isn't public).
+    fileprivate var chipColor: Color {
+        switch hue {
+        case .off: .secondary
+        case .red: .red
+        case .green: .green
+        case .yellow: .yellow
+        case .blue: .blue
+        case .magenta: .pink
+        case .cyan: .cyan
+        case .white: .primary
+        }
+    }
+}
+
 /// The Markers' names above the bar, each a jump; the one playing is filled.
 private struct MarkerStrip: View {
     let markers: [Player.NamedMarker]
@@ -290,10 +402,13 @@ private struct MarkerStrip: View {
                             .id(index)
                         }
                     }
-                    .padding(.horizontal)
                 }
+                // A side gutter inside the scroll (#53): the first and last chips scroll fully into view, clear of the
+                // edge, and the playing one lines up at the gutter. Centered, it cut the first chip off in the
+                // landscape column.
+                .contentMargins(.horizontal, 16, for: .scrollContent)
                 .onChange(of: here) { _, index in
-                    if let index { withAnimation { reader.scrollTo(index, anchor: .center) } }
+                    if let index { withAnimation { reader.scrollTo(index, anchor: .leading) } }
                 }
             }
         }
