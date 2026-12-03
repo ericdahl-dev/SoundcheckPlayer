@@ -4,10 +4,10 @@ import Testing
 
 @Suite("The transport's Marker jumps and progress line (#67)")
 struct TransportRulesTests {
-    @Test("No Markers (a Folder of Stems): the Marker jumps are dimmed but stay in place; with Markers they're live once loaded")
+    @Test("No Markers (a Folder of Stems, or a Take without any): the Marker buttons skip -10 s / +10 s, live once loaded (#68); with Markers they're Marker jumps, live once loaded")
     func markerJumps() {
-        #expect(TransportRules.markerJumps(markerCount: 0, isLoaded: true) == .dimmed)
-        #expect(TransportRules.markerJumps(markerCount: 0, isLoaded: false) == .dimmed)
+        #expect(TransportRules.markerJumps(markerCount: 0, isLoaded: true) == .skips(live: true))
+        #expect(TransportRules.markerJumps(markerCount: 0, isLoaded: false) == .skips(live: false), "full color, live after Play")
         #expect(TransportRules.markerJumps(markerCount: 5, isLoaded: true) == .live)
         #expect(TransportRules.markerJumps(markerCount: 5, isLoaded: false) == .waiting, "full color, live after Play")
     }

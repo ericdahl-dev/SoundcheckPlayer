@@ -142,6 +142,8 @@ final class Player {
     func jumpToStart() { controller.jumpToStart(); refresh() }
     func nextMarker() { controller.nextMarker(); refresh() }
     func previousMarker() { controller.previousMarker(); refresh() }
+    /// Back (negative) or forward by `seconds`, on a Folder of Stems or a Take with no Markers (#68).
+    func skip(seconds: Double) { controller.skip(seconds: seconds); refresh() }
     /// The stereo prep preview on a phone or headphones (#39), offered when the snapshot says so.
     func setPreview(_ on: Bool) { controller.setPreview(on); refresh() }
 

@@ -155,6 +155,51 @@ struct PlaybackControllerTests {
         #expect(device.pull(frameCount: 3)[0] == [120_000, 120_001, 120_002])
     }
 
+    @Test("A skip moves exactly 10 s in Take frames, back or forward, playing or paused, clamped to the start and the end (#68)")
+    func skipTen() throws {
+        let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 1)
+        let player = controller(device)
+        try player.load(rampTake(frames: 1_440_000))  // 30 s
+        player.jump(toFrame: 600_000)
+
+        // Paused: forward lands on the exact sample 10 s on, and stays paused.
+        player.skip(seconds: 10)
+        player.feed()
+        _ = device.pull(frameCount: 1)
+        player.feed()
+        #expect(player.snapshot().state == .paused)
+        #expect(player.snapshot().position == 1_080_000)
+        player.play()
+        #expect(device.pull(frameCount: 3)[0] == [1_080_000, 1_080_001, 1_080_002])
+
+        // Playing: back 10 s from 1_080_003 and it goes on playing.
+        player.skip(seconds: -10)
+        player.feed()
+        _ = device.pull(frameCount: 1)
+        player.feed()
+        #expect(player.snapshot().state == .playing)
+        #expect(device.pull(frameCount: 3)[0] == [600_003, 600_004, 600_005])
+
+        // Clamped: 5 s from the start goes to 0; 4 s from the end goes to the end.
+        player.pause()
+        player.jump(toFrame: 240_000)
+        player.skip(seconds: -10)
+        #expect(player.snapshot().position == 0)
+        player.jump(toFrame: 1_440_000 - 192_000)
+        player.skip(seconds: 10)
+        #expect(player.snapshot().position == 1_440_000)
+    }
+
+    @Test("A skip counts 10 s at the Take's own rate: 441 000 frames in a 44.1 kHz Take (#68)")
+    func skipAtTakeRate() throws {
+        let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 1, sampleRate: 44_100)
+        let player = controller(device)
+        try player.load(PlaybackItem(stems: [.init(usbChannels: [1]) { _ in ArrayStem(base: 0, frames: 882_000) }],
+                                     sampleRate: 44_100, lengthFrames: 882_000, sourceRates: [44_100]))
+        player.skip(seconds: 10)
+        #expect(player.snapshot().position == 441_000)
+    }
+
     @Test("Next Marker goes to the first after the position, or the end; previous skips one just passed within 2 s")
     func markerRules() throws {
         let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 1)
