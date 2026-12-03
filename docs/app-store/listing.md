@@ -9,6 +9,8 @@ A first draft of the App Store listing for SoundcheckPlayer, written against the
 - **Privacy Policy URL:** https://soundcheckplayer.app/privacy
 - **Support URL:** https://soundcheckplayer.app/support
 
+- **"Virtual soundcheck" is the main phrase to target wherever allowed.** If App Review rejects the subtitle over the trademark, the [fallback set](#fallback-if-app-review-rejects-the-subtitle) applies.
+
 Open questions 1, 2, 6 and 7 are marked decided below.
 
 Rules this draft follows:
@@ -50,8 +52,11 @@ Rules this draft follows:
 | **Play a multitrack back into your mixer over USB, each stem on its own channel, and mix the band without the band. ShowRecorder Takes or a folder of stems from any DAW.** (pick) | 167 |
 | Last night's show, back on its own channels: play your stems from an iPhone, iPad or Mac into the mixer over USB, jump to a Marker and work on the mix with no band. | 164 |
 | Learn the show on the way in: preview every stem on your phone, then plug into the mixer and play each one back on its own channel. Works with stems from any DAW. | 162 |
+| Run a virtual soundcheck with no band on stage: play a multitrack back into your mixer over USB, each stem on its own channel. ShowRecorder Takes or stems from any DAW. (with the phrase; added 2026-12-03) | 168 |
 
 **Pick: the first.** It leads with what the app does and tells people who don't use ShowRecorder that their DAW's stems play too. With "Virtual Soundcheck" as the subtitle, this is the first place on the page that says how the app works, so the pick matters more than it did.
+
+**The variant with the phrase** (the fourth row, 168 characters) is written for the [fallback set](#fallback-if-app-review-rejects-the-subtitle), where the subtitle no longer says "virtual soundcheck". I recommend it for the primary set too: it says the same things as the first, and Eric's direction (2026-12-03) is to use the phrase wherever allowed. The gain is recognition by the reader only, since promotional text is not known to count in search, and the phrase then appears twice near the top of the page. The first row stays the pick until Eric says to switch.
 
 It says "your mixer", never a model. The second option names the Mac: use it only if the Mac app ships with the iOS one (open question 5).
 
@@ -72,9 +77,9 @@ soundcheck,virtual,player,playback,multi,track,usb,foh,live,sound,audio,band,chu
 
 ## Description (4000)
 
-3408 characters. Written for a live-sound engineer: what it does first, then what you need. Capitalized words (Stem, Take, Show, Marker) follow `GLOSSARY.md`, as ShowRecorder's listing does.
+3414 characters. Written for a live-sound engineer: what it does first, then what you need. The first line uses "virtual soundcheck" as a plain description of the job (Eric, 2026-12-03: it is the main phrase to target wherever allowed). It is never the app's name, and nothing in the text suggests a link to Yamaha. Capitalized words (Stem, Take, Show, Marker) follow `GLOSSARY.md`, as ShowRecorder's listing does.
 
-Play a multitrack back into your mixer over USB, each Stem on its own channel, from an iPhone, iPad or Mac. Mix the band without the band: a virtual soundcheck with no DAW session to build.
+Run a virtual soundcheck from your iPhone, iPad or Mac: play a multitrack back into your mixer over USB, each Stem on its own channel. Mix the band without the band, with no DAW session to build.
 
 Pick a Take recorded with ShowRecorder, or a folder of Stems exported from any DAW. SoundcheckPlayer sends each one to the USB return of its channel, so the mixer hears the show the way it was played.
 
@@ -140,6 +145,21 @@ SoundcheckPlayer is not affiliated with or endorsed by Behringer or Music Tribe.
 - **VoiceOver.** The meters and controls have labels in code, but nobody has recorded a VoiceOver pass, so the description does not claim it.
 - **Looping, playlists, a click, mixing in the app.** Not in the app.
 - **Ratings, reviews, quotes, download counts.** There are none to quote.
+
+## Fallback if App Review rejects the subtitle
+
+**Use this set only if App Review rejects "Virtual Soundcheck" as the subtitle over the trademark** (Eric, 2026-12-03, relayed through showrecorder-ob2). The phrase leaves the subtitle and stays everywhere else it is allowed.
+
+| Field | Fallback text | Characters |
+|---|---|---|
+| Name | SoundcheckPlayer: Multitrack (unchanged) | 28 / 30 |
+| Subtitle | Play stems back into the mixer | 30 / 30 |
+| Promotional text | Run a virtual soundcheck with no band on stage: play a multitrack back into your mixer over USB, each stem on its own channel. ShowRecorder Takes or stems from any DAW. | 168 / 170 |
+| Keywords | `soundcheck,virtual,player,playback,multi,track,usb,foh,live,sound,audio,band,church,worship,daw,wav` | 99 / 100 |
+| Description | unchanged: its first line already says "virtual soundcheck" | 3414 / 4000 |
+
+- **The keyword field must hold both "virtual" and "soundcheck" in this set.** With this subtitle they are in no other searched field. If open question 15 (a) has been taken by then, put "soundcheck" back: the field above is the one to use, and "stems" and "mixer" come out again because the subtitle holds them.
+- If App Review objects to the phrase in the description or the promotional text as well, that is a new question for Eric, not covered here.
 
 ## Categories
 
