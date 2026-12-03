@@ -1,0 +1,33 @@
+/// The player screen's transport (#67), as on ShowRecorder's record screen: Start, the Marker jumps either side of an
+/// 88 pt Play, and a progress line with a tick at each Marker.
+public enum TransportRules {
+    public enum MarkerJumps: Equatable, Sendable {
+        /// Jumps to the Markers.
+        case live
+        /// Markers, but nothing loaded yet: full color, live after Play.
+        case waiting
+        /// No Markers (a Folder of Stems): dimmed to 40%, in place, so Play never moves.
+        case dimmed
+    }
+
+    public static func markerJumps(markerCount: Int, isLoaded: Bool) -> MarkerJumps {
+        markerCount == 0 ? .dimmed : isLoaded ? .live : .waiting
+    }
+
+    /// Where playback is, from 0 to 1 of the length.
+    public static func progress(position: Int, length: Int) -> Double {
+        guard length > 0 else { return 0 }
+        return min(max(Double(position) / Double(length), 0), 1)
+    }
+
+    /// Each Marker within the length, as a share of it, for the ticks on the progress line.
+    public static func ticks(markers: [Int], length: Int) -> [Double] {
+        guard length > 0 else { return [] }
+        return markers.filter { (0...length).contains($0) }.map { Double($0) / Double(length) }
+    }
+
+    /// The index of the Marker playing: the last at or before `position` (Markers in order); nil before the first.
+    public static func markerPlaying(markers: [Int], position: Int) -> Int? {
+        markers.lastIndex { $0 <= position }
+    }
+}

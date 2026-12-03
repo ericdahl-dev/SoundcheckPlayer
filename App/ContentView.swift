@@ -1,3 +1,4 @@
+import Appearance
 import MixerLink
 import MixerSwitch
 import Shows
@@ -16,7 +17,7 @@ struct ContentView: View {
     @State private var player = Player()
     @State private var routing = MixerRouting()
     @State private var choosingFolder = false
-    @State private var showingMixer = false
+    @State private var showingSettings = false
 
     var body: some View {
         NavigationStack {
@@ -80,22 +81,23 @@ struct ContentView: View {
                 if library.hasFolder {
                     Button("Folder") { choosingFolder = true }
                 }
-                Button("Mixer") { showingMixer = true }
+                Button { showingSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                 #if os(macOS)
                 OutputMenu(outputs: player.outputs)
                 #endif
             }
-            .sheet(isPresented: $showingMixer) { MixerView(routing: routing) }
+            .sheet(isPresented: $showingSettings) { SettingsSheet(routing: routing) }
             .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
                 if case .success(let url) = result { library.choose(url) }
             }
             .task { await library.reload() }
+            // On each list; the player screen has it in its alert slot (#36, #67).
+            .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player).padding(.horizontal) }
             .safeAreaInset(edge: .bottom) {
                 if let problem = library.problem { Text(problem).font(.footnote).foregroundStyle(.red).padding() }
             }
         }
-        // On the stack, not the root, so it shows on every pushed screen too: Take, folder and player (#36).
-        .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player) }
+        .appearanceRoot()
     }
 
     /// Where ShowRecorder keeps its Shows on this platform.
@@ -131,6 +133,7 @@ struct TakesView: View {
             }
         }
         .navigationTitle(show.name)
+        .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player).padding(.horizontal) }
         .task {
             let opened = await library.takes(of: show)
             opened.access?.end()  // only listing; playing opens the folder again and holds it
@@ -187,10 +190,7 @@ struct StemFolderView: View {
     @State private var showingChannels = false
 
     var body: some View {
-        PlayerScreen(content: content, player: player, routing: routing) { play() }
-            .toolbar {
-                Button("Edit channels") { showingChannels = true }
-            }
+        PlayerScreen(content: content, player: player, routing: routing, start: { play() }, editChannels: { showingChannels = true })
             .sheet(isPresented: $showingChannels, onDismiss: { Task { assignments = await library.assignments(for: folder) } }) {
                 ChannelMappingScreen(folder: folder, library: library, outputCount: player.snapshot.output?.channelCount)
             }
@@ -201,7 +201,7 @@ struct StemFolderView: View {
         PlayerContent(title: folder.name, subtitle: "\(folder.files.count) Stems", folder: folder.folder,
                       stems: assignments.filter { !$0.channels.isEmpty }.map {
                           .init(name: ($0.file as NSString).deletingPathExtension, usbChannels: $0.channels)
-                      })
+                      }, isFolder: true)
     }
 
     private func play() {
@@ -242,46 +242,65 @@ struct StartDialog: ViewModifier {
 struct RestoreBanner: View {
     let routing: MixerRouting
     let player: Player
+    @Environment(\.appearanceMode) private var mode
 
     var body: some View {
         if let pending = routing.pending, !player.isPlaying {
-            HStack {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.black)
+            // Palette's warning pair (#67): solid fill and high-contrast text, readable in sunlight.
+            let tones = Tones(mode: mode)
+            let text = tones.text(.alertWarning)
+            HStack(spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     let summary = pending.change.summary
-                    Text("\(summary) \(ChannelWording.isPlural(summary) ? "are" : "is") still playing from USB.").font(.subheadline)
+                    Text("\(summary) \(ChannelWording.isPlural(summary) ? "are" : "is") still playing from USB.")
+                        .font(.callout.weight(.medium))
                     if let problem = routing.restoreProblem {
                         Text(problem).font(.footnote)
                     }
                 }
-                .foregroundStyle(.black)
-                Spacer()
+                Spacer(minLength: 4)
                 Button {
                     Task { await routing.restore() }
                 } label: {
-                    if routing.isRestoring { ProgressView() } else { Text("Restore") }
+                    Group { if routing.isRestoring { ProgressView() } else { Text("Restore") } }.frame(minHeight: 30)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(text)
+                .foregroundStyle(tones.fill(.alertWarning))
                 .disabled(routing.isRestoring)
                 Menu {
                     Button("I put them back myself") { routing.forgetPending() }
-                } label: { Image(systemName: "ellipsis.circle").foregroundStyle(.black).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                } label: { Image(systemName: "ellipsis.circle").tapTarget() }
                 .accessibilityLabel("More")
             }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-            .background(.yellow)
+            .foregroundStyle(text)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 56)
+            .background(tones.fill(.alertWarning), in: RoundedRectangle(cornerRadius: 10))
         }
     }
 }
 
-/// The Mixer's address, with Find Mixers on the current network.
+/// The Mixer's address, with Find Mixers on the current network, as a sheet.
 struct MixerView: View {
-    @Bindable var routing: MixerRouting
+    let routing: MixerRouting
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
+            MixerForm(routing: routing)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .appearanceRoot()
+    }
+}
+
+/// The Mixer's address and Find Mixers, in the Mixer sheet and Settings.
+struct MixerForm: View {
+    @Bindable var routing: MixerRouting
+
+    var body: some View {
             Form {
                 Section("X-Air mixer (XR18, MR18)") {
                     TextField("Address", text: $routing.address)
@@ -301,8 +320,6 @@ struct MixerView: View {
                 }
             }
             .navigationTitle("Mixer")
-            .toolbar { Button("Done") { dismiss() } }
-        }
     }
 }
 

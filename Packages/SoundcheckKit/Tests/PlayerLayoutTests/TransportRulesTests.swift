@@ -1,0 +1,30 @@
+import Testing
+
+@testable import PlayerLayout
+
+@Suite("The transport's Marker jumps and progress line (#67)")
+struct TransportRulesTests {
+    @Test("No Markers (a Folder of Stems): the Marker jumps are dimmed but stay in place; with Markers they're live once loaded")
+    func markerJumps() {
+        #expect(TransportRules.markerJumps(markerCount: 0, isLoaded: true) == .dimmed)
+        #expect(TransportRules.markerJumps(markerCount: 0, isLoaded: false) == .dimmed)
+        #expect(TransportRules.markerJumps(markerCount: 5, isLoaded: true) == .live)
+        #expect(TransportRules.markerJumps(markerCount: 5, isLoaded: false) == .waiting, "full color, live after Play")
+    }
+
+    @Test("The progress line: where playback is, and a tick at each Marker, as shares of the length")
+    func progress() {
+        #expect(TransportRules.progress(position: 24_000, length: 96_000) == 0.25)
+        #expect(TransportRules.progress(position: 200_000, length: 96_000) == 1, "never past the end")
+        #expect(TransportRules.progress(position: 10, length: 0) == 0, "nothing to play")
+        #expect(TransportRules.ticks(markers: [0, 48_000, 96_000, 120_000], length: 96_000) == [0, 0.5, 1])
+    }
+
+    @Test("The Marker playing: the last one at or before the position; none before the first")
+    func markerPlaying() {
+        #expect(TransportRules.markerPlaying(markers: [100, 200, 300], position: 250) == 1)
+        #expect(TransportRules.markerPlaying(markers: [100, 200, 300], position: 200) == 1)
+        #expect(TransportRules.markerPlaying(markers: [100, 200, 300], position: 50) == nil)
+        #expect(TransportRules.markerPlaying(markers: [], position: 50) == nil)
+    }
+}

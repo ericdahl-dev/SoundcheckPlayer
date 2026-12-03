@@ -52,6 +52,8 @@ targets:
         product: MixerLink
       - package: ShowKit
         product: Meters
+      - package: ShowKit
+        product: Appearance
     entitlements:
       path: App/SoundcheckPlayer.entitlements
       properties:

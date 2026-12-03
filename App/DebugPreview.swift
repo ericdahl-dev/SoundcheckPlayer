@@ -3,6 +3,7 @@ import AudioIO
 import Foundation
 import Shows
 import ShowTakes
+import StemFolder
 import SwiftUI
 #if os(iOS)
 import UIKit
@@ -11,6 +12,8 @@ import UIKit
 /// Debug-only launch arguments for checking the player screen by eye (#25). Never in a Release build.
 /// - `-previewTake <folder>`: opens the first Take of the first Show in `<folder>` (a full path, or one inside the app's
 ///   Documents) on the player screen.
+/// - `-previewFolder <folder>`: opens that Folder of Stems instead, on the channels the rules give it (#67).
+/// - `-previewTakeNumber <n>`: that Take of the Show, not the first.
 /// - `-previewOutputs <n>`: plays to a silent fake interface with `n` outputs, pulled by a timer, instead of the real
 ///   output, so every meter moves without a sound.
 /// - `-previewAutoplay YES`: presses Play.
@@ -37,6 +40,10 @@ enum DebugPreview {
             : URL.documentsDirectory.appending(path: name, directoryHint: .isDirectory)
     }
 
+    static var stemFolder: URL? {
+        UserDefaults.standard.string(forKey: "previewFolder").map { URL(filePath: $0, directoryHint: .isDirectory) }
+    }
+
     static var autoplay: Bool { UserDefaults.standard.bool(forKey: "previewAutoplay") }
 
     @MainActor
@@ -50,15 +57,26 @@ enum DebugPreview {
     }
 }
 
-/// The player screen alone, on the `-previewTake` Take, playing without the start flow.
+/// The player screen alone, on the `-previewTake` Take or `-previewFolder` folder, playing without the start flow.
 struct DebugPreviewScreen: View {
     @State private var player = Player()
     @State private var routing = MixerRouting()
     @State private var take: ShowTake?
+    @State private var folder: (summary: StemFolderSummary, assignments: [ChannelAssignment])?
 
     var body: some View {
         NavigationStack {
-            if let take {
+            if let folder {
+                let content = PlayerContent(
+                    title: folder.summary.name, subtitle: "\(folder.summary.files.count) Stems", folder: folder.summary.folder,
+                    stems: folder.assignments.filter { !$0.channels.isEmpty }.map {
+                        .init(name: ($0.file as NSString).deletingPathExtension, usbChannels: $0.channels)
+                    }, isFolder: true)
+                PlayerScreen(content: content, player: player, routing: routing) {
+                    player.play(folder.summary, assignments: folder.assignments, access: nil)
+                }
+                .task { if DebugPreview.autoplay { player.play(folder.summary, assignments: folder.assignments, access: nil) } }
+            } else if let take {
                 PlayerScreen(content: PlayerContent(take: take, show: take.contents.metadata.show), player: player, routing: routing) {
                     player.play(take, access: nil)
                 }
@@ -67,11 +85,21 @@ struct DebugPreviewScreen: View {
                 Text("No Take in \(DebugPreview.takeFolder?.path ?? "the preview folder").")
             }
         }
+        .appearanceRoot()
         .task {
             DebugPreview.turnIfAsked()
+            if let url = DebugPreview.stemFolder {
+                let summary = StemFolderSummary(name: url.lastPathComponent, folder: url, files: StemFolderScan.audioFiles(in: url))
+                let assignments = ChannelMapping(probe: AudioFileProbe(), store: SavedMappingStore(defaults: .standard))
+                    .load(url, files: summary.files).assignments
+                folder = (summary, assignments)
+                return
+            }
             guard let picked = DebugPreview.takeFolder else { return }
             let folder = ShowRecorderFolder(picked: picked)
-            take = folder.shows().first.flatMap { folder.takes(ofShow: $0.name).first }
+            let takes = folder.shows().first.map { folder.takes(ofShow: $0.name) } ?? []
+            let number = UserDefaults.standard.integer(forKey: "previewTakeNumber")
+            take = takes.first { $0.contents.metadata.take == number } ?? takes.first
         }
     }
 }
