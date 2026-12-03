@@ -97,7 +97,7 @@ final class Player {
             startTicker()
         } catch {
             stop()
-            notice = "Couldn't play: \(PlaybackController.describe(error))"
+            notice = "Couldn't start playing. Check that the audio interface is connected, then press Play again."
         }
     }
 
