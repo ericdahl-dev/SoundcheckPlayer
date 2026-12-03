@@ -82,12 +82,12 @@ struct ChannelRulesTests {
         ])
     }
 
-    @Test("A numbered stereo file whose next channel is taken moves to the lowest free pair, and says so")
-    func pairDidNotFit() {
+    @Test("A numbered stereo file whose next channel is another file's number: track numbers, packed in order (#62)")
+    func pairCollidesMeansTrackOrder() {
         let result = ChannelRules.automatic([stereo("03 Keys.wav"), mono("04 Gtr.wav")])
         #expect(result == [
-            ChannelAssignment(file: "03 Keys.wav", channels: [1, 2], note: .pairDidNotFit(3)),
-            ChannelAssignment(file: "04 Gtr.wav", channels: [4]),
+            ChannelAssignment(file: "03 Keys.wav", channels: [1, 2]),
+            ChannelAssignment(file: "04 Gtr.wav", channels: [3]),
         ])
     }
 
@@ -103,6 +103,51 @@ struct ChannelRulesTests {
         let result = ChannelRules.automatic(files, channelLimit: 3)
         #expect(result.map(\.channels) == [[1], [2], [3], []])
         #expect(result.last?.note == .noFreeChannel)
+    }
+
+    @Test("A numbered stereo file colliding with the next number means track numbers: files pack in number order (#62)")
+    func trackOrder() {
+        // Scarlett (Cambridge-MT): names and channel counts only, no audio.
+        let files = [stereo("01_Drums.wav"), stereo("02_Percussion1.wav"), stereo("03_Percussion2.wav"), stereo("04_Cymbals.wav"),
+                     mono("05_Maracas.wav"), mono("06_Cabasa.wav"), mono("07_Bass1.wav"), mono("08_Bass2.wav"),
+                     stereo("09_Piano1.wav"), stereo("10_Piano2.wav"), stereo("11_ElecPianoPad.wav"), stereo("12_Synth.wav"),
+                     stereo("13_Strings.wav")]
+        #expect(ChannelRules.automatic(files.reversed()) == [
+            ChannelAssignment(file: "01_Drums.wav", channels: [1, 2]),
+            ChannelAssignment(file: "02_Percussion1.wav", channels: [3, 4]),
+            ChannelAssignment(file: "03_Percussion2.wav", channels: [5, 6]),
+            ChannelAssignment(file: "04_Cymbals.wav", channels: [7, 8]),
+            ChannelAssignment(file: "05_Maracas.wav", channels: [9]),
+            ChannelAssignment(file: "06_Cabasa.wav", channels: [10]),
+            ChannelAssignment(file: "07_Bass1.wav", channels: [11]),
+            ChannelAssignment(file: "08_Bass2.wav", channels: [12]),
+            ChannelAssignment(file: "09_Piano1.wav", channels: [13, 14]),
+            ChannelAssignment(file: "10_Piano2.wav", channels: [15, 16]),
+            ChannelAssignment(file: "11_ElecPianoPad.wav", channels: [17, 18]),
+            ChannelAssignment(file: "12_Synth.wav", channels: [19, 20]),
+            ChannelAssignment(file: "13_Strings.wav", channels: [21, 22]),
+        ])
+    }
+
+    @Test("In track order, unnumbered files follow the last numbered channel in natural order")
+    func trackOrderThenUnnumbered() {
+        let result = ChannelRules.automatic([mono("Click.wav"), stereo("01 Drums.wav"), mono("02 Bass.wav"), stereo("Ambience.wav")])
+        #expect(result == [
+            ChannelAssignment(file: "01 Drums.wav", channels: [1, 2]),
+            ChannelAssignment(file: "02 Bass.wav", channels: [3]),
+            ChannelAssignment(file: "Ambience.wav", channels: [5, 6]),
+            ChannelAssignment(file: "Click.wav", channels: [4]),
+        ])
+    }
+
+    @Test("A folder numbered by channel, with stereo pairs, stays as channels")
+    func channelNumberedStereoPairs() {
+        let result = ChannelRules.automatic([mono("01 Kick.wav"), stereo("03 OH.wav"), mono("05 Snare.wav")])
+        #expect(result == [
+            ChannelAssignment(file: "01 Kick.wav", channels: [1]),
+            ChannelAssignment(file: "03 OH.wav", channels: [3, 4]),
+            ChannelAssignment(file: "05 Snare.wav", channels: [5]),
+        ])
     }
 
     @Test("A 2-track mix alone goes to channels 1 and 2")
