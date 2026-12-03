@@ -51,5 +51,51 @@ struct SecondFolderTests {
         #expect(played.out[0].allSatisfy { $0 == 0.5 }, "the Device copy, from the second folder")
         #expect(played.status == "2 outputs at 48 kHz.")
     }
+    @Test("Both copies with Gaps, one in each folder: the Gaps play as silence and the status says so")
+    func gapsOnBothCopies() throws {
+        let (documents, shows) = try showRecorderDocuments()
+        let drive = try FixtureShow.folder()
+        let rate = FixtureShow.rate
+        let frames = 4 * rate
+        let deviceGap = rate..<(2 * rate)
+        let driveGap = (2 * rate)..<(3 * rate)
+        let gaps: [TakeMetadata.Gap] = [.init(copy: .device, start: deviceGap.lowerBound, end: deviceGap.upperBound),
+                                        .init(copy: .drive, start: driveGap.lowerBound, end: driveGap.upperBound)]
+        try FixtureShow.writeTake(in: shows, stems: [.init(usbChannel: 1, levels: [0.5])], frames: frames, silent: [deviceGap], gaps: gaps)
+        try FixtureShow.writeTake(in: drive, stems: [.init(usbChannel: 1, levels: [0.5])], frames: frames, silent: [driveGap], gaps: gaps)
+        let played = try play(ShowRecorderFolder(picked: documents, other: drive), frames: frames)
+        #expect(played.out[0][deviceGap].allSatisfy { $0 == 0 })
+        #expect(played.status == "2 outputs at 48 kHz. Both copies have Gaps: 0:01–0:02 plays as silence.")
+    }
+
+    @Test("The second folder is offered for the Copy the first lacks, and never for a folder of Stems from a DAW")
+    func whichCopyIsOffered() throws {
+        let (documents, shows) = try showRecorderDocuments()
+        try FixtureShow.writeTake(in: shows, stems: [.init(usbChannel: 1, levels: [0.5])])
+        let drive = try FixtureShow.folder()
+        try FixtureShow.writeTake(in: drive, stems: [.init(usbChannel: 1, levels: [0.5])])
+        let both = try FixtureShow.folder()
+        try FixtureShow.writeTake(in: both.appending(path: "Shows"), stems: [.init(usbChannel: 1, levels: [0.5])])
+        try FixtureShow.writeTake(in: both, stems: [.init(usbChannel: 1, levels: [0.5])])
+        let daw = try FixtureShow.folder()
+        try Data().write(to: daw.appending(path: "Kick.wav"))
+
+        #expect(ShowRecorderFolder(picked: documents).missingCopy == .drive)
+        #expect(ShowRecorderFolder(picked: shows).missingCopy == .drive)
+        #expect(ShowRecorderFolder(picked: drive).missingCopy == .device)
+        #expect(ShowRecorderFolder(picked: both).missingCopy == nil)
+        #expect(ShowRecorderFolder(picked: daw).missingCopy == nil)
+    }
+
+    @Test("With no second folder, the folder reads exactly as before")
+    func noSecondFolder() throws {
+        let (documents, shows) = try showRecorderDocuments()
+        try FixtureShow.writeTake(in: shows, stems: [.init(usbChannel: 1, levels: [0.5])])
+        let drive = try FixtureShow.folder()
+        try FixtureShow.writeTake(in: drive, stems: [.init(usbChannel: 1, levels: [0.5])])
+        for picked in [documents, shows, drive] {
+            #expect(ShowRecorderFolder(picked: picked, other: nil) == ShowRecorderFolder(picked: picked))
+        }
+    }
 }
 #endif
