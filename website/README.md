@@ -46,6 +46,7 @@ changes.
 | The page | `app/page.tsx` |
 | Title, description, theme color | `app/layout.tsx` |
 | Styles and tokens (Dark first, light when the system is light) | `app/globals.css` |
+| `/llms.txt`, the facts for AI assistants (only what the page says) | `lib/llms.ts`, `app/llms.txt/route.ts`, `tests/llms.test.ts` |
 | Site URL, TestFlight link, tagged showrecorder.app links | `lib/site.ts` |
 | Beta sign-up (Buttondown) | `lib/signup.ts`, `components/BetaSignup.tsx` |
 | Visit counts (PostHog) | `lib/analytics.ts` |

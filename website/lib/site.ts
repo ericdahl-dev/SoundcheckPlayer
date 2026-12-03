@@ -16,8 +16,8 @@ export function betaCta(testflightUrl: string | null = TESTFLIGHT_URL): { href: 
 
 // Every link to showrecorder.app is tagged, so PostHog (Owned Sites) shows the visits this site sent.
 const SHOWRECORDER_URL = "https://showrecorder.app";
-const SHOWRECORDER_TAGS = "utm_source=soundcheckplayer&utm_campaign=landing";
 
-export function showRecorderLink(path = "/"): string {
-  return `${SHOWRECORDER_URL}${path}?${SHOWRECORDER_TAGS}`;
+// `campaign` says where the link is: "landing" for the page, "llms" for /llms.txt.
+export function showRecorderLink(path = "/", campaign: "landing" | "llms" = "landing"): string {
+  return `${SHOWRECORDER_URL}${path}?utm_source=soundcheckplayer&utm_campaign=${campaign}`;
 }
