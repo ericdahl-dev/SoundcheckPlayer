@@ -68,22 +68,29 @@ final class MixerRouting {
     /// The X32 and M32 listen on UDP 10023 (#104).
     static let x32Port: UInt16 = 10023
 
+    /// Whether this build switches an X32 or M32 (#104): Debug and TestFlight builds, not the App Store build.
+    static let switchesX32 = X32SwitchAvailability.isAvailableInThisBuild
+
     /// The heading over the Mixer's address. It names the X32 and M32 only where their switch is offered.
-    static var addressHeading: String {
-        X32SwitchAvailability.answerInThisBuild == .on ? "Mixer (X-Air; X32 and M32 in testing)" : "X-Air mixer (XR18, MR18)"
+    static let addressHeading = switchesX32 ? "Mixer (X-Air; X32 and M32 in testing)" : "X-Air mixer (XR18, MR18)"
+
+    /// The Mixer at `host`. Where the X32 switch isn't offered, it is asked the X-Air's way on the X-Air's port only,
+    /// exactly as before. Where it is offered, whichever family answers there is used. An X32 switch still waiting
+    /// for its Restore is also asked that way in any build, so an update can't leave it without one.
+    private static func mixer(at host: String) -> any USBReturnControl {
+        let endpoint = MixerEndpoint(host: host, port: xAirPort)
+        if switchesX32 || DefaultsStore().load()?.change.inputBlocks != nil { return DetectingMixerDriver(endpoint: endpoint) }
+        return XAirDriver(endpoint: endpoint)
     }
 
     init() {
         // Mixer Link stays off until a Mixer is set up (#32); an address saved before then is kept.
         let address = UserDefaults.standard.string(forKey: Self.addressKey) ?? ""
         self.address = address
-        // Whichever family answers at the address: the X-Air's port is asked first, and the X32's too (#104). An X32
-        // is read either way, so Play can say what it is; it is switched only where `X32SwitchAvailability` offers it.
         let session = SwitchSession(host: address.isEmpty ? nil : address, store: DefaultsStore()) { host in
-            DetectingMixerDriver(endpoint: MixerEndpoint(host: host, port: Self.xAirPort))
+            Self.mixer(at: host)
         }
-        // Asked at each Play, since the build's environment is found out a moment after launch.
-        session.blockSwitch = { X32SwitchAvailability.answerInThisBuild }
+        session.switchesBlocks = Self.switchesX32
         self.session = session
         flow = StartFlow(session: session)
     }
@@ -107,13 +114,18 @@ final class MixerRouting {
         guard !address.isEmpty else { inputs = []; return }
         isBusyWithInputs = true
         defer { isBusyWithInputs = false }
-        // Which family answers, before anything is asked the X-Air's way. No answer is read as an X-Air, as before.
-        let answering = DetectingMixerDriver(endpoint: MixerEndpoint(host: address, port: Self.xAirPort))
-        _ = try? await answering.identify()
-        switchesInBlocks = answering.family == .x32
-        if switchesInBlocks {
+        // Where the X32 switch is offered, see which family answers before anything is asked the X-Air's way. No
+        // answer is read as an X-Air, as before.
+        var isX32 = false
+        if Self.switchesX32 {
+            let answering = DetectingMixerDriver(endpoint: MixerEndpoint(host: address, port: Self.xAirPort))
+            _ = try? await answering.identify()
+            isX32 = answering.family == .x32
+        }
+        switchesInBlocks = isX32
+        if isX32 {
             inputs = []
-            inputsNote = SwitchWording.sheetNote(X32SwitchAvailability.answerInThisBuild)
+            inputsNote = SwitchWording.blocksOnly
             return
         }
         let mixer = XAirDriver(endpoint: MixerEndpoint(host: address, port: Self.xAirPort))
@@ -210,9 +222,10 @@ final class MixerRouting {
         isSearching = true
         defer { isSearching = false }
         // The X32's port is asked only where its switch is offered (#104).
-        let looksForX32 = X32SwitchAvailability.answerInThisBuild == .on
-        found = await MixerScanner.scan(hosts: network.hosts, ports: looksForX32 ? [Self.xAirPort, Self.x32Port] : [Self.xAirPort])
-        searchMessage = found.isEmpty ? (looksForX32 ? "No mixer answered on this network." : "No X-Air mixer answered on this network.") : nil
+        let ports = Self.switchesX32 ? [Self.xAirPort, Self.x32Port] : [Self.xAirPort]
+        found = await MixerScanner.scan(hosts: network.hosts, ports: ports)
+        let nobody = Self.switchesX32 ? "No mixer answered on this network." : "No X-Air mixer answered on this network."
+        searchMessage = found.isEmpty ? nobody : nil
     }
 }
 

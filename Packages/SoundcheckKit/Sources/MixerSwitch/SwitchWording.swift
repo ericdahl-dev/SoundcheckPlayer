@@ -21,31 +21,13 @@ public enum SwitchWording {
     }
 
     /// Why an X32 or M32 wasn't switched, said before the list of USB returns to set by hand.
-    public static func notOffered(_ answer: X32SwitchAvailability.Answer) -> String {
-        switch answer {
-        case .on, .notInThisBuild:
-            "This mixer is an X32 or M32, and this app doesn't switch its inputs yet, so nothing was switched."
-        case .notChecked:
-            "This mixer is an X32 or M32. Switching its inputs is only in test builds, and the app couldn't check "
-                + "that this is one: open it once with an internet connection. Nothing was switched."
-        }
-    }
-
-    /// The Mixer sheet's line for an X32 or M32, in place of its inputs.
-    public static func sheetNote(_ answer: X32SwitchAvailability.Answer) -> String {
-        switch answer {
-        case .on: blocksOnly
-        case .notInThisBuild: "This mixer is an X32 or M32, and this app doesn't switch its inputs yet."
-        case .notChecked:
-            "This mixer is an X32 or M32. Switching its inputs is only in test builds, and the app couldn't check "
-                + "that this is one: open it once with an internet connection."
-        }
-    }
+    public static let blocksNotOffered =
+        "This mixer is an X32 or M32, and this app doesn't switch its inputs yet, so nothing was switched."
 
     /// A switch refused because an earlier one, still pending, can't take it in (`SwitchResult.restoreFirst`).
     public static let restoreFirst = "Inputs are still switched from before. Restore them first."
 
-    /// The Mixer sheet on an X32 or M32: no switch per input, and no USB trims.
+    /// The Mixer sheet on an X32 or M32, in place of its inputs: no switch per input, and no USB trims.
     public static let blocksOnly = "This mixer switches its inputs in blocks of 8, when you press Play. "
         + "They can't be set one by one here, and it has no USB trims to set."
 }

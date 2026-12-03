@@ -22,8 +22,8 @@ public enum SwitchPlan: Equatable, Sendable {
     /// A restore is still pending on the Mixer at this other address (#64): nothing was read or sent.
     case otherMixerPending(String)
     /// The Mixer is an X32 or M32, whose inputs switch in blocks of 8, and this build doesn't offer that (#104):
-    /// nothing was sent after the read. Never `.on`.
-    case blocksNotOffered(X32SwitchAvailability.Answer)
+    /// nothing was sent after the read.
+    case blocksNotOffered
 }
 
 /// A Mixer switch from plan to restore (#34). The pending switch is saved before anything is written, and cleared only
@@ -38,9 +38,9 @@ public final class SwitchSession {
     /// Why the last restore didn't go through: `unreachable` or `notConfirmed`. Nil once one does.
     public private(set) var restoreProblem: SwitchResult?
 
-    /// Whether this build may switch an X32's or M32's inputs (#104), asked each time one is read. Not offered until
-    /// the app says so. It never holds back a Restore.
-    @ObservationIgnored public var blockSwitch: @MainActor () -> X32SwitchAvailability.Answer = { .notInThisBuild }
+    /// Whether this build may switch an X32's or M32's inputs (#104): `X32SwitchAvailability`, set by the app. Off
+    /// until then. It never holds back a Restore.
+    @ObservationIgnored public var switchesBlocks = false
 
     private let store: any PendingSwitchStore
     private let pause: Duration
@@ -75,10 +75,7 @@ public final class SwitchSession {
         guard let read = try? await mixer(host).usbReturns() else { return .unreachable }
         let change = read.switchingOn(usbChannels: usbChannels)
         guard !change.isEmpty else { return .nothingToSwitch }
-        if change.inputBlocks != nil {
-            let answer = blockSwitch()
-            guard answer == .on else { return .blocksNotOffered(answer) }
-        }
+        guard change.inputBlocks == nil || switchesBlocks else { return .blocksNotOffered }
         return .switchNeeded(read: read, change: change)
     }
 

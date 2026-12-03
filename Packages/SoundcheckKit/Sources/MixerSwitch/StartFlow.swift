@@ -48,9 +48,9 @@ public final class StartFlow {
         case .otherMixerPending(let other):
             // Play without switching (#64), the simpler of the brief's two choices: the first Mixer is restored first.
             begin(folder, notice: SwitchSession.otherMixerNote(other) + " Playing without switching inputs.", start)
-        case .blocksNotOffered(let answer):
+        case .blocksNotOffered:
             // An X32 or M32 where this build doesn't switch (#104): say so, with the returns to set by hand.
-            begin(folder, notice: HandSetReturns(stems: stems).note(why: SwitchWording.notOffered(answer)), start)
+            begin(folder, notice: HandSetReturns(stems: stems).note(why: SwitchWording.blocksNotOffered), start)
         }
     }
 
