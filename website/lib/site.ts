@@ -8,9 +8,9 @@ export const SITE_DESCRIPTION =
 // SoundcheckPlayer's support mailbox: the email fallback when the chat does not load, and the contact on /support.
 export const CONTACT_EMAIL = "soundcheckplayer@ericdahl.dev";
 
-// The public TestFlight link. While it is null, "Get the beta" goes to the email sign-up on the page.
-// Fill it in once SoundcheckPlayer goes to External testers (issue #80).
-export const TESTFLIGHT_URL = null as string | null;
+// The public TestFlight link for the External group (v0.11.0 passed Beta App Review on 2026-12-03; capped at 100
+// testers). Set it back to null to send "Get the beta" to the email sign-up on the page instead.
+export const TESTFLIGHT_URL = "https://testflight.apple.com/join/4UMkNjRH" as string | null;
 
 // Where "Get the beta" goes: TestFlight once there is a public link, the email sign-up until then.
 export function betaCta(testflightUrl: string | null = TESTFLIGHT_URL): { href: string; testflight: boolean } {

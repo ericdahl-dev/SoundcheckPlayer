@@ -109,7 +109,7 @@ describe("the privacy page", () => {
 
   it("has the header, and privacy and support in the footer", () => {
     expect(page.html).toMatch(/<a[^>]*href="\/"[^>]*class="brand"/);
-    expect(page.html).toMatch(/<a[^>]*href="\/#beta"[^>]*>Get the beta<\/a>/);
+    expect(page.html).toMatch(/<a[^>]*href="https:\/\/testflight\.apple\.com\/join\/4UMkNjRH"[^>]*>Get the beta<\/a>/);
     expect(page.footer).toMatch(/href="\/privacy"[^>]*>Privacy</);
     expect(page.footer).toMatch(/href="\/support"[^>]*>Support</);
   });
