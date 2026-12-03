@@ -13,7 +13,7 @@ Open questions 1, 2, 6 and 7 are marked decided below.
 
 Rules this draft follows:
 
-- **"Virtual soundcheck" is never the app's name or part of it** (see `CLAUDE.md`). It is the subtitle and a keyword, by Eric's decision below, and the description uses it once, in lower case, to describe what the app does. For context: VIRTUAL SOUNDCHECK is Yamaha's US trademark (reg. 3535630).
+- **"Virtual soundcheck" is never the app's name or part of it** (see `CLAUDE.md`). It is the subtitle and a keyword, by Eric's decision above, and the description uses it once, in lower case, to describe what the app does. For context: VIRTUAL SOUNDCHECK is Yamaha's US trademark (reg. 3535630).
 - **No price anywhere.** Pricing is undecided (#26).
 - **No brand names** in the name, subtitle, promotional text or keywords, the same rule as ShowRecorder's listing (Guideline 2.3.7). ShowRecorder's keyword field has no mixer names, so there is no precedent for putting them in this one.
 - **Only what the code does today.** What is partial or has no recorded real-hardware test is under [Kept out of the copy](#kept-out-of-the-copy), not in the listing text.
