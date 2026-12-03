@@ -98,7 +98,7 @@ final class Player {
         let item = PlaybackItem(
             stems: stems.map { stem in
                 let file = stem.file
-                return .init(name: file.deletingPathExtension().lastPathComponent, usbChannels: stem.channels) { rate in try AudioFileStemReader(url: file, outputSampleRate: rate) }
+                return .init(name: StemDisplayName.name(file.lastPathComponent), usbChannels: stem.channels) { rate in try AudioFileStemReader(url: file, outputSampleRate: rate) }
             },
             sampleRate: rate, lengthFrames: length, sourceRates: formats.map(\.rate),
             unassignedFiles: assignments.filter(\.channels.isEmpty).count)
