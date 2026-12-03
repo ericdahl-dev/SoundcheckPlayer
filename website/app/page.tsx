@@ -3,8 +3,10 @@ import { Screenshot } from "@/components/Screenshot";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SITE_BETA_LIST, SITE_VISITS } from "@/lib/privacy";
+import { questions } from "@/lib/questions";
 import { SHOTS } from "@/lib/screenshots";
 import { TESTFLIGHT_URL, betaCta, showRecorderLink } from "@/lib/site";
+import { jsonLdText, softwareApplicationJsonLd } from "@/lib/structuredData";
 
 const cta = betaCta();
 const ctaTrack = { "data-track": "join_beta_clicked", "data-track-destination": cta.testflight ? "testflight" : "signup" };
@@ -12,14 +14,20 @@ const ctaTrack = { "data-track": "join_beta_clicked", "data-track-destination": 
 export default function Home() {
   return (
     <>
+      {/* For search engines: what the app is, restating this page (lib/structuredData.ts). */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdText(softwareApplicationJsonLd()) }}
+      />
       <SiteHeader home />
 
       <main id="main" tabIndex={-1}>
         <section className="hero">
           <div className="wrap hero-grid">
             <div className="hero-copy">
-              <p className="eyebrow">Virtual soundcheck for iPhone, iPad and Mac</p>
               <h1>Play your Stems back into the Mixer.</h1>
+              {/* Under the title, so the title starts where showrecorder.app's does (#100). */}
+              <p className="eyebrow">Virtual soundcheck for iPhone, iPad and Mac</p>
               <p className="lede">
                 SoundcheckPlayer plays a band&apos;s multitrack Stems from an iPhone, iPad and Mac back into the Mixer
                 over USB, each Stem on its own channel. Mix the band without the band.
@@ -95,6 +103,21 @@ export default function Home() {
               </p>
             </div>
             <Screenshot shot={SHOTS.preview} />
+          </div>
+        </section>
+
+        {/* Short answers to what people ask about the app. The words are in lib/questions.ts. */}
+        <section id="questions" aria-labelledby="questions-title">
+          <div className="wrap narrow">
+            <h2 id="questions-title">Questions</h2>
+            <div className="cards">
+              {questions().map((f) => (
+                <article className="card" key={f.q}>
+                  <h3>{f.q}</h3>
+                  <p>{f.a}</p>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
 

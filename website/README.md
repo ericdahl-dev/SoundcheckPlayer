@@ -46,7 +46,11 @@ changes.
   claims nobody checked: no price, no law it "complies" with, no ratings.
 - `tests/support.test.tsx` renders `/support` and checks each FAQ entry, that only the XR18 and MR18 from an iPhone
   and a Mac are called tested (not the iPad), that the contact comes from `SUPPORT_CONTACT_URL`, and that there is no FAQ structured data in the page.
+- `tests/layout.test.tsx` checks that the width, header, type scale and hero order are showrecorder.app's (#100), so
+  the two sites' headers and titles line up.
 - `tests/analytics.test.ts` checks the PostHog setup, the `?internal=1` opt-out and the Content-Security-Policy.
+- `tests/structuredData.test.tsx` checks the SoftwareApplication data restates the page and states no price, offer,
+  rating, review or download link.
 
 ## Where things live
 
@@ -59,6 +63,7 @@ changes.
 | Header and footer on every page | `components/SiteHeader.tsx`, `components/SiteFooter.tsx` |
 | A page's title, description and canonical address | `lib/pageMetadata.ts` |
 | The sitemap: add each new page here | `app/sitemap.ts` |
+| The Questions block (each answer restates the page; also in `/llms.txt`) | `lib/questions.ts`, `tests/questions.test.tsx` |
 | Title, description, theme color | `app/layout.tsx` |
 | Share image (1200 x 630) and its alt text | `public/og-image.png`, `lib/metadata.ts` |
 | Styles and tokens (Dark first, light when the system is light) | `app/globals.css` |
@@ -68,6 +73,7 @@ changes.
 | Visit counts (PostHog) | `lib/analytics.ts` |
 | Screenshots and alt text | `lib/screenshots.ts`, `public/images/` |
 | Favicon and Apple touch icon | `app/icon.png`, `app/apple-icon.png` (from the app icon) |
+| Structured data for search engines (SoftwareApplication, no price or rating) | `lib/structuredData.ts` |
 
 ### The TestFlight link
 
