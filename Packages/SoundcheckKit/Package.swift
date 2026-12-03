@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "Playback", targets: ["Playback"]),
         .library(name: "StemFolder", targets: ["StemFolder"]),
         .library(name: "MixerSwitch", targets: ["MixerSwitch"]),
+        .library(name: "ShowTakes", targets: ["ShowTakes"]),
     ],
     dependencies: [
         .package(url: "https://github.com/ericdahl-dev/ShowKit", exact: "0.1.0"),
@@ -30,6 +31,18 @@ let package = Package(
         .target(name: "MixerSwitch", dependencies: [.product(name: "MixerLink", package: "ShowKit", condition: .when(platforms: apple))]),
         .testTarget(name: "MixerSwitchTests",
                     dependencies: ["MixerSwitch", .product(name: "MixerLink", package: "ShowKit", condition: .when(platforms: apple))]),
+        // ShowRecorder's Takes as PlaybackItems (#5): which Copy plays, its Stems on their USB returns, and the Gaps that
+        // play as silence, said in plain words.
+        .target(name: "ShowTakes", dependencies: [
+            "Playback", .product(name: "Shows", package: "ShowKit"), .product(name: "TakeFile", package: "ShowKit"),
+            .product(name: "Destinations", package: "ShowKit"),
+        ]),
+        // Fixture Shows are written in temp folders by each test, with ShowKit's own Stem writer.
+        .testTarget(name: "ShowTakesTests", dependencies: [
+            "ShowTakes", "Playback", .product(name: "AudioIO", package: "ShowKit"), .product(name: "Shows", package: "ShowKit"),
+            .product(name: "TakeFile", package: "ShowKit"), .product(name: "BroadcastWave", package: "ShowKit"),
+            .product(name: "Destinations", package: "ShowKit"),
+        ]),
         // Fixtures are read from disk by path (#filePath), not bundled.
         .testTarget(name: "PlaybackTests", dependencies: ["Playback", .product(name: "AudioIO", package: "ShowKit")],
                     exclude: ["Fixtures"]),

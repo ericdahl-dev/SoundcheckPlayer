@@ -36,6 +36,8 @@ targets:
         product: StemFolder
       - package: SoundcheckKit
         product: MixerSwitch
+      - package: SoundcheckKit
+        product: ShowTakes
       - package: ShowKit
         product: Shows
       - package: ShowKit

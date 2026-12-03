@@ -26,15 +26,18 @@ public struct PlaybackItem: Sendable {
     public var sourceRates: [Double]
     /// Files of a folder of Stems with no channel.
     public var unassignedFiles: Int
+    /// Said at the end of the status line, such as a Take's Gaps that play as silence (#5).
+    public var note: String?
 
     public init(stems: [Stem], sampleRate: Double, lengthFrames: Int, markers: [Int] = [], sourceRates: [Double] = [],
-                unassignedFiles: Int = 0) {
+                unassignedFiles: Int = 0, note: String? = nil) {
         self.stems = stems
         self.sampleRate = sampleRate
         self.lengthFrames = lengthFrames
         self.markers = markers
         self.sourceRates = sourceRates
         self.unassignedFiles = unassignedFiles
+        self.note = note
     }
 }
 
@@ -124,6 +127,7 @@ public final class PlaybackController: @unchecked Sendable {
         status = PlaybackStatus.text(outputs: device.outputChannelCount, outputRate: device.sampleRate,
                                      sourceRates: item.sourceRates, usedChannels: item.stems.flatMap(\.usbChannels),
                                      unplayableChannels: session.unplayableUSBChannels, unassignedFiles: item.unassignedFiles)
+            + (item.note.map { " " + $0 } ?? "")
         fill()
         if feeding == .thread, !isFailed {
             session.startFeeder { [weak self] error in self?.fail(error) }

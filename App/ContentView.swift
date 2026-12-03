@@ -1,5 +1,6 @@
 import MixerLink
 import Shows
+import ShowTakes
 import StemFolder
 import SwiftUI
 #if canImport(UIKit)
@@ -109,14 +110,15 @@ struct TakesView: View {
     let library: ShowsLibrary
     let player: Player
     let routing: MixerRouting
-    @State private var takes: [TakeContents] = []
+    @State private var takes: [ShowTake] = []
     /// A switch waiting for the operator's yes, and the Take it's for.
-    @State private var asking: (take: TakeContents, read: USBReturnRouting, change: USBReturnRouting)?
+    @State private var asking: (take: ShowTake, read: USBReturnRouting, change: USBReturnRouting)?
     @State private var note: String?
 
     var body: some View {
         List {
-            ForEach(takes, id: \.folder) { take in
+            ForEach(takes, id: \.contents.folder) { showTake in
+                let take = showTake.contents
                 let current = player.takeFolder == take.folder
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
@@ -124,7 +126,7 @@ struct TakesView: View {
                         Text("\(take.stems.count) Stems").foregroundStyle(.secondary)
                         Spacer()
                         Button {
-                            if current { player.togglePause() } else { play(take) }
+                            if current { player.togglePause() } else { play(showTake) }
                         } label: {
                             Image(systemName: current && player.isPlaying ? "pause.fill" : "play.fill").font(.title2)
                                 .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
@@ -172,9 +174,9 @@ struct TakesView: View {
     }
 
     /// Asks to switch the Mixer's inputs for this Take first, when anything needs switching.
-    private func play(_ take: TakeContents) {
+    private func play(_ take: ShowTake) {
         Task {
-            switch await routing.plan(usbChannels: Set(take.stems.flatMap(\.usbChannels))) {
+            switch await routing.plan(usbChannels: Set(take.contents.stems.flatMap(\.usbChannels))) {
             case .switchNeeded(let read, let change): asking = (take, read, change)
             case .nothingToSwitch: note = nil; start(take)
             case .unreachable(let why): note = why + " Playing without switching."; start(take)
@@ -182,7 +184,7 @@ struct TakesView: View {
         }
     }
 
-    private func start(_ take: TakeContents) {
+    private func start(_ take: ShowTake) {
         asking = nil
         Task {
             let opened = await library.takes(of: show)
