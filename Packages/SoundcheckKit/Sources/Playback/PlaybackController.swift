@@ -358,7 +358,7 @@ public final class PlaybackController: @unchecked Sendable {
         guard session != nil, !isFailed else { return }
         session?.pause()
         session?.stopFeeder()
-        let why = "Couldn't read a Stem: \(Self.describe(error))"
+        let why = "Couldn't read a Stem file. Check that the folder is still there, then press Play again."
         state = .failed(why)
         emit.yield(.failed(why))
     }
