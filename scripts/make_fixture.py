@@ -184,18 +184,28 @@ def render():
         kit = 0.35 * k[0][i] + 0.6 * s[0][i] + 0.8 * h[0][i]
         oh[0][i] += kit * 0.45
         oh[1][i] += kit * 0.4
-    return [t[name] for name, _ in STEMS]
+    return [level(t[name], PEAKS[name]) for name, _ in STEMS]
 
 
-# The whole band 4 dB down, so the loudest hits peak near -7 dBFS and the meters sit in their -18 to -6 band.
-TRIM = db(-4)
+# Each Stem's loudest sample, in dBFS. The player's peak bar is green below -18 dBFS and yellow from -18 to -6
+# (ShowKit's ChannelMeter), so a healthy mix sits mostly green around the middle, with the kick and snare touching
+# yellow on their hits.
+PEAKS = {"01 Kick": -12, "02 Snare": -13, "03 Hat": -24, "04 OH": -22, "05 Bass": -20,
+         "06 Gtr": -21, "07 Keys": -21, "08 Vox": -19, "09 BV": -22, "10 Click": -24}
+
+
+def level(channels, peak_dbfs):
+    """Scales a Stem's channels together so its loudest sample peaks at peak_dbfs."""
+    loudest = max(abs(v) for c in channels for v in c)
+    gain = db(peak_dbfs) / loudest
+    return [[v * gain for v in c] for c in channels]
 
 
 def interleave(channels, scale):
     out = []
     for i in range(LENGTH):
         for c in channels:
-            out.append(max(-1.0, min(1.0, c[i] * TRIM)) * scale)
+            out.append(max(-1.0, min(1.0, c[i])) * scale)
     return out
 
 

@@ -168,23 +168,22 @@ SoundcheckPlayer is not affiliated with or endorsed by Behringer or Music Tribe.
 
 ## Screenshots
 
-**The plan uses only the 6 images that show the fixture "Saturday Show" and nothing else.** Captions are sentence case, no brand names.
+**The plan uses the 10 frames in [`screenshots/`](screenshots/README.md), all taken with the generated fixture "Saturday Show" and nothing else.** Captions are sentence case, no brand names. Each frame has an iPad twin in `ipad-13/` and a captioned copy in `captioned/`; the captions' one source is `screenshots/captions.json`, and `swift scripts/caption_screenshots.swift --test` checks that this table matches it.
 
 | # | Image | Caption |
 |---|---|---|
-| 1 | `docs/screenshots/67/b-playing-into-mixer-iphone-dark.png` | Play your show back into the mixer |
-| 2 | `docs/screenshots/67/g-take-list-mini-player-iphone-dark.png` | Pick a Take, with its Markers |
-| 3 | `docs/screenshots/67/e-landscape-iphone-dark.png` | Jump straight to the song |
-| 4 | `docs/screenshots/67/c-preview-every-lane-moves-iphone-dark.png` | Prep on your phone before the gig |
-| 5 | `docs/screenshots/67/b-playing-into-mixer-iphone-sunlight.png` | Sunlight for a bright stage |
-| 6 | `docs/screenshots/67/g-take-list-mini-player-iphone-sunlight.png` | Keep browsing while it plays |
+| 1 | `docs/app-store/screenshots/iphone-6.9/01-playing-into-mixer-dark.png` | Play your show back into the mixer |
+| 2 | `docs/app-store/screenshots/iphone-6.9/02-take-list-mini-player-dark.png` | Pick a Take, with its Markers |
+| 3 | `docs/app-store/screenshots/iphone-6.9/03-jump-to-song-dark.png` | Jump straight to the song |
+| 4 | `docs/app-store/screenshots/iphone-6.9/04-preview-on-speaker-dark.png` | Prep on your phone before the gig |
+| 5 | `docs/app-store/screenshots/iphone-6.9/05-playing-into-mixer-sunlight.png` | Sunlight for a bright stage |
+| 6 | `docs/app-store/screenshots/iphone-6.9/06-take-list-mini-player-sunlight.png` | Keep browsing while it plays |
+| 7 | `docs/app-store/screenshots/iphone-6.9/07-folder-of-stems-dark.png` | Stems from any DAW, on the channels you choose |
+| 8 | `docs/app-store/screenshots/iphone-6.9/08-restore-banner-dark.png` | Restore puts the mixer back |
+| 9 | `docs/app-store/screenshots/iphone-6.9/09-hand-set-list-dark.png` | Or set USB by hand, from a list |
+| 10 | `docs/app-store/screenshots/iphone-6.9/10-switch-to-usb-dark.png` | Switches the mixer to USB for you |
 
-**None of these files can be uploaded as it is.** They are the frames to take again:
-
-- **Size.** They are 506 × 1100 (1100 × 506 for frame 3). The 6.9" iPhone set needs 1320 × 2868, and an iPad set is needed too if the app is listed for iPad.
-- **The interface name.** Frames 1, 3 and 5 read "Preview interface (silent)", the Debug fake output (`App/DebugPreview.swift`), and the Mixer chip shows an IP address. A store shot should show a real interface and mixer name (open question 8).
-- **Frame 4 is the old layout.** It predates the #67 player screen (a "Take 1" title bar and a Preview switch). Take it again on the current screen, where Preview is a chip.
-- **Frame 3 is landscape.** Set it into a portrait frame, or keep the set all portrait and use it for the iPad or Mac set.
+All ten are 1320 × 2868 (iPhone 6.9") and 2064 × 2752 (iPad 13"), portrait, PNG with no alpha. They were taken in the Simulator from a Debug build; [the manifest](screenshots/README.md) says what each shows and how to take it again.
 
 **Rejected, all for showing the Cambridge-MT test Stems** ("Scarlett": Drums, Percussion, Maracas, Cabasa, Elec Piano Pad), which are test material and can never ship or appear in marketing:
 
@@ -194,12 +193,7 @@ SoundcheckPlayer is not affiliated with or endorsed by Behringer or Music Tribe.
 - `docs/screenshots/67/f-ipad-restore-pending-dark.png` and `f-ipad-restore-pending-sunlight.png`
 - All of `docs/screenshots/67-band/`: `after-dark-iphone.png`, `after-sunlight-iphone.png`, `before-dark-iphone.png`, `before-sunlight-iphone.png` and `mockup-panel-c.png`
 
-**What the rejections cost.** Every existing shot of a folder of Stems, the hand-set list, Restore and the iPad is one of them. Those are half of what the description sells. To add up to four more frames, make a fixture folder of Stems with our own names and take (open question 9):
-
-- A folder of Stems with "Edit channels" open: "Stems from any DAW, on the channels you choose"
-- The "Switch … to USB?" question: "Switches the mixer for you, and asks first"
-- The Restore banner: "Restore puts the mixer back"
-- The hand-set list: "Or set USB by hand, from a list"
+**What the rejections cost** was every shot of a folder of Stems, the hand-set list, Restore and the iPad. Frames 7 to 10 and the iPad set now cover them, from the fixture.
 
 ## App Preview (video)
 
