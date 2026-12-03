@@ -66,6 +66,9 @@ struct ContentView: View {
                     Button("Folder") { choosingFolder = true }
                 }
                 Button("Mixer") { showingMixer = true }
+                #if os(macOS)
+                OutputMenu(outputs: player.outputs)
+                #endif
             }
             .sheet(isPresented: $showingMixer) { MixerView(routing: routing) }
             .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in

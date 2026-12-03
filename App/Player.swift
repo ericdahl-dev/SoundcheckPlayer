@@ -37,12 +37,26 @@ final class Player {
     /// What the operator should know: a notice, else the controller's status line (outputs, conversion, channels).
     var status: String? { notice ?? snapshot.status }
 
-    @ObservationIgnored private let controller = PlaybackController(device: { try EngineOutputDevice(name: "Interface") })
+    #if os(macOS)
+    /// The Mac's output devices and the chosen one (#10); an iPhone or iPad plays to its current route.
+    let outputs = MacOutputs()
+    #endif
+    @ObservationIgnored private let controller: PlaybackController
     @ObservationIgnored private var access: DriveAccess?
     @ObservationIgnored private var ticker: Task<Void, Never>?
     @ObservationIgnored private var listener: Task<Void, Never>?
 
     init() {
+        #if os(macOS)
+        // The controller opens the device in load(), which Player calls on the main actor.
+        controller = PlaybackController(device: { [outputs] in
+            try MainActor.assumeIsolated {
+                try EngineOutputDevice(name: outputs.chosen?.name ?? "Interface", deviceID: outputs.chosenDeviceID)
+            }
+        })
+        #else
+        controller = PlaybackController(device: { try EngineOutputDevice(name: "Interface") })
+        #endif
         let events = controller.events
         listener = Task { [weak self] in
             for await event in events { self?.handle(event) }
