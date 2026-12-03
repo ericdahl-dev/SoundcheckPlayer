@@ -94,7 +94,10 @@ struct ContentView: View {
             // On each list; the player screen has it in its alert slot (#36, #67).
             .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player).padding(.horizontal) }
             .safeAreaInset(edge: .bottom) {
-                if let problem = library.problem { Text(problem).font(.footnote).foregroundStyle(.red).padding() }
+                VStack(spacing: 0) {
+                    if let problem = library.problem { Text(problem).font(.footnote).foregroundStyle(.red).padding() }
+                    MiniPlayerBar(player: player, routing: routing)
+                }
             }
         }
         .appearanceRoot()
@@ -121,19 +124,7 @@ struct TakesView: View {
     @State private var takes: [ShowTake] = []
 
     var body: some View {
-        List {
-            ForEach(takes, id: \.contents.folder) { showTake in
-                NavigationLink {
-                    PlayerScreen(content: PlayerContent(take: showTake, show: show.name), player: player, routing: routing) {
-                        play(showTake)
-                    }
-                } label: {
-                    TakeRow(take: showTake, isPlaying: player.takeFolder == showTake.contents.folder && player.isPlaying)
-                }
-            }
-        }
-        .navigationTitle(show.name)
-        .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player).padding(.horizontal) }
+        TakeList(show: show.name, takes: takes, player: player, routing: routing, play: play)
         .task {
             let opened = await library.takes(of: show)
             opened.access?.end()  // only listing; playing opens the folder again and holds it
@@ -154,6 +145,32 @@ struct TakesView: View {
     }
 }
 
+/// A Show's Takes, with the Restore banner on top and the mini player at the foot (#67).
+struct TakeList: View {
+    let show: String
+    let takes: [ShowTake]
+    let player: Player
+    let routing: MixerRouting
+    let play: (ShowTake) -> Void
+
+    var body: some View {
+        List {
+            ForEach(takes, id: \.contents.folder) { showTake in
+                NavigationLink {
+                    PlayerScreen(content: PlayerContent(take: showTake, show: show), player: player, routing: routing) {
+                        play(showTake)
+                    }
+                } label: {
+                    TakeRow(take: showTake, isPlaying: player.takeFolder == showTake.contents.folder && player.isPlaying)
+                }
+            }
+        }
+        .navigationTitle(show)
+        .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player).padding(.horizontal) }
+        .safeAreaInset(edge: .bottom) { MiniPlayerBar(player: player, routing: routing) }
+    }
+}
+
 /// One Take in the library (#37): its number, and its length, when it was recorded and how many Markers it has.
 struct TakeRow: View {
     let take: ShowTake
@@ -170,10 +187,10 @@ struct TakeRow: View {
                     Image(systemName: "speaker.wave.2.fill").foregroundStyle(.tint).accessibilityLabel("Playing")
                 }
                 Spacer()
-                Text("\(contents.stems.count) Stems").font(.callout).foregroundStyle(.secondary)
+                Text("\(contents.stems.count) Stems").font(.callout).secondaryText()
             }
             Text("\(seconds / 60):\(String(format: "%02d", seconds % 60)) · \(contents.metadata.startedAt.formatted(date: .abbreviated, time: .shortened)) · \(markers == 0 ? "No Markers" : markers == 1 ? "1 Marker" : "\(markers) Markers")")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).secondaryText()
         }
         .padding(.vertical, 4)
     }

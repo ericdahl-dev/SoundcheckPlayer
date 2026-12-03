@@ -14,6 +14,7 @@ import UIKit
 ///   Documents) on the player screen.
 /// - `-previewFolder <folder>`: opens that Folder of Stems instead, on the channels the rules give it (#67).
 /// - `-previewTakeNumber <n>`: that Take of the Show, not the first.
+/// - `-previewScreen takes`: the Show's Take list instead, with the Take playing in the mini player (#67).
 /// - `-previewOutputs <n>`: plays to a silent fake interface with `n` outputs, pulled by a timer, instead of the real
 ///   output, so every meter moves without a sound.
 /// - `-previewAutoplay YES`: presses Play; `-previewPauseAfter <seconds>` pauses again after that long.
@@ -71,11 +72,19 @@ struct DebugPreviewScreen: View {
     @State private var player = Player()
     @State private var routing = MixerRouting()
     @State private var take: ShowTake?
+    @State private var takes: [ShowTake] = []
     @State private var folder: (summary: StemFolderSummary, assignments: [ChannelAssignment])?
 
     var body: some View {
         NavigationStack {
-            if let folder {
+            if UserDefaults.standard.string(forKey: "previewScreen") == "takes", let take {
+                TakeList(show: take.contents.metadata.show, takes: takes, player: player, routing: routing) { player.play($0, access: nil) }
+                    .task {
+                        player.nowPlaying = PlayerContent(take: take, show: take.contents.metadata.show)
+                        if DebugPreview.autoplay { player.play(take, access: nil) }
+                        await DebugPreview.pauseIfAsked(player)
+                    }
+            } else if let folder {
                 let content = PlayerContent(
                     title: folder.summary.name, subtitle: "\(folder.summary.files.count) Stems", folder: folder.summary.folder,
                     stems: folder.assignments.filter { !$0.channels.isEmpty }.map {
@@ -113,6 +122,7 @@ struct DebugPreviewScreen: View {
             guard let picked = DebugPreview.takeFolder else { return }
             let folder = ShowRecorderFolder(picked: picked)
             let takes = folder.shows().first.map { folder.takes(ofShow: $0.name) } ?? []
+            self.takes = takes
             let number = UserDefaults.standard.integer(forKey: "previewTakeNumber")
             take = takes.first { $0.contents.metadata.take == number } ?? takes.first
         }

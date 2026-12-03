@@ -357,7 +357,12 @@ struct PlayerScreen: View {
     }
 
     private func play() {
-        if isCurrent { player.togglePause() } else { start() }
+        if isCurrent {
+            player.togglePause()
+        } else {
+            player.nowPlaying = content
+            start()
+        }
     }
 }
 
@@ -1027,5 +1032,55 @@ private struct MixerSheetView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .appearanceRoot()
+    }
+}
+
+/// The bar at the foot of the Take and folder lists (#67): what's loaded, playing or paused, with Play/Pause; a tap
+/// goes back to its player screen.
+struct MiniPlayerBar: View {
+    let player: Player
+    let routing: MixerRouting
+    @Environment(\.appearanceMode) private var mode
+
+    var body: some View {
+        if MiniPlayer.shows(isLoaded: player.takeFolder != nil), let content = player.nowPlaying, content.folder == player.takeFolder {
+            let tones = Tones(mode: mode)
+            let line = MiniPlayer.line(isPlaying: player.isPlaying, seconds: player.seconds,
+                                       length: player.lengthSeconds > 0 ? player.lengthSeconds : content.lengthSeconds)
+            HStack(spacing: 10) {
+                NavigationLink {
+                    PlayerScreen(content: content, player: player, routing: routing, start: {})
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "speaker.wave.2.fill").foregroundStyle(tones.info).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(content.title).font(.subheadline.weight(.semibold)).foregroundStyle(tones.primary).lineLimit(1)
+                            Text(line).font(.footnote).monospacedDigit().secondaryText().lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(content.title), \(line)")
+                .accessibilityHint("Opens the player")
+                Button { player.togglePause() } label: {
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(tones.primary)
+                        .frame(width: 44, height: 44)
+                        .background(tones.quietFill, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+            }
+            .padding(.leading, 14)
+            .padding(.trailing, 8)
+            .padding(.vertical, 6)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+            .padding(.horizontal, 16)
+            .padding(.bottom, 4)
+        }
     }
 }
