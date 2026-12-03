@@ -14,6 +14,8 @@ final class MixerRouting {
     typealias Pending = PendingSwitch
 
     enum Plan: Equatable {
+        /// No Mixer address: nothing was sent. The note lists the USB returns to set by hand (#9).
+        case notSetUp(String?)
         /// The Mixer couldn't be read; play without switching, or fix the address.
         case unreachable(String)
         /// Every input the Take needs is on USB already.
@@ -53,10 +55,10 @@ final class MixerRouting {
         }
     }
 
-    /// Reads the Mixer and works out what playing `usbChannels` would switch.
-    func plan(usbChannels: Set<Int>) async -> Plan {
-        switch await session.plan(usbChannels: usbChannels) {
-        case .notSetUp: .unreachable("No mixer address is set.")
+    /// Reads the Mixer and works out what playing `stems` (each Stem's USB Channels) would switch.
+    func plan(stems: [[Int]]) async -> Plan {
+        switch await session.plan(usbChannels: Set(stems.flatMap { $0 })) {
+        case .notSetUp: .notSetUp(session.handSetReturns(stems: stems)?.note)
         case .unreachable: .unreachable("No mixer answered at \(address).")
         case .nothingToSwitch: .nothingToSwitch
         case .switchNeeded(let read, let change): .switchNeeded(read: read, change: change)

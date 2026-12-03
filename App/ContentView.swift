@@ -179,10 +179,11 @@ struct TakesView: View {
     /// Asks to switch the Mixer's inputs for this Take first, when anything needs switching.
     private func play(_ take: ShowTake) {
         Task {
-            switch await routing.plan(usbChannels: Set(take.contents.stems.flatMap(\.usbChannels))) {
+            switch await routing.plan(stems: take.contents.stems.map(\.usbChannels)) {
             case .switchNeeded(let read, let change): asking = (take, read, change)
             case .nothingToSwitch: note = nil; start(take)
             case .unreachable(let why): note = why + " Playing without switching."; start(take)
+            case .notSetUp(let handSet): note = handSet; start(take)
             }
         }
     }
@@ -274,10 +275,11 @@ struct StemFolderView: View {
 
     private func play() {
         Task {
-            switch await routing.plan(usbChannels: Set(assignments.flatMap(\.channels))) {
+            switch await routing.plan(stems: assignments.map(\.channels)) {
             case .switchNeeded(let read, let change): asking = (read, change)
             case .nothingToSwitch: note = nil; start()
             case .unreachable(let why): note = why + " Playing without switching."; start()
+            case .notSetUp(let handSet): note = handSet; start()
             }
         }
     }
