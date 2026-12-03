@@ -10,6 +10,12 @@ struct MixerInputsSections: View {
             Section("Inputs") {
                 Text("Set up the mixer below to switch its inputs between AD and USB from here.").font(.footnote)
             }
+        } else if routing.switchesInBlocks {
+            // An X32 or M32 (#104): no switch per input and no USB trims, so only the reason is shown.
+            Section("Inputs") {
+                Text(routing.inputsNote ?? "").font(.footnote)
+            }
+            .task(id: routing.address) { await routing.refreshInputs() }
         } else {
             let disabled = routing.inputs.isEmpty || routing.isBusyWithInputs
             Section {

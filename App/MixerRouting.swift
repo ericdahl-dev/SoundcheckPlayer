@@ -4,7 +4,9 @@ import MixerSwitch
 import Observation
 import StemFolder
 
-/// Switching the Mixer's inputs to USB for playback, and putting them back (#8). X-Air mixers (XR18, MR18) for now.
+/// Switching the Mixer's inputs to USB for playback, and putting them back (#8). X-Air mixers (XR18, MR18), and,
+/// only where `X32SwitchAvailability` offers it, an X32 or M32 by blocks of 8 (#104): not yet confirmed on a real X32
+/// or M32, checked against fakes and the simulator scene only.
 ///
 /// Nothing is sent before the operator agrees. The switch itself, saved and confirmed, is MixerSwitch's SwitchSession
 /// (#34); this keeps the address, Find Mixers and the wording.
@@ -39,7 +41,7 @@ final class MixerRouting {
         case .unreachable: return "Couldn't reach the mixer at \(pending.host). Join its network, then press Restore again."
         case .trimsNotConfirmed(let off):
             return "\(Self.trimSummary(off)) didn't go back. Check the mixer, then press Restore again."
-        case .confirmed, .otherMixerPending, nil: return nil  // a restore is never refused (#64)
+        case .confirmed, .otherMixerPending, .restoreFirst, .blocksOnly, nil: return nil  // a restore is never refused (#64)
         }
     }
     private(set) var isRestoring = false
@@ -63,14 +65,32 @@ final class MixerRouting {
     static let xr18WiFi = "192.168.1.1"
     /// X-Air mixers listen for OSC on UDP 10024.
     static let xAirPort: UInt16 = 10024
+    /// The X32 and M32 listen on UDP 10023 (#104).
+    static let x32Port: UInt16 = 10023
+
+    /// Whether this build switches an X32 or M32 (#104): Debug and TestFlight builds, not the App Store build.
+    static let switchesX32 = X32SwitchAvailability.isAvailableInThisBuild
+
+    /// The heading over the Mixer's address. It names the X32 and M32 only where their switch is offered.
+    static let addressHeading = switchesX32 ? "Mixer (X-Air; X32 and M32 in testing)" : "X-Air mixer (XR18, MR18)"
+
+    /// The Mixer at `host`. Where the X32 switch isn't offered, it is asked the X-Air's way on the X-Air's port only,
+    /// exactly as before. Where it is offered, whichever family answers there is used. An X32 switch still waiting
+    /// for its Restore is also asked that way in any build, so an update can't leave it without one.
+    private static func mixer(at host: String) -> any USBReturnControl {
+        let endpoint = MixerEndpoint(host: host, port: xAirPort)
+        if switchesX32 || DefaultsStore().load()?.change.inputBlocks != nil { return DetectingMixerDriver(endpoint: endpoint) }
+        return XAirDriver(endpoint: endpoint)
+    }
 
     init() {
         // Mixer Link stays off until a Mixer is set up (#32); an address saved before then is kept.
         let address = UserDefaults.standard.string(forKey: Self.addressKey) ?? ""
         self.address = address
         let session = SwitchSession(host: address.isEmpty ? nil : address, store: DefaultsStore()) { host in
-            XAirDriver(endpoint: MixerEndpoint(host: host, port: Self.xAirPort))
+            Self.mixer(at: host)
         }
+        session.switchesBlocks = Self.switchesX32
         self.session = session
         flow = StartFlow(session: session)
     }
@@ -80,6 +100,8 @@ final class MixerRouting {
     /// What the sheet says about its inputs: unreachable, or how the last change went.
     private(set) var inputsNote: String?
     private(set) var isBusyWithInputs = false
+    /// The Mixer is an X32 or M32 (#104): it has no switch per input and no USB trims, so the sheet lists no inputs.
+    private(set) var switchesInBlocks = false
 
     /// Reads the inputs afresh as the sheet opens, dropping the last change's note.
     func refreshInputs() async {
@@ -92,6 +114,20 @@ final class MixerRouting {
         guard !address.isEmpty else { inputs = []; return }
         isBusyWithInputs = true
         defer { isBusyWithInputs = false }
+        // Where the X32 switch is offered, see which family answers before anything is asked the X-Air's way. No
+        // answer is read as an X-Air, as before.
+        var isX32 = false
+        if Self.switchesX32 {
+            let answering = DetectingMixerDriver(endpoint: MixerEndpoint(host: address, port: Self.xAirPort))
+            _ = try? await answering.identify()
+            isX32 = answering.family == .x32
+        }
+        switchesInBlocks = isX32
+        if isX32 {
+            inputs = []
+            inputsNote = SwitchWording.blocksOnly
+            return
+        }
         let mixer = XAirDriver(endpoint: MixerEndpoint(host: address, port: Self.xAirPort))
         guard let sources = try? await mixer.usbReturns(), let trims = try? await mixer.usbTrims() else {
             inputs = []
@@ -149,6 +185,8 @@ final class MixerRouting {
         case .trimsNotConfirmed(let off): "\(Self.trimSummary(off)) didn't change. Check them on the mixer."
         case .unreachable: "Couldn't reach the mixer at \(address). Join its network, then try again."
         case .otherMixerPending(let other): SwitchSession.otherMixerNote(other)
+        case .restoreFirst: SwitchWording.restoreFirst
+        case .blocksOnly: SwitchWording.blocksOnly
         case .confirmed, nil: nil
         }
         if result != .unreachable { await readInputs() }
@@ -183,8 +221,11 @@ final class MixerRouting {
         searchMessage = nil
         isSearching = true
         defer { isSearching = false }
-        found = await MixerScanner.scan(hosts: network.hosts, ports: [Self.xAirPort])
-        searchMessage = found.isEmpty ? "No X-Air mixer answered on this network." : nil
+        // The X32's port is asked only where its switch is offered (#104).
+        let ports = Self.switchesX32 ? [Self.xAirPort, Self.x32Port] : [Self.xAirPort]
+        found = await MixerScanner.scan(hosts: network.hosts, ports: ports)
+        let nobody = Self.switchesX32 ? "No mixer answered on this network." : "No X-Air mixer answered on this network."
+        searchMessage = found.isEmpty ? nobody : nil
     }
 }
 
