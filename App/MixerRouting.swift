@@ -36,13 +36,7 @@ final class MixerRouting {
     /// clears it on a new switch (#36).
     var restoreProblem: String? {
         guard let pending else { return nil }
-        switch session.restoreProblem {
-        case .notConfirmed(let off): return "\(off.summary) didn't go back. Check the mixer, then press Restore again."
-        case .unreachable: return "Couldn't reach the mixer at \(pending.host). Join its network, then press Restore again."
-        case .trimsNotConfirmed(let off):
-            return "\(Self.trimSummary(off)) didn't go back. Check the mixer, then press Restore again."
-        case .confirmed, .otherMixerPending, .restoreFirst, .blocksOnly, nil: return nil  // a restore is never refused (#64)
-        }
+        return SwitchWording.restoreProblem(session.restoreProblem, host: pending.host)
     }
     private(set) var isRestoring = false
 
@@ -52,12 +46,6 @@ final class MixerRouting {
         let summary = pending.change.summary
         guard summary != "Nothing" else { return "Inputs or USB trims were changed on the mixer." }
         return "\(summary) \(ChannelWording.isPlural(summary) ? "are" : "is") still playing from USB."
-    }
-
-    /// "The USB trims on channels 1, 7 and the aux return", for a trim write the Mixer didn't confirm (#76).
-    static func trimSummary(_ trims: USBReturnTrims) -> String {
-        let on = USBReturnRouting(channels: trims.channels.mapValues { _ in true }, auxReturn: trims.auxReturn.map { _ in true })
-        return "The USB trims on \(on.summary.prefix(1).lowercased() + on.summary.dropFirst())"
     }
 
     private static let addressKey = "mixerAddress"
@@ -180,15 +168,7 @@ final class MixerRouting {
     }
 
     private func finishInputs(_ result: SwitchResult?) async {
-        inputsNote = switch result {
-        case .notConfirmed(let off): "\(off.summary) didn't switch. Check them on the mixer."
-        case .trimsNotConfirmed(let off): "\(Self.trimSummary(off)) didn't change. Check them on the mixer."
-        case .unreachable: "Couldn't reach the mixer at \(address). Join its network, then try again."
-        case .otherMixerPending(let other): SwitchSession.otherMixerNote(other)
-        case .restoreFirst: SwitchWording.restoreFirst
-        case .blocksOnly: SwitchWording.blocksOnly
-        case .confirmed, nil: nil
-        }
+        inputsNote = SwitchWording.inputsProblem(result, host: address)
         if result != .unreachable { await readInputs() }
     }
 
