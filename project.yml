@@ -14,7 +14,7 @@ packages:
   # Shared with ShowRecorder, pinned exactly (ShowKit#3).
   ShowKit:
     url: https://github.com/ericdahl-dev/ShowKit
-    exactVersion: 0.1.0
+    exactVersion: 0.2.0
 
 settings:
   base:

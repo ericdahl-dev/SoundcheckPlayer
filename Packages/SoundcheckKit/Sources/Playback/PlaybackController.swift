@@ -52,6 +52,8 @@ public struct PlaybackSnapshot: Equatable, Sendable {
     public var markers: [Int] = []
     public var sampleRate: Double = 48_000
     public var status: String?
+    /// Each output's level since the last snapshot, one per output, for the meters (#25); empty when nothing is loaded.
+    public var levels: [OutputLevel] = []
 
     public init() {}
 }
@@ -240,6 +242,7 @@ public final class PlaybackController: @unchecked Sendable {
         }
         var now = PlaybackSnapshot()
         now.state = state
+        now.levels = session?.takeLevels() ?? []
         guard let item else { return now }
         now.position = state == .finished ? item.lengthFrames : position()
         now.sampleRate = item.sampleRate

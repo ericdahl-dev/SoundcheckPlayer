@@ -15,7 +15,7 @@ let package = Package(
         .library(name: "ShowTakes", targets: ["ShowTakes"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/ericdahl-dev/ShowKit", exact: "0.1.0"),
+        .package(url: "https://github.com/ericdahl-dev/ShowKit", exact: "0.2.0"),
     ],
     targets: [
         // Streaming a Take's Stems to the interface's outputs, each to the USB return of the channel it was recorded
