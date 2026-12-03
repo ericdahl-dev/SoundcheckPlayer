@@ -101,6 +101,15 @@ final class StemMeters: @unchecked Sendable {
         }
     }
 
+    /// After a jump to output frame `frame` (#81): forgets every block read ahead from before it, so the frames jumped
+    /// over (or, jumping back, played twice) never reach the meters, and reading goes on from `frame`. Paused, the
+    /// meters stay at rest. Called by the seek, with the feeder held off and on the reader's side; never on the audio
+    /// thread.
+    func restart(at frame: Int) {
+        for slot in 0..<Self.slotCount { starts[slot].store(-1, ordering: .releasing) }
+        readTo = frame
+    }
+
     private static func measure(_ samples: UnsafePointer<Float>, count: Int, peak: inout Float, mean: inout Float) {
         #if canImport(Accelerate)
         vDSP_maxmgv(samples, 1, &peak, vDSP_Length(count))
