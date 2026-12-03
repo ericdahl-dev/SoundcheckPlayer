@@ -65,8 +65,8 @@ To take them again:
 
 - **The Mixer chip shows an address**, 192.168.1.20, as it does on a real device: the app keeps no name for a Mixer.
 - **The interface name** is `X18/XR18`, the name an XR18 gives over USB, set with `-previewInterfaceName` (Debug only).
-- **Frame 9 shows "X-Air mixer (XR18, MR18)"**, the app's own heading. The listing keeps MR18 out of its copy (open
-  question 4); it is in the app, not in a caption.
+- **Frame 9 shows "X-Air mixer (XR18, MR18)"**, the app's own heading, and it stays. Only the XR18 has been tested on
+  hardware (from an iPhone and a Mac); the MR18 has not. No caption or listing text names the MR18.
 - **Frame 4's header says "Preview"**: that is the feature it shows (Preview mixes to stereo), not the Debug preview.
 - **iPad frame 8's meters** show the levels held at the pause, where the iPhone's are at rest. Both are what the app
   draws.
