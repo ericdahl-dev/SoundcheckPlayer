@@ -13,6 +13,8 @@ actor FakeMixer: USBReturnControl {
     /// Writes that arrive only after this many reads, like a Mixer slow to apply them.
     var lagReads = 0
     private var lagged: USBReturnRouting?
+    /// Reads and writes sent to this Mixer.
+    private(set) var traffic = 0
 
     init(_ state: USBReturnRouting) { self.state = state }
 
@@ -23,12 +25,14 @@ actor FakeMixer: USBReturnControl {
     }
 
     func usbReturns() async throws(MixerLinkProblem) -> USBReturnRouting {
+        traffic += 1
         guard answers else { throw .noReply(host: "fake") }
         if lagReads > 0 { lagReads -= 1 } else if let lagged { write(lagged); self.lagged = nil }
         return state
     }
 
     func setUSBReturns(_ routing: USBReturnRouting) async {
+        traffic += 1
         guard !dropsWrites else { return }
         if lagReads > 0 { lagged = routing } else { write(routing) }
     }
@@ -36,6 +40,32 @@ actor FakeMixer: USBReturnControl {
     private func write(_ routing: USBReturnRouting) {
         for (channel, on) in routing.channels { state.channels[channel] = on }
         if let aux = routing.auxReturn { state.auxReturn = aux }
+    }
+}
+
+/// The pending-switch store in memory, standing in for UserDefaults.
+@MainActor
+final class MemoryStore: PendingSwitchStore {
+    var saved: PendingSwitch?
+    init(_ saved: PendingSwitch? = nil) { self.saved = saved }
+    func load() -> PendingSwitch? { saved }
+    func save(_ pending: PendingSwitch) { saved = pending }
+    func clear() { saved = nil }
+}
+
+/// A Mixer that the app "crashes" on at the first write: it records what a new session, started from the same store
+/// at that moment, would offer to restore, and the write never arrives.
+actor CrashOnWrite: USBReturnControl {
+    let store: MemoryStore
+    var nextSessionPending: PendingSwitch?
+    init(store: MemoryStore) { self.store = store }
+
+    func usbReturns() async throws(MixerLinkProblem) -> USBReturnRouting { allOnPreamps }
+    func setUSBReturns(_ routing: USBReturnRouting) async {
+        let store = store
+        nextSessionPending = await MainActor.run {
+            SwitchSession(host: "fake", store: store, pause: .zero) { _ in FakeMixer(allOnPreamps) }.pending
+        }
     }
 }
 
@@ -105,6 +135,105 @@ struct MixerSwitchTests {
         let pending = PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour)
         #expect(await MixerSwitch.restore(pending, to: mixer, pause: .zero)
                 == .notConfirmed(USBReturnRouting(channels: [1: false, 2: false, 3: false, 4: false])))
+    }
+}
+
+@MainActor
+@Suite("The switch session: plan, apply, restore and forget, with the pending switch saved (#34)")
+struct SwitchSessionTests {
+    let store = MemoryStore()
+
+    func session(_ mixer: FakeMixer, host: String? = "fake") -> SwitchSession {
+        SwitchSession(host: host, store: store, pause: .zero) { _ in mixer }
+    }
+
+    @Test("With no Mixer address, plan reports not set up and sends nothing")
+    func notSetUp() async {
+        let mixer = FakeMixer(allOnPreamps)
+        #expect(await session(mixer, host: nil).plan(usbChannels: [1, 2]) == .notSetUp)
+        #expect(await mixer.traffic == 0)
+    }
+
+    @Test("A Mixer that doesn't answer plans as unreachable")
+    func planUnreachable() async {
+        let mixer = FakeMixer(allOnPreamps)
+        await mixer.set(answers: false)
+        #expect(await session(mixer).plan(usbChannels: [1]) == .unreachable)
+    }
+
+    @Test("Inputs already on USB need nothing switched")
+    func planNothing() async {
+        #expect(await session(FakeMixer(switchOneToFour)).plan(usbChannels: [1, 2]) == .nothingToSwitch)
+    }
+
+    @Test("Inputs on their preamps plan a switch: what was read and what changes")
+    func planSwitch() async {
+        #expect(await session(FakeMixer(allOnPreamps)).plan(usbChannels: [1, 2, 3, 4])
+                == .switchNeeded(read: allOnPreamps, change: switchOneToFour))
+    }
+
+    @Test("The pending switch is saved before any write: a crash before the write still offers the restore")
+    func savedBeforeWrite() async {
+        let pending = PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour)
+        let mixer = CrashOnWrite(store: store)
+        let session = SwitchSession(host: "fake", store: store, pause: .zero) { _ in mixer }
+        _ = await session.apply(pending)
+        #expect(await mixer.nextSessionPending == pending)
+    }
+
+    @Test("A confirmed switch stays pending until it's restored, in this session and the next")
+    func applyConfirmed() async {
+        let mixer = FakeMixer(allOnPreamps)
+        let pending = PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour)
+        let first = session(mixer)
+        #expect(await first.apply(pending) == .confirmed)
+        #expect(first.pending == pending)
+        #expect(session(mixer).pending == pending)
+    }
+
+    @Test("A restore that reads back as it was clears the pending switch")
+    func restoreConfirmed() async {
+        let mixer = FakeMixer(allOnPreamps)
+        let first = session(mixer)
+        _ = await first.apply(PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour))
+        #expect(await first.restore() == .confirmed)
+        #expect(first.pending == nil && first.restoreProblem == nil)
+        #expect(session(mixer).pending == nil)
+        #expect(await mixer.state.channels[1] == false)
+    }
+
+    @Test("Off the Mixer's network, a restore keeps the pending switch, with the reason")
+    func restoreUnreachable() async {
+        let mixer = FakeMixer(allOnPreamps)
+        let first = session(mixer)
+        let pending = PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour)
+        _ = await first.apply(pending)
+        await mixer.set(dropsWrites: true, answers: false)
+        #expect(await first.restore() == .unreachable)
+        #expect(first.pending == pending && first.restoreProblem == .unreachable)
+        #expect(session(mixer).pending == pending)
+    }
+
+    @Test("A restore that doesn't read back keeps the pending switch and names the inputs")
+    func restoreNotConfirmed() async {
+        let mixer = FakeMixer(allOnPreamps)
+        let first = session(mixer)
+        let pending = PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour)
+        _ = await first.apply(pending)
+        await mixer.set(dropsWrites: true)
+        let off = SwitchResult.notConfirmed(USBReturnRouting(channels: [1: false, 2: false, 3: false, 4: false]))
+        #expect(await first.restore() == off)
+        #expect(first.pending == pending && first.restoreProblem == off)
+    }
+
+    @Test("Forget clears the pending switch and sends nothing")
+    func forget() async {
+        let mixer = FakeMixer(switchOneToFour)
+        store.saved = PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour)
+        let first = session(mixer)
+        first.forget()
+        #expect(first.pending == nil && store.saved == nil)
+        #expect(await mixer.traffic == 0)
     }
 }
 #endif
