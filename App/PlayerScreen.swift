@@ -377,7 +377,7 @@ struct PlayerScreen: View {
         if isCurrent {
             player.togglePause()
         } else {
-            player.nowPlaying = content
+            player.asked(for: content)
             start()
         }
     }
@@ -1136,7 +1136,7 @@ struct MiniPlayerBar: View {
     @Environment(\.appearanceMode) private var mode
 
     var body: some View {
-        if MiniPlayer.shows(isLoaded: player.takeFolder != nil), let content = player.nowPlaying, content.folder == player.takeFolder {
+        if player.nowPlaying.shows(loaded: player.takeFolder), let content = player.nowPlaying.content {
             let tones = Tones(mode: mode)
             let line = MiniPlayer.line(isPlaying: player.isPlaying, seconds: player.seconds,
                                        length: player.lengthSeconds > 0 ? player.lengthSeconds : content.lengthSeconds)

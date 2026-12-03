@@ -6,6 +6,7 @@ import Foundation
 import Meters
 import Observation
 import Playback
+import PlayerLayout
 import Shows
 import ShowTakes
 import StemFolder
@@ -26,8 +27,9 @@ final class Player {
 
     /// The Take or folder loaded, which tells the rows which one is playing.
     private(set) var takeFolder: URL?
-    /// The player screen's description of what's loaded, for the mini player's way back (#67).
-    var nowPlaying: PlayerContent?
+    /// The player screen's description of what's loaded, for the mini player's way back (#67). It changes only when
+    /// what was asked for loads, and goes when playback stops (#122).
+    private(set) var nowPlaying = MiniPlayer.NowPlaying<PlayerContent>()
     private(set) var snapshot = PlaybackSnapshot()
     /// The Take's Markers with their names; none for a folder of Stems.
     private(set) var markers: [NamedMarker] = []
@@ -107,6 +109,12 @@ final class Player {
         start(item, folder: folder.folder, access: access, markers: [])
     }
 
+    /// Play was pressed on `content`'s player screen. The mini player follows once it loads: until then, and after a
+    /// Cancel at the switch question, it stays on what still plays (#122).
+    func asked(for content: PlayerContent) {
+        nowPlaying.ask(content, folder: content.folder)
+    }
+
     private func start(_ item: PlaybackItem, folder: URL, access: DriveAccess?, markers: [NamedMarker]) {
         stop()
         self.access = access
@@ -119,6 +127,7 @@ final class Player {
             try? audio.setPreferredOutputNumberOfChannels(audio.maximumOutputNumberOfChannels)
             #endif
             try controller.load(item)
+            nowPlaying.loaded(folder)
             meterStems = item.meterStems
             self.markers = markers.sorted { $0.position < $1.position }
             controller.play()
@@ -154,6 +163,7 @@ final class Player {
         access?.end()
         access = nil
         takeFolder = nil
+        nowPlaying.stopped()
         markers = []
         meterStems = []
         notice = nil
