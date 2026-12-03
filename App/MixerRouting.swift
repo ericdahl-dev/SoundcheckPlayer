@@ -100,7 +100,7 @@ final class MixerRouting {
         }
         let names = (try? await mixer.sources(usbChannelCount: 18)) ?? []
         func name(_ routedFrom: String) -> String? {
-            names.first { ($0.routedFrom ?? nil) == routedFrom }?.name.flatMap { $0.isEmpty ? nil : $0 }
+            names.first(where: { ($0.routedFrom ?? nil) == routedFrom })?.name.flatMap { $0.isEmpty ? nil : $0 }
         }
         var read: [MixerInput] = []
         for channel in 1...16 {
