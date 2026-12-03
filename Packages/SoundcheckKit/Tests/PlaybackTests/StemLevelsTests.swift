@@ -62,6 +62,20 @@ struct StemLevelsTests {
         #expect(player.snapshot().stemLevels[4] == silent, "paused, nothing plays")
     }
 
+    @Test("A known signal on Stem 5 moves lane 5 and leaves lane 1, an active Stem playing silence, at zero; never the summed outputs")
+    func ownStemNotTheSum() throws {
+        let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 2)
+        let player = PlaybackController(device: { device }, feeding: .manual)
+        try player.load(patternTake([(usb: [1], pattern: [[0]]), (usb: [5], pattern: [[0.5, -0.5]])]))
+        player.play()
+        let out = device.pull(frameCount: 64)
+        #expect(out[0].contains { $0 != 0 }, "the sum on output 1 carries Stem 5")
+        let levels = player.snapshot().stemLevels
+        try #require(levels.count == 5)
+        #expect(levels[4] == OutputLevel(peak: 0.5, meanRectified: 0.5, frames: 64), "lane 5 moves")
+        #expect(levels[0].peak == 0 && levels[0].meanRectified == 0, "lane 1 stays at zero, though output 1 plays the mix")
+    }
+
     @Test("With the preview off, each Stem plays on its own output and there are no Stem levels")
     func previewOff() throws {
         let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 18)
