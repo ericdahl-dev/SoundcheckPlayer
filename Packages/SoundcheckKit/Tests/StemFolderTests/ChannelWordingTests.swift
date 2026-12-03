@@ -33,4 +33,30 @@ struct ChannelWordingTests {
     func noNote() {
         #expect(ChannelWording.note(ChannelAssignment(file: "01 Kick.wav", channels: [1])) == nil)
     }
+
+    @Test("A choice on the mapping screen says which file is there already")
+    func choice() {
+        #expect(ChannelWording.choice(ChannelChoice(channels: [5], takenBy: [])) == "5")
+        #expect(ChannelWording.choice(ChannelChoice(channels: [3, 4], takenBy: ["Snare.wav"])) == "3-4, used by Snare.wav")
+        #expect(ChannelWording.choice(ChannelChoice(channels: [1, 2], takenBy: ["01 Kick.wav", "02 Snare.wav"]))
+            == "1-2, used by 01 Kick.wav and 02 Snare.wav")
+    }
+
+    @Test("Before Play: two files on one channel, in channel order, then channels the interface doesn't have")
+    func conflicts() {
+        let lines = ChannelWording.conflicts(collisions: [4: ["Keys.wav", "Snare.wav"], 1: ["01 Kick.wav", "Room.wav"]],
+                                             channelsPastOutputs: [19, 20], outputCount: 18)
+        #expect(lines == [
+            "Channel 1 plays 01 Kick.wav and Room.wav together.",
+            "Channel 4 plays Keys.wav and Snare.wav together.",
+            "Channels 19 and 20 won't play: the interface has 18 outputs.",
+        ])
+    }
+
+    @Test("With no interface, only channels past 32 are flagged; a clean mapping says nothing")
+    func offlineConflicts() {
+        #expect(ChannelWording.conflicts(collisions: [:], channelsPastOutputs: [33], outputCount: nil)
+            == ["Channel 33 won't play: there are only 32 channels."])
+        #expect(ChannelWording.conflicts(collisions: [:], channelsPastOutputs: [], outputCount: 18).isEmpty)
+    }
 }

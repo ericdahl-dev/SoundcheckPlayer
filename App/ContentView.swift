@@ -175,8 +175,8 @@ struct TakeRow: View {
     }
 }
 
-/// A folder of Stems from a DAW (#23), on the player screen (#25), with each file and the channel it plays on a tap
-/// away. The channels come from the automatic rules and the operator's saved mapping.
+/// A folder of Stems from a DAW (#23), on the player screen (#25), with the mapping screen a tap away. The channels
+/// come from the automatic rules and the operator's saved mapping.
 struct StemFolderView: View {
     let folder: StemFolderSummary
     let library: ShowsLibrary
@@ -188,9 +188,11 @@ struct StemFolderView: View {
     var body: some View {
         PlayerScreen(content: content, player: player, routing: routing) { play() }
             .toolbar {
-                Button("Channels") { showingChannels = true }
+                Button("Edit channels") { showingChannels = true }
             }
-            .sheet(isPresented: $showingChannels) { channels }
+            .sheet(isPresented: $showingChannels, onDismiss: { Task { assignments = await library.assignments(for: folder) } }) {
+                ChannelMappingScreen(folder: folder, library: library, outputCount: player.snapshot.output?.channelCount)
+            }
             .task { assignments = await library.assignments(for: folder) }
     }
 
@@ -199,28 +201,6 @@ struct StemFolderView: View {
                       stems: assignments.filter { !$0.channels.isEmpty }.map {
                           .init(name: ($0.file as NSString).deletingPathExtension, usbChannels: $0.channels)
                       })
-    }
-
-    private var channels: some View {
-        NavigationStack {
-            List {
-                ForEach(assignments, id: \.file) { assignment in
-                    HStack {
-                        Text(assignment.channels.isEmpty ? "–" : assignment.channels.map(String.init).joined(separator: "-"))
-                            .monospacedDigit().frame(minWidth: 44, alignment: .leading)
-                            .accessibilityLabel(ChannelWording.spoken(assignment.channels))
-                        VStack(alignment: .leading) {
-                            Text(assignment.file)
-                            if let why = ChannelWording.note(assignment) {
-                                Text(why).font(.footnote).foregroundStyle(.orange)
-                            }
-                        }
-                    }
-                }
-            }
-            .navigationTitle("Channels")
-            .toolbar { Button("Done") { showingChannels = false } }
-        }
     }
 
     private func play() {

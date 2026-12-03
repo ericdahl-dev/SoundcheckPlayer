@@ -112,6 +112,42 @@ final class ShowsLibrary {
                 .load(folder.folder, files: folder.files).assignments
         }.value
     }
+
+    /// The mapping screen's data (#23): `folder`'s mapping checked against `outputCount` (32 with no interface), and
+    /// each file's channel count, so a stereo file is offered pairs.
+    func mapping(for folder: StemFolderSummary, outputCount: Int?) async -> (mapping: StemMapping, channelCounts: [String: Int]) {
+        let store = store
+        return await Task.detached {
+            let access = store.beginAccess()
+            defer { access?.end() }
+            let probe = AudioFileProbe()
+            let counts = Dictionary(folder.files.map { ($0.lastPathComponent, probe.format(of: $0)?.channelCount ?? 1) },
+                                    uniquingKeysWith: { first, _ in first })
+            let mapping = ChannelMapping(probe: probe, store: SavedMappingStore(defaults: .standard))
+                .load(folder.folder, files: folder.files, outputCount: outputCount)
+            return (mapping, counts)
+        }.value
+    }
+
+    /// Saves the operator's channels for one file (#23); none means it doesn't play. If the folder can't be written,
+    /// the app's copy is still kept (ADR 0001).
+    func save(channels: [Int], for file: String, in folder: StemFolderSummary) async {
+        await withMapping { try? $0.save(channels: channels, for: file, in: folder.folder) }
+    }
+
+    /// "Reset to automatic" (#23): the saved channels are cleared, in the app and in the folder.
+    func resetToAutomatic(_ folder: StemFolderSummary) async {
+        await withMapping { try? $0.resetToAutomatic(folder.folder) }
+    }
+
+    private func withMapping(_ body: @escaping @Sendable (ChannelMapping) -> Void) async {
+        let store = store
+        await Task.detached {
+            let access = store.beginAccess()
+            defer { access?.end() }
+            body(ChannelMapping(probe: AudioFileProbe(), store: SavedMappingStore(defaults: .standard)))
+        }.value
+    }
 }
 
 /// A file's channel count and rate, from Apple's file reader.
