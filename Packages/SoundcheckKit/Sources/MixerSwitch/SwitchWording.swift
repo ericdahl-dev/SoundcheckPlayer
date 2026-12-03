@@ -56,6 +56,7 @@ public enum SwitchWording {
 
     /// How the Mixer sheet's last change went, when it didn't go through: the inputs that didn't switch, to USB or
     /// back to their preamps (#134), and the rest. Nil when it did.
+    @MainActor  // `SwitchSession.otherMixerNote` is the session's
     public static func inputsProblem(_ result: SwitchResult?, host: String) -> String? {
         switch result {
         case .notConfirmed(let off): "\(inputs(off)) didn't switch. Check them on the mixer."
