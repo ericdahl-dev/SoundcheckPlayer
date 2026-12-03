@@ -7,8 +7,8 @@ import { TESTFLIGHT_URL, betaCta } from "@/lib/site";
 // - "virtual soundcheck" is lowercase and only describes what the app does. VIRTUAL SOUNDCHECK is Yamaha's US
 //   trademark (reg. 3535630; see the repo's CLAUDE.md), so it is never the app's name and never implies a Yamaha link.
 // - Every fact has a source in the app's code or docs, noted next to it. Say nothing that is not built today.
-// - Real-hardware testing so far (Eric, 2026-12-03): the XR18 and MR18, from an iPhone and from a Mac. The iPad is
-//   not confirmed, so nothing says it was tested.
+// - Real-hardware testing so far (Eric, 2026-12-03): the XR18 only, from an iPhone and from a Mac. The MR18 is
+//   supported (the same X Air driver) but has not been run, and neither has an iPad, so nothing says either was tested.
 // - Switching exists for the X Air Mixers only. Name no other mixer model and promise nothing.
 // - No price, no App Store link, no ratings or quotes, no em dashes, no exclamation points.
 // - Capitalize the glossary words (GLOSSARY.md): Stem, Take, Show, Marker, Mixer, Folder of Stems.
@@ -145,7 +145,7 @@ export function virtualSoundcheckFaq(testflightUrl: string | null = TESTFLIGHT_U
     {
       id: "mr18",
       question: "Does it work with an MR18?",
-      answer: "Yes. SoundcheckPlayer switches an MR18 to USB and back the same way as an XR18. It has been tested on both.",
+      answer: "SoundcheckPlayer is built to switch an MR18 to USB and back the same way as an XR18. The MR18 has not been tested on real hardware yet; the XR18 has.",
     },
     {
       id: "formats",
