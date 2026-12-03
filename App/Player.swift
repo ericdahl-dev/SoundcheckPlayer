@@ -26,6 +26,8 @@ final class Player {
 
     /// The Take or folder loaded, which tells the rows which one is playing.
     private(set) var takeFolder: URL?
+    /// The player screen's description of what's loaded, for the mini player's way back (#67).
+    var nowPlaying: PlayerContent?
     private(set) var snapshot = PlaybackSnapshot()
     /// The Take's Markers with their names; none for a folder of Stems.
     private(set) var markers: [NamedMarker] = []
