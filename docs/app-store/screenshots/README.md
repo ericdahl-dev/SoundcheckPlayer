@@ -12,16 +12,13 @@ Every frame is portrait, in Dark unless its name says Sunlight. They are PNG wit
 requires. The status bar shows 9:41, full signal and a full battery that isn't charging. **Checked only in the
 Simulator**, from a Debug build: the meters move to a silent fake interface (`-previewOutputs`), not a real XR18.
 
-The captions are for App Store Connect, or for a caption layer added later. They aren't drawn on the images.
+The captions' one source is [`captions.json`](captions.json), keyed by file name; the table below copies it. Change a
+caption there first.
 
-The captions follow the plan's table. Its subtitle section (#96, after "Virtual Soundcheck" was picked) says the first
-caption should carry "play a multitrack back into your mixer", but the table still has "Every Stem on its own
-channel". Decide which before captions are drawn; something like "Play a multitrack back into your mixer, each Stem on
-its own channel" would do.
 
 | # | File | Caption | What it shows |
 |---|---|---|---|
-| 1 | `01-playing-into-mixer-dark.png` | Every Stem on its own channel | Take 2 playing at 0:12, every Stem on its channel, with Mixer, "1-12 on USB" and "10 Stems" chips |
+| 1 | `01-playing-into-mixer-dark.png` | Play your show back into the mixer | Take 2 playing at 0:12, every Stem on its channel, with Mixer, "1-12 on USB" and "10 Stems" chips |
 | 2 | `02-take-list-mini-player-dark.png` | Pick a Take, with its Markers | The Show's two Takes, with length, date and Markers, and Take 2 in the mini player |
 | 3 | `03-jump-to-song-dark.png` | Jump straight to the song | The "Song 2" Marker tapped, playing about 10 seconds into it |
 | 4 | `04-preview-on-speaker-dark.png` | Prep on your phone before the gig | Preview on: every Stem mixed to stereo on the phone's speaker, no mixer |
