@@ -31,7 +31,7 @@ Top to bottom, as in `RecordScreen.portrait`:
 
 - **Grid and widths**: ShowKit `MeterGrid` and `MeterLaneLayout` unchanged. On iPhone portrait (361 pt), 16 lanes are 18 pt, 22 are 13 pt, and 32 are 9.6 pt with 2 pt gaps. Beside the landscape column (about 560 pt), 32 lanes are 14 pt. On iPad (764 pt), 22 lanes are 31 pt and 32 are 20 pt.
 - **Names on Takes**: ShowKit's chips under the numbers, with Mixer colors, as in ShowRecorder.
-- **Names on Folders**: a name band under the numbers. Names run up the lane at `min(13, laneWidth − 1)` pt, one per stereo pair centered on the pair. The band is 64-110 pt tall, then the name gets an ellipsis. Display names drop the number prefix and split words ("02_Percussion1" becomes "Percussion 1"). This replaces `LaneNameMarks`.
+- **Names on Folders**: a name band 3 pt under the numbers. Names run up the lane at `min(13, laneWidth − 1)` pt, one per stereo pair centered on the pair, each hanging from the top of the band so a short name still touches its lane. The band is as tall as the longest name, 64-110 pt, then the name gets an ellipsis. Display names drop the number prefix and split words ("02_Percussion1" becomes "Percussion 1"). This replaces `LaneNameMarks`.
 - **In the preview mix**: drawn as playing, since it is heard. A blue line under the band reads "All 13 Stems mixed to stereo, for prep".
 - **Won't play**: a hatched track, an orange `speaker.slash` and number, and the name at 55%.
 - **Empty channel**: the track at 35% and a dim number.

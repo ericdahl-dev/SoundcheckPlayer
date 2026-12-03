@@ -253,9 +253,11 @@ struct PlayerScreen: View {
                 let size = LaneNameBand.pointSize(laneWidth: layout.laneWidth)
                 let band = LaneNameBand.height(names: LaneNameBand.labels(lanes).map(\.name), pointSize: size)
                 VStack(spacing: 4) {
-                    MeterGrid(model: isCurrent ? player.meterModel : idleMeters, sources: [], compact: true)
-                        .overlay { LaneMarks(lanes: lanes, outputs: isCurrent ? player.snapshot.output?.channelCount : nil) }
-                    LaneNameBandView(lanes: lanes, pointSize: size).frame(height: band)
+                    VStack(spacing: LaneNameBand.gapUnderNumbers) {
+                        MeterGrid(model: isCurrent ? player.meterModel : idleMeters, sources: [], compact: true)
+                            .overlay { LaneMarks(lanes: lanes, outputs: isCurrent ? player.snapshot.output?.channelCount : nil) }
+                        LaneNameBandView(lanes: lanes, pointSize: size).frame(height: band)
+                    }
                     if previewLine { previewNote }
                 }
             } else {
@@ -943,7 +945,7 @@ extension Color {
 }
 
 /// A Folder of Stems' names, written up a band under the lanes (#67): one per Stem, centered on a stereo pair, at
-/// `min(13, lane width − 1)` pt, cut with an ellipsis past the band. Placed with the grid's own `MeterLaneLayout`.
+/// `min(13, lane width − 1)` pt, hanging from the band's top, cut with an ellipsis past the band. Placed with the grid's own `MeterLaneLayout`.
 private struct LaneNameBandView: View {
     let lanes: [MeterLane]
     let pointSize: Double
@@ -954,6 +956,7 @@ private struct LaneNameBandView: View {
             let width = geometry.size.width
             let height = geometry.size.height
             let layout = MeterLaneLayout(channelCount: lanes.count, availableWidth: width)
+            let room = LaneNameBand.nameRoom(bandHeight: height)
             ForEach(LaneNameBand.labels(lanes), id: \.firstChannel) { label in
                 let start = LaneNames.laneStart(label.firstChannel - 1, layout: layout, width: width)
                 let span = Double(label.laneCount) * layout.laneWidth + Double(label.laneCount - 1) * layout.spacing
@@ -962,10 +965,11 @@ private struct LaneNameBandView: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .foregroundStyle(Tones(mode: mode).primary)
-                    // Written up the lane, from its foot.
-                    .frame(width: height - LaneNameBand.padding, height: pointSize * LaneNames.lineHeightPerPoint, alignment: .leading)
+                    // Written up the lane, hanging from the band's top: the end of the line, turned up, meets the numbers.
+                    .frame(width: room.upperBound - room.lowerBound, height: pointSize * LaneNames.lineHeightPerPoint,
+                           alignment: .trailing)
                     .rotationEffect(.degrees(-90))
-                    .position(x: start + span / 2, y: height / 2)
+                    .position(x: start + span / 2, y: (room.lowerBound + room.upperBound) / 2)
                     .opacity(label.dimmed ? 0.55 : 1)
             }
         }
