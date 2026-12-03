@@ -65,18 +65,15 @@ final class ShowsLibrary {
         return await Task.detached { store.beginAccess() }.value
     }
 
-    /// The automatic channels for `folder`'s files (#23), reading each file's channel count. A file that can't be
-    /// opened counts as mono; playing it then says what's wrong.
+    /// The channels for `folder`'s files (#23, #33): the automatic rules, then the operator's saved channels. A file
+    /// that can't be opened counts as mono; playing it then says what's wrong.
     func assignments(for folder: StemFolderSummary) async -> [ChannelAssignment] {
         let store = store
         return await Task.detached {
             let access = store.beginAccess()
             defer { access?.end() }
-            let infos = folder.files.map { url in
-                StemFileInfo(name: url.lastPathComponent,
-                             channelCount: (try? AVAudioFile(forReading: url)).map { Int($0.fileFormat.channelCount) } ?? 1)
-            }
-            return ChannelRules.automatic(infos)
+            return ChannelMapping(probe: AudioFileProbe(), store: SavedMappingStore(defaults: .standard))
+                .load(folder.folder, files: folder.files).assignments
         }.value
     }
 
@@ -85,5 +82,14 @@ final class ShowsLibrary {
         let shows = folder.appending(path: "Shows", directoryHint: .isDirectory)
         var isDirectory: ObjCBool = false
         return FileManager.default.fileExists(atPath: shows.path, isDirectory: &isDirectory) && isDirectory.boolValue ? shows : folder
+    }
+}
+
+/// A file's channel count and rate, from Apple's file reader.
+struct AudioFileProbe: StemProbe {
+    func format(of file: URL) -> StemFileFormat? {
+        (try? AVAudioFile(forReading: file)).map {
+            StemFileFormat(channelCount: Int($0.fileFormat.channelCount), sampleRate: $0.fileFormat.sampleRate)
+        }
     }
 }

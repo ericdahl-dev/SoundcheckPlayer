@@ -64,7 +64,7 @@ final class Player {
     /// A folder of Stems on the channels `assignments` give (#23). Its files may differ in rate: Take frames are
     /// counted at the highest, and each file is converted to the interface's rate as it's read.
     func play(_ folder: StemFolderSummary, assignments: [ChannelAssignment], access: DriveAccess?) {
-        let stems = StemFolderPlan.stems(files: folder.files, assignments: assignments)
+        let stems = StemMapping(folder: folder.folder, assignments: assignments).stems
         let formats = stems.compactMap { try? AVAudioFile(forReading: $0.file) }
             .map { (rate: $0.fileFormat.sampleRate, length: $0.length) }
         let rate = formats.map(\.rate).max() ?? 48_000

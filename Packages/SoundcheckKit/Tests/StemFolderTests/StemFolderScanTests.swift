@@ -64,16 +64,4 @@ struct StemFolderScanTests {
         let root = try folder(["Board Mix/Mix.wav"])
         #expect(StemFolderScan.stemFolders(in: root).map(\.name) == ["Board Mix"])
     }
-
-    @Test("Playback gets each assigned file with its channels; unassigned files don't play")
-    func plan() {
-        let kick = URL(fileURLWithPath: "/s/Kick.wav"), keys = URL(fileURLWithPath: "/s/Keys.wav"), extra = URL(fileURLWithPath: "/s/Extra.wav")
-        let stems = StemFolderPlan.stems(files: [kick, keys, extra], assignments: [
-            ChannelAssignment(file: "Extra.wav", channels: [], note: .noFreeChannel),
-            ChannelAssignment(file: "Keys.wav", channels: [3, 4]),
-            ChannelAssignment(file: "Kick.wav", channels: [1]),
-        ])
-        #expect(stems.map(\.file) == [kick, keys])
-        #expect(stems.map(\.channels) == [[1], [3, 4]])
-    }
 }
