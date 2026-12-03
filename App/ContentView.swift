@@ -71,6 +71,9 @@ struct ContentView: View {
                         Text(Self.showRecorderHint)
                             .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
                         Button("Choose folder") { choosingFolder = true }.buttonStyle(.borderedProminent)
+                        // After the button, so VoiceOver reads it right after "Choose folder".
+                        Text(Self.folderPickerHint)
+                            .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
                     }
                     .padding(24)
                     .frame(maxWidth: 520)
@@ -101,6 +104,15 @@ struct ContentView: View {
             }
         }
         .appearanceRoot()
+    }
+
+    /// How to use the folder picker on this platform.
+    private static var folderPickerHint: String {
+        #if os(macOS)
+        return FolderPickerWording.hint(onMac: true)
+        #else
+        return FolderPickerWording.hint(onMac: false)
+        #endif
     }
 
     /// Where ShowRecorder keeps its Shows on this platform.
