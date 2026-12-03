@@ -45,12 +45,16 @@ describe("the page's metadata", () => {
 });
 
 describe("the share image", () => {
+  // Facebook caches a share image by its URL, so a changed image gets a new file name (scripts/og-image.sh makes it).
   it("is a 1200 x 630 PNG in public/", () => {
     const file = path.join(ROOT, "public", OG_IMAGE.url);
     expect(existsSync(file)).toBe(true);
     expect(pngSize(file)).toEqual({ width: 1200, height: 630 });
-    expect(OG_IMAGE).toMatchObject({ url: "/og-image.png", width: 1200, height: 630 });
-    expect(OG_IMAGE.alt.length).toBeGreaterThan(0);
+    expect(OG_IMAGE).toMatchObject({ url: "/og-image-vsc.png", width: 1200, height: 630 });
+  });
+
+  it("says virtual soundcheck in its alt text, like the image's subtitle", () => {
+    expect(OG_IMAGE.alt).toBe("SoundcheckPlayer: virtual soundcheck from your iPhone.");
   });
 
   it("is on the Open Graph card", () => {
