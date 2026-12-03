@@ -54,6 +54,12 @@ public final class SwitchSession {
         return change.isEmpty ? .nothingToSwitch : .switchNeeded(read: read, change: change)
     }
 
+    /// Without a Mixer set up, the USB returns to set by hand for `stems` (each Stem's USB Channels), pairs as pairs
+    /// (#9). Nil when a Mixer is set up, as `plan` switches them. Sends nothing.
+    public func handSetReturns(stems: [[Int]]) -> HandSetReturns? {
+        host == nil ? HandSetReturns(stems: stems) : nil
+    }
+
     /// Saves `pending`, then switches. Only after the operator agreed.
     public func apply(_ pending: PendingSwitch) async -> SwitchResult {
         store.save(pending)

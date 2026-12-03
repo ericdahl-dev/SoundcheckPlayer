@@ -154,6 +154,24 @@ struct SwitchSessionTests {
         #expect(await mixer.traffic == 0)
     }
 
+    @Test("With no Mixer address, the hand-set list follows the Stems, pairs included, and nothing is sent (#9)")
+    func handSetWhenNotSetUp() async {
+        let mixer = FakeMixer(allOnPreamps)
+        let notSetUp = session(mixer, host: nil)
+        let stems = [[1], [2], [17, 18]]
+        #expect(await notSetUp.plan(usbChannels: Set(stems.flatMap { $0 })) == .notSetUp)
+        #expect(notSetUp.handSetReturns(stems: stems)?.lines
+            == ["Channel 1", "Channel 2", "Channels 17-18, a stereo pair"])
+        #expect(await mixer.traffic == 0)
+    }
+
+    @Test("With a Mixer set up, there's no hand-set list: Mixer Link switches")
+    func noHandSetWhenSetUp() async {
+        let mixer = FakeMixer(allOnPreamps)
+        #expect(session(mixer).handSetReturns(stems: [[1]]) == nil)
+        #expect(await mixer.traffic == 0)
+    }
+
     @Test("A Mixer that doesn't answer plans as unreachable")
     func planUnreachable() async {
         let mixer = FakeMixer(allOnPreamps)
