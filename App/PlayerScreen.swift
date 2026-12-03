@@ -776,7 +776,8 @@ private struct MarkerProgress: View {
 }
 
 /// ShowRecorder's transport row (#67): Start, the previous Marker, an 88 pt Play with Record's ring, the next Marker.
-/// Every target is 64 pt or larger; with no Markers the Marker jumps dim but stay, so Play never moves.
+/// Every target is 64 pt or larger; with no Markers the Marker jumps become -10 s / +10 s skips in place (#68), so Play
+/// never moves.
 private struct TransportRow: View {
     let player: Player
     let isCurrent: Bool
@@ -851,25 +852,41 @@ private struct PlayButton: View {
     }
 }
 
-/// The round jumps either side of Play: Start in a quiet circle, the Marker jumps in `MarkerButtonLabel`'s yellow at 20%.
+/// The round jumps either side of Play: Start in a quiet circle, the Marker jumps in `MarkerButtonLabel`'s yellow at 20%,
+/// and the skips that take their place with no Markers in a quiet circle like Start.
 private enum TransportButtons {
     @MainActor
     static func start(player: Player, enabled: Bool, size: CGFloat, caption: Bool) -> some View {
         JumpButton(symbol: "backward.end.fill", caption: caption ? "Start" : nil, label: "Jump to the start", marker: false,
-                   enabled: enabled, dimmed: false, size: size) { player.jumpToStart() }
+                   enabled: enabled, size: size) { player.jumpToStart() }
     }
 
-    @MainActor
+    /// The previous Marker, or with no Markers a skip back 10 s (#68).
+    @MainActor @ViewBuilder
     static func previous(player: Player, jumps: TransportRules.MarkerJumps, size: CGFloat, caption: Bool) -> some View {
-        JumpButton(symbol: "backward.fill", caption: caption ? "Marker" : nil, label: "Previous Marker", marker: true,
-                   enabled: jumps == .live, dimmed: jumps == .dimmed, size: size) { player.previousMarker() }
+        if case .skips(let live) = jumps {
+            JumpButton(symbol: "gobackward.10", caption: caption ? "−10 s" : nil, label: "Back 10 seconds", marker: false,
+                       enabled: live, size: size) { player.skip(seconds: -skipSeconds) }
+        } else {
+            JumpButton(symbol: "backward.fill", caption: caption ? "Marker" : nil, label: "Previous Marker", marker: true,
+                       enabled: jumps == .live, size: size) { player.previousMarker() }
+        }
     }
 
-    @MainActor
+    /// The next Marker, or with no Markers a skip forward 10 s (#68).
+    @MainActor @ViewBuilder
     static func next(player: Player, jumps: TransportRules.MarkerJumps, size: CGFloat, caption: Bool) -> some View {
-        JumpButton(symbol: "forward.fill", caption: caption ? "Marker" : nil, label: "Next Marker", marker: true,
-                   enabled: jumps == .live, dimmed: jumps == .dimmed, size: size) { player.nextMarker() }
+        if case .skips(let live) = jumps {
+            JumpButton(symbol: "goforward.10", caption: caption ? "+10 s" : nil, label: "Forward 10 seconds", marker: false,
+                       enabled: live, size: size) { player.skip(seconds: skipSeconds) }
+        } else {
+            JumpButton(symbol: "forward.fill", caption: caption ? "Marker" : nil, label: "Next Marker", marker: true,
+                       enabled: jumps == .live, size: size) { player.nextMarker() }
+        }
     }
+
+    /// How far a skip goes, as in ShowRecorder's Take play bar.
+    static let skipSeconds: Double = 10
 }
 
 private struct JumpButton: View {
@@ -878,7 +895,6 @@ private struct JumpButton: View {
     let label: String
     let marker: Bool
     let enabled: Bool
-    let dimmed: Bool
     let size: CGFloat
     let action: () -> Void
     @Environment(\.appearanceMode) private var mode
@@ -902,7 +918,6 @@ private struct JumpButton: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .opacity(dimmed ? 0.4 : 1)
         .accessibilityLabel(label)
     }
 }

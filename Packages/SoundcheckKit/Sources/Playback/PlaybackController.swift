@@ -247,6 +247,14 @@ public final class PlaybackController: @unchecked Sendable {
 
     public func jumpToStart() { jump(toFrame: 0) }
 
+    /// Back (negative) or forward by `seconds` of the Take (#68), kept within it.
+    public func skip(seconds: Double) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let item else { return }
+        jump(toFrame: position() + Int((seconds * item.sampleRate).rounded()))
+    }
+
     /// To the first Marker after the position, or the end when there is none.
     public func nextMarker() {
         lock.lock()

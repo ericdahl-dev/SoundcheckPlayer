@@ -1,17 +1,18 @@
-/// The player screen's transport (#67), as on ShowRecorder's record screen: Start, the Marker jumps either side of an
-/// 88 pt Play, and a progress line with a tick at each Marker.
+/// The player screen's transport (#67), as on ShowRecorder's record screen: Start, the Marker jumps (or with no Markers,
+/// -10 s / +10 s skips, #68) either side of an 88 pt Play, and a progress line with a tick at each Marker.
 public enum TransportRules {
     public enum MarkerJumps: Equatable, Sendable {
         /// Jumps to the Markers.
         case live
         /// Markers, but nothing loaded yet: full color, live after Play.
         case waiting
-        /// No Markers (a Folder of Stems): dimmed to 40%, in place, so Play never moves.
-        case dimmed
+        /// No Markers (a Folder of Stems, or a Take without any): the buttons skip back and forward 10 s instead (#68),
+        /// in place, so Play never moves; live once something is loaded.
+        case skips(live: Bool)
     }
 
     public static func markerJumps(markerCount: Int, isLoaded: Bool) -> MarkerJumps {
-        markerCount == 0 ? .dimmed : isLoaded ? .live : .waiting
+        markerCount == 0 ? .skips(live: isLoaded) : isLoaded ? .live : .waiting
     }
 
     /// Where playback is, from 0 to 1 of the length.
