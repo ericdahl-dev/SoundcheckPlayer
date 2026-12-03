@@ -36,8 +36,9 @@ changes.
   hand-set list, preview, Takes with Markers and a Folder of Stems; no pricing and no App Store link; "Get the beta"
   and the Buttondown form tagged `soundcheckplayer`; every showrecorder.app link tagged; privacy and support in the
   footer; no exclamation points, em dashes or Cambridge-MT Stem names; and only the checked screenshots.
-- `tests/site.test.ts` checks the tagged showrecorder.app links, where "Get the beta" goes, the one support contact
-  and that the sitemap lists every page.
+- `tests/site.test.ts` checks the tagged showrecorder.app links, where "Get the beta" goes, the one support contact,
+  that the sitemap lists every page, and that each page's last-edit date is real, not in the future and not stale:
+  the test fails when a page's sources changed since its date was set (`lib/pageDates.ts`).
 - `tests/metadata.test.ts` checks the title and description lengths, the canonical address, and that the share
   image is a 1200 x 630 PNG on the Open Graph card and a large Twitter card.
 - `tests/privacy.test.tsx` renders `/privacy` and checks the effective date, the app part (nothing collected, no
@@ -72,6 +73,7 @@ changes.
 | Header and footer on every page | `components/SiteHeader.tsx`, `components/SiteFooter.tsx` |
 | A page's title, description and canonical address | `lib/pageMetadata.ts` |
 | The sitemap: add each new page here | `app/sitemap.ts` |
+| Each page's last-edit date (the sitemap's `lastmod`), its sources and their fingerprint. When a page changes, the test prints the new fingerprint: set it and the date | `lib/pageDates.ts` |
 | The Questions block (each answer restates the page; also in `/llms.txt`) | `lib/questions.ts`, `tests/questions.test.tsx` |
 | The 404 page (exported as `404.html`; nginx serves it with a 404 status) | `app/not-found.tsx` |
 | Title, description, theme color | `app/layout.tsx` |

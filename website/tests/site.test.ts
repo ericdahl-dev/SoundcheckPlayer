@@ -1,7 +1,11 @@
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import sitemap from "@/app/sitemap";
+import { PAGE_DATES, SITE_WIDE_SOURCES } from "@/lib/pageDates";
 import { CONTACT_EMAIL, SUPPORT_CONTACT_URL, betaCta, showRecorderLink } from "@/lib/site";
+
+const website = path.resolve(__dirname, "..");
 
 describe("links to showrecorder.app", () => {
   it("carry the soundcheckplayer source and the landing campaign", () => {
@@ -44,5 +48,49 @@ describe("the sitemap", () => {
     expect(urls).toContain("https://soundcheckplayer.app/privacy");
     expect(urls).toContain("https://soundcheckplayer.app/support");
     expect(urls).toContain("https://soundcheckplayer.app/virtual-soundcheck");
+  });
+});
+
+describe("the sitemap's last-edit dates", () => {
+  it("gives every page a real date that is not in the future", () => {
+    for (const entry of sitemap()) {
+      expect(entry.lastModified, entry.url).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const time = Date.parse(`${entry.lastModified}T00:00:00Z`);
+      expect(Number.isNaN(time), entry.url).toBe(false);
+      expect(time, entry.url).toBeLessThanOrEqual(Date.now());
+    }
+  });
+
+  it("are the dates in lib/pageDates.ts, one for each page", () => {
+    const dates = Object.fromEntries(sitemap().map((entry) => [entry.url, entry.lastModified]));
+    const recorded = Object.fromEntries(
+      Object.entries(PAGE_DATES).map(([route, page]) => [`https://soundcheckplayer.app${route}`, page.lastModified]),
+    );
+    expect(dates).toEqual(recorded);
+  });
+
+  // The check that keeps a date from going stale: an edit to a page's sources changes the fingerprint.
+  it.each(Object.entries(PAGE_DATES))("%s has not changed since its date was set", (route, page) => {
+    const hash = createHash("sha256");
+    for (const source of page.sources) {
+      hash.update(`${source}\n`).update(readFileSync(path.resolve(website, source)));
+    }
+    const fingerprint = hash.digest("hex").slice(0, 16);
+    expect(
+      fingerprint,
+      `${route} changed. In lib/pageDates.ts set its fingerprint to "${fingerprint}" and its lastModified to the day of the edit.`,
+    ).toBe(page.fingerprint);
+  });
+
+  // A page's own words can live in a file it imports. Each such file is one of its sources, or is site-wide.
+  it.each(Object.entries(PAGE_DATES))("%s counts every file its page imports", (_route, page) => {
+    const pageSource = readFileSync(path.resolve(website, page.sources[0]), "utf8");
+    const imports = [...pageSource.matchAll(/from "@\/([^"]+)"/g)].map(([, name]) =>
+      [`${name}.ts`, `${name}.tsx`].find((file) => existsSync(path.resolve(website, file))),
+    );
+    expect(imports.length).toBeGreaterThan(0);
+    for (const file of imports) {
+      expect([...page.sources, ...SITE_WIDE_SOURCES]).toContain(file);
+    }
   });
 });
