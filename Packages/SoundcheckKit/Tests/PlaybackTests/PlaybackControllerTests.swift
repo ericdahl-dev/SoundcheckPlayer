@@ -175,6 +175,47 @@ struct PlaybackControllerTests {
         #expect(player.snapshot().state == .paused)
     }
 
+    @Test("Losing the interface pauses where it was, stops the output, and says so once (#6)")
+    func interfaceLost() async throws {
+        let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 1)
+        let player = controller(device)
+        var events = player.events.makeAsyncIterator()
+        try player.load(rampTake(frames: 48_000))
+        player.play()
+        _ = device.pull(frameCount: 100)
+        player.interfaceLost("The interface was unplugged.")
+        player.interfaceLost("The interface was unplugged.")
+        let now = player.snapshot()
+        #expect(now.state == .paused)
+        #expect(now.position == 100, "kept where it was")
+        #expect(!device.isOutputRunning, "never plays on to the wrong output")
+        #expect(await nextEvent(&events) == .interfaceLost("The interface was unplugged."))
+        player.stop()
+        #expect(await nextEvent(&events) == .stopped, "lost was told once")
+    }
+
+    @Test("Play after the interface is lost opens it again and goes on from the position, never on its own (#6)")
+    func playAfterInterfaceLost() throws {
+        let first = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 1)
+        let second = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 1)
+        var devices = [first, second]
+        let player = PlaybackController(device: { devices.removeFirst() }, feeding: .manual)
+        try player.load(rampTake(frames: 48_000))
+        player.play()
+        _ = first.pull(frameCount: 100)
+        player.interfaceLost("Playback was interrupted.")
+        player.jump(toFrame: 200)
+        #expect(player.snapshot().position == 200, "jumps still move the position while lost")
+        #expect(player.snapshot().state == .paused, "no auto-resume")
+        player.play()
+        #expect(second.isOutputRunning)
+        player.feed()
+        _ = second.pull(frameCount: 1)  // the audio thread drops what was read before the jump
+        player.feed()
+        #expect(second.pull(frameCount: 3)[0] == [200, 201, 202])
+        #expect(player.snapshot().state == .playing)
+    }
+
     @Test("A device that can't open makes load throw and leaves nothing loaded")
     func deviceFails() {
         struct NoDevice: Error {}
