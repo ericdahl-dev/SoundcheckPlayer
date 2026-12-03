@@ -63,16 +63,3 @@ public enum StemFolderScan {
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &directory) && directory.boolValue
     }
 }
-
-/// What playback needs from a folder and its assignments: each file that plays, with its channels.
-public enum StemFolderPlan {
-    /// In channel order; files with no channels, or not in `files`, are left out.
-    public static func stems(files: [URL], assignments: [ChannelAssignment]) -> [(file: URL, channels: [Int])] {
-        let byName = Dictionary(files.map { ($0.lastPathComponent, $0) }, uniquingKeysWith: { first, _ in first })
-        return assignments.compactMap { assignment in
-            guard !assignment.channels.isEmpty, let file = byName[assignment.file] else { return nil }
-            return (file, assignment.channels)
-        }
-        .sorted { ($0.channels.first ?? 0) < ($1.channels.first ?? 0) }
-    }
-}
