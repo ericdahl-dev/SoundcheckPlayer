@@ -32,6 +32,21 @@ Frames 1 to 6 are the six the plan picked. Frame 3 is portrait now, not landscap
 screen. Frames 7 to 9 are three of the four the plan suggested adding (open question 9). The fourth, the "Switch … to
 USB?" question, needs a mixer that answers, so it isn't here.
 
+## Captioned set
+
+`captioned/iphone-6.9/` and `captioned/ipad-13/` hold the same frames with the caption in a headline band above them,
+for upload. They are made from the raw frames and `captions.json` by
+[`scripts/caption_screenshots.swift`](../../../scripts/caption_screenshots.swift):
+
+```sh
+swift scripts/caption_screenshots.swift --test   # the layout, and that the table above matches captions.json
+swift scripts/caption_screenshots.swift          # writes captioned/ again
+```
+
+Each frame is scaled down, with its shape kept, under a band in the system font (SF Pro Bold, as the app uses SF) on
+the app's black. The output is the raw frame's pixel size (1320 × 2868 or 2064 × 2752), PNG with no alpha. The raw
+frames are not changed. After a retake or a caption change, run it again.
+
 ## Source
 
 All frames come from [`scripts/capture_screenshots.sh`](../../../scripts/capture_screenshots.sh), with the Take written by
