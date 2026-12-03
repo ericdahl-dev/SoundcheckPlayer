@@ -16,3 +16,7 @@ open SoundcheckPlayer.xcodeproj
 
 The Xcode project, `App/Info.plist` and the entitlements file are generated from `project.yml` and aren't committed. CI builds the iOS Simulator and Mac apps, unsigned, on every pull request.
 
+
+## Website
+
+soundcheckplayer.app is in `website/`, a static Next.js page served by nginx. See `website/README.md`.
