@@ -24,5 +24,19 @@ struct SecondFolderTests {
         let played = try play(ShowRecorderFolder(picked: shows), frames: 3 * rate)
         #expect(played.status == "2 outputs at 48 kHz. The Device copy has Gaps and its Drive copy isn't here: 0:01–0:02 plays as silence.")
     }
+    @Test("Device Gaps, with a Drive copy without Gaps in the second folder: the Drive copy plays")
+    func driveCopyInTheSecondFolder() throws {
+        let (documents, shows) = try showRecorderDocuments()
+        let drive = try FixtureShow.folder()
+        let gap = 1_000..<2_000
+        let gaps: [TakeMetadata.Gap] = [.init(copy: .device, start: gap.lowerBound, end: gap.upperBound)]
+        try FixtureShow.writeTake(in: shows, stems: [.init(usbChannel: 1, levels: [0.5])], silent: [gap], gaps: gaps)
+        try FixtureShow.writeTake(in: drive, stems: [.init(usbChannel: 1, levels: [0.25])], gaps: gaps)
+        let folder = ShowRecorderFolder(picked: documents, other: drive)
+        #expect(folder.shows().map(\.name) == [FixtureShow.name])
+        let played = try play(folder)
+        #expect(played.out[0].allSatisfy { $0 == 0.25 }, "the Drive copy, from the second folder")
+        #expect(played.status == "2 outputs at 48 kHz.")
+    }
 }
 #endif

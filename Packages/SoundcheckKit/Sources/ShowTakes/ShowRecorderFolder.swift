@@ -30,6 +30,14 @@ public struct ShowRecorderFolder: Equatable, Sendable {
         drive = holdsShows ? folder : nil
     }
 
+    /// The Copies in `folder`, with the one it lacks read from `other`, the optional second folder (#46). On an iPhone,
+    /// On My iPhone › ShowRecorder and the Drive are separate places, so each Copy needs its own folder.
+    public init(picked folder: URL, other: URL?) {
+        self.init(picked: folder)
+        guard let other else { return }
+        if device != nil, drive == nil { drive = other }
+    }
+
     /// The Shows, read from both Copies.
     public func shows() -> [ShowSummary] {
         guard device != nil || drive != nil else { return [] }
