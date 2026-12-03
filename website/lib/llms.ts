@@ -28,6 +28,8 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
     `- What it is not: a recorder. ${SITE_NAME} plays and does not record. The recorder is ShowRecorder, a separate app from the same maker: ${showRecorder}`,
     `- Name: ${SITE_NAME}, one word. "virtual soundcheck" describes what it does and is not its name.`,
     `- Status: in testing on iPhone, iPad and Mac. It is not on the App Store. ${getIt}`,
+    "- Needs: iOS 26 on an iPhone, iPadOS 26 on an iPad, or macOS 26 on a Mac.",
+    "- Run on real hardware so far: an XR18 and an MR18, from an iPhone and from a Mac.",
     "- Price: none has been announced.",
     "- Plays a ShowRecorder Take: pick a Take from a Show recorded with ShowRecorder. Its Markers come along, so you can jump to the song you want to work on.",
     "- Plays a Folder of Stems from a DAW: a multitrack export in WAV, AIFF, Apple Lossless, AAC, FLAC and MP3, at any common sample rate. You set which channel each Stem plays on.",

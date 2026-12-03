@@ -54,10 +54,23 @@ describe("the Questions block", () => {
     expect(words).toMatch(/hand-set list/);
   });
 
-  it("states no price, no App Store, and nothing as tested or supported beyond the page", () => {
+  it("states no price, no App Store, and no mixer or plan beyond the page", () => {
     expect(words).not.toMatch(/\$\d|price|pricing|subscription|free/i);
     expect(words).not.toMatch(/App Store/);
-    expect(words).not.toMatch(/tested|X32|M32|WING/i);
+    expect(words).not.toMatch(/X32|M32|WING|planned|coming|soon/i);
+  });
+
+  it("says which real hardware it has been run on, and never that it was run on an iPad", () => {
+    const f = list.find((x) => /XR18/.test(x.q) && /iPhone/.test(x.q))!;
+    expect(f.a).toMatch(/has been run on a real XR18 and a real MR18, from an iPhone and from a Mac/);
+    for (const sentence of words.split(/(?<=[.?])\s+/)) {
+      if (/\brun on\b|\btested\b/.test(sentence)) expect(sentence).not.toMatch(/iPad/);
+    }
+  });
+
+  it("states the systems the project targets", () => {
+    const get = questions(null).find((x) => /How do I get/.test(x.q))!.a;
+    expect(get).toMatch(/iOS 26 or iPadOS 26, or macOS 26 on a Mac/);
   });
 
   it("uses virtual soundcheck as a description, never as the app's name", () => {
