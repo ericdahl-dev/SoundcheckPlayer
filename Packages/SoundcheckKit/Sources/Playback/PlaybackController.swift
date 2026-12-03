@@ -5,12 +5,15 @@ import Foundation
 /// frames, counted at `sampleRate`.
 public struct PlaybackItem: Sendable {
     public struct Stem: Sendable {
+        /// What the Stem is called: the Source's name for a Take, the file's for a folder of Stems.
+        public var name: String
         /// The channels (from 1) it plays on: one for mono, two for a stereo pair.
         public var usbChannels: [Int]
         /// Opens the Stem's reader at the interface's sample rate.
         public var open: @Sendable (_ outputSampleRate: Double) throws -> any StemReading
 
-        public init(usbChannels: [Int], open: @escaping @Sendable (_ outputSampleRate: Double) throws -> any StemReading) {
+        public init(name: String = "", usbChannels: [Int], open: @escaping @Sendable (_ outputSampleRate: Double) throws -> any StemReading) {
+            self.name = name
             self.usbChannels = usbChannels
             self.open = open
         }
@@ -29,6 +32,9 @@ public struct PlaybackItem: Sendable {
     /// Said at the end of the status line, such as a Take's Gaps that play as silence (#5).
     public var note: String?
 
+    /// The Stems as the meters see them (#25).
+    public var meterStems: [MeterLanes.Stem] { stems.map { MeterLanes.Stem(name: $0.name, usbChannels: $0.usbChannels) } }
+
     public init(stems: [Stem], sampleRate: Double, lengthFrames: Int, markers: [Int] = [], sourceRates: [Double] = [],
                 unassignedFiles: Int = 0, note: String? = nil) {
         self.stems = stems
@@ -43,6 +49,19 @@ public struct PlaybackItem: Sendable {
 
 /// What the screen polls (#31), like ShowRecorder's meter loop: where playback stands.
 public struct PlaybackSnapshot: Equatable, Sendable {
+    /// The interface playing: its name, rate and output count.
+    public struct Output: Equatable, Sendable {
+        public var name: String
+        public var sampleRate: Double
+        public var channelCount: Int
+
+        public init(name: String, sampleRate: Double, channelCount: Int) {
+            self.name = name
+            self.sampleRate = sampleRate
+            self.channelCount = channelCount
+        }
+    }
+
     public enum State: Equatable, Sendable { case stopped, paused, playing, finished, failed(String) }
     public var state: State = .stopped
     /// Take frames played.
@@ -54,6 +73,8 @@ public struct PlaybackSnapshot: Equatable, Sendable {
     public var status: String?
     /// Each output's level since the last snapshot, one per output, for the meters (#25); empty when nothing is loaded.
     public var levels: [OutputLevel] = []
+    /// The interface, while one is open; nil when stopped.
+    public var output: Output?
 
     public init() {}
 }
@@ -243,6 +264,7 @@ public final class PlaybackController: @unchecked Sendable {
         var now = PlaybackSnapshot()
         now.state = state
         now.levels = session?.takeLevels() ?? []
+        now.output = device.map { .init(name: $0.name, sampleRate: $0.sampleRate, channelCount: $0.outputChannelCount) }
         guard let item else { return now }
         now.position = state == .finished ? item.lengthFrames : position()
         now.sampleRate = item.sampleRate
