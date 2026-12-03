@@ -35,6 +35,8 @@ public final class PlaybackSession: @unchecked Sendable {
     private let mixRoutes: [[[(output: Int, gain: Float)]]]
     /// In the preview: one sum per output, `chunkFrames` long, mixed by the feeder before it writes the rings.
     private let mixBuffers: [UnsafeMutablePointer<Float>]
+    /// The preview limiter's gain, carried from one chunk to the next. Only `fill()` touches it, under `fillLock`.
+    private var limiterGain: Float = 1
 
     /// What the audio thread shares with the rest: a class, since atomics can't be copied into the handler.
     private final class Transport: Sendable {
@@ -69,15 +71,18 @@ public final class PlaybackSession: @unchecked Sendable {
     /// Every Stem mixed to the outputs (#39), for prep on a phone or headphones; false plays each on its own channel.
     public let isPreviewMix: Bool
 
-    /// The level each Stem plays at in the preview (#39): 1/N for N Stems, so even N full-scale Stems summed on one
-    /// side reach full scale and no more. Fixed, worked out before playing; no limiter.
-    public static func previewGain(stemCount: Int) -> Float {
-        let n = max(stemCount, 1)
-        var gain = 1 / Float(n)
-        // 1/3 rounds up in Float; step down until N of them add up to no more than 1.
-        while (0..<n).reduce(Float(0), { sum, _ in sum + gain }) > 1 { gain = gain.nextDown }
-        return gain
-    }
+    /// The level each Stem plays at in the preview (#39): 1/√N for N Stems, −12 dB each for 16. Uncorrelated Stems
+    /// add up in power, so the sum sits near the level of one Stem; Stems loud in phase can pass full scale, and the
+    /// limiter below catches them. Fixed, worked out before playing.
+    public static func previewGain(stemCount: Int) -> Float { 1 / Float(max(stemCount, 1)).squareRoot() }
+
+    /// The preview limiter's ceiling (#39): −0.3 dBFS. A peak limiter on the feeder, linked across both sides so the
+    /// stereo image holds. Attack is instant: a sample over the ceiling turns the gain down to exactly the ceiling,
+    /// so nothing passes it, with no look-ahead. Release goes back toward unity gain with `previewLimitRelease`.
+    /// Under the ceiling the gain stays at exactly 1, so quiet material passes untouched.
+    public static let previewLimitThreshold: Float = 0.966_051  // 10^(−0.3/20)
+    /// The release's per-sample step toward unity: a time constant of 2400 samples, 50 ms at 48 kHz (25 ms at 96).
+    public static let previewLimitRelease: Float = 1 / 2400
 
     public init(stems: [PlaybackStem], outputChannelCount: Int, previewMix: Bool = false) {
         isPreviewMix = previewMix
@@ -242,6 +247,7 @@ public final class PlaybackSession: @unchecked Sendable {
                         }
                     }
                 }
+                limit(frames: longest)
                 for (index, buffer) in mixBuffers.enumerated() { rings[index]?.write(buffer, count: longest) }
                 transport.ready.add(longest, ordering: .releasing)
                 fed.add(longest, ordering: .releasing)
@@ -269,6 +275,21 @@ public final class PlaybackSession: @unchecked Sendable {
             added += longest
         }
         return added
+    }
+
+    /// The preview's peak limiter (#39), on the mixed sums in place; see `previewLimitThreshold`. Feeder only.
+    private func limit(frames: Int) {
+        let ceiling = Self.previewLimitThreshold
+        var gain = limiterGain
+        for i in 0..<frames {
+            var peak: Float = 0
+            for buffer in mixBuffers { peak = max(peak, abs(buffer[i])) }
+            let target = peak > ceiling ? ceiling / peak : 1
+            // Never above the target, so never past the ceiling; rising back slowly, never past it either.
+            gain = target < gain ? target : gain + (target - gain) * Self.previewLimitRelease
+            if gain != 1 { for buffer in mixBuffers { buffer[i] *= gain } }
+        }
+        limiterGain = gain
     }
 
     /// Starts a feeder thread that keeps the rings topped up until `stopFeeder()`. It stays on after the Stems end, so
