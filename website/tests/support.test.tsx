@@ -5,7 +5,7 @@ import { CONTACT_EMAIL, SUPPORT_CONTACT_URL } from "@/lib/site";
 import { expectNoInventedClaims, renderPage } from "./render";
 
 // /support is the app's support address for the App Store. Its FAQ says only what the app does today. Real-hardware
-// testing so far (Eric, 2026-12-03): the XR18 and MR18, from an iPhone and from a Mac. The iPad is not confirmed.
+// testing so far (Eric, 2026-12-03): the XR18 only, from an iPhone and from a Mac. The MR18 and the iPad are not.
 
 const page = renderPage(<SupportPage />);
 
@@ -37,9 +37,10 @@ describe("the support page", () => {
     expect(page.text).toMatch(/SoundcheckPlayer\.json/);
   });
 
-  it("calls tested only what the owner tested: the XR18 and MR18, from an iPhone and a Mac, and not the iPad", () => {
+  it("calls tested only what the owner tested: the XR18, from an iPhone and a Mac, and not the MR18 or the iPad", () => {
     const tested = FAQ.find((entry) => entry.id === "tested")?.answer.join(" ") ?? "";
-    expect(tested).toMatch(/tested[^.]*XR18 and MR18[^.]*iPhone[^.]*Mac\./);
+    expect(tested).toMatch(/tested on real hardware with the XR18, playing from an iPhone and from a Mac\./);
+    expect(tested).toMatch(/MR18[^.]*not been tested/);
     expect(tested).toMatch(/iPad[^.]*not been confirmed/);
     for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
     // Switching exists for the X Air Mixers only. No other mixer is named, and nothing is promised.

@@ -137,9 +137,9 @@ SoundcheckPlayer is not affiliated with or endorsed by Behringer or Music Tribe.
 
 ### Kept out of the copy
 
-- **MR18.** The app and the site name it beside the XR18 (same X Air driver), but I found no record of a test on a real MR18. The description names only the XR18 (open question 4).
+- **MR18.** The app and the site name it beside the XR18 (same X Air driver), and it has not been run on real hardware (Eric, 2026-12-03). The description names only the XR18 (open question 4).
 - **X32, M32 and WING.** The app has no switching for them. They would use the hand-set list like any other mixer, and I found no record of a real-hardware playback test, so no model is named.
-- **iPad and Mac.** Both build in CI, and the release workflow uploads both to TestFlight. The only recorded real-hardware playback test is the iPhone and XR18 one (#13). The description names all three devices, as the site does: cut "or Mac" and the Mac lines if the Mac does not ship at the same time (open question 5).
+- **iPad and Mac.** Both build in CI, and the release workflow uploads both to TestFlight. Real-hardware playback so far (Eric, 2026-12-03): the XR18 from an iPhone (#13) and the XR18 from a Mac. The iPad has not been run. The description names all three devices, as the site does: cut "or Mac" and the Mac lines if the Mac does not ship at the same time (open question 5).
 - **Changing a ShowRecorder Take's channels.** ADR 0001 allows it, but the app offers "Edit channels" only on a folder of Stems.
 - **"No playback while ShowRecorder is recording" and ShowRecorder's Shows appearing by themselves.** Not built (#7 is open). Today the operator chooses ShowRecorder's folder in Files.
 - **VoiceOver.** The meters and controls have labels in code, but nobody has recorded a VoiceOver pass, so the description does not claim it.
@@ -273,7 +273,8 @@ Each has my recommendation first.
    - (a) Leave it out until someone has played into a real MR18 (recommended)
    - (b) Name it beside the XR18, as the app and the site do
 5. **The Mac.**
-   - (a) List iPhone and iPad first; cut "or Mac" and the Mac lines until the Mac has played into a mixer (recommended)
+   - Note (Eric, 2026-12-03): the Mac has now played into a real XR18; the iPad has not. The recommendation below was written before that and is open again.
+   - (a) List iPhone and iPad first; cut "or Mac" and the Mac lines until the Mac has played into a mixer
    - (b) List all three at once, as drafted
 6. **Privacy policy URL.** **Decided (Eric, 2026-12-03): (a)**, https://soundcheckplayer.app/privacy. The page is being added in a separate PR.
 7. **Support URL.** **Decided (Eric, 2026-12-03): (a)**, https://soundcheckplayer.app/support. The page is being added in a separate PR.

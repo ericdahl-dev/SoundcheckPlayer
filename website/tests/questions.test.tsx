@@ -62,7 +62,9 @@ describe("the Questions block", () => {
 
   it("says which real hardware it has been run on, and never that it was run on an iPad", () => {
     const f = list.find((x) => /XR18/.test(x.q) && /iPhone/.test(x.q))!;
-    expect(f.a).toMatch(/has been run on a real XR18 and a real MR18, from an iPhone and from a Mac/);
+    // Eric, 2026-12-03: the XR18 only, from an iPhone and from a Mac. The MR18 is supported but has not been run.
+    expect(f.a).toMatch(/has been run on a real XR18, from an iPhone and from a Mac/);
+    expect(f.a).toMatch(/MR18 has not been run on real hardware/);
     for (const sentence of words.split(/(?<=[.?])\s+/)) {
       if (/\brun on\b|\btested\b/.test(sentence)) expect(sentence).not.toMatch(/iPad/);
     }
