@@ -63,6 +63,8 @@ struct PlayerScreen: View {
 
     @State private var idleMeters = MeterModel()
     @State private var sheet: PlayerSheet?
+    /// Where a drag on the progress line would land, while the finger is down (#75): the clock and the head follow it.
+    @State private var scrubFrame: Int?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.appearanceMode) private var mode
     @Environment(\.dismiss) private var dismiss
@@ -142,7 +144,7 @@ struct PlayerScreen: View {
                 if !content.markers.isEmpty {
                     MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent)
                 }
-                MarkerProgress(content: content, player: player, isCurrent: isCurrent)
+                MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 10)
                     .padding(.horizontal, 16)
                 clockRow(size: 44)
                 contextRow.padding(.horizontal, 16)
@@ -175,7 +177,7 @@ struct PlayerScreen: View {
                         Text(content.title).font(.headline).lineLimit(1)
                         clockText(size: 22)
                     }
-                    MarkerProgress(content: content, player: player, isCurrent: isCurrent)
+                    MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 8)
                     if !content.markers.isEmpty {
                         MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, vertical: true)
                     } else {
@@ -316,7 +318,10 @@ struct PlayerScreen: View {
         }
     }
 
-    private var seconds: Double { isCurrent ? player.seconds : 0 }
+    private var seconds: Double {
+        guard isCurrent else { return 0 }
+        return scrubFrame.map { Double($0) / player.sampleRate } ?? player.seconds
+    }
     private var length: Double { isCurrent && player.lengthSeconds > 0 ? player.lengthSeconds : content.lengthSeconds }
 
     private func clockText(size: CGFloat) -> some View {
@@ -685,19 +690,33 @@ private struct MarkerStrip: View {
     }
 }
 
-/// The progress line under the Markers (#67): where playback is, with a tick at each Marker. Display only.
+/// The progress line under the Markers (#67): where playback is, with a tick at each Marker. Drag the head, or tap the
+/// line, to jump (#75): while dragging, the head and the clock follow the finger, snapping to a Marker tick within 8 pt
+/// (with a light tap on iPhone); the jump happens on release. For VoiceOver it's an adjustable element, 10 s a swipe.
 private struct MarkerProgress: View {
     let content: PlayerContent
     let player: Player
     let isCurrent: Bool
+    @Binding var scrubFrame: Int?
+    /// How far the 44 pt touch area reaches past the 14 pt line into the stack's spacing above and below, so the line
+    /// takes no more room than its spacing allows.
+    var overhang: CGFloat = 0
+    @State private var touch: PlayheadScrub.Touch?
+    /// The Marker a drag has snapped to, for the haptic.
+    @State private var snapped: Int?
     @Environment(\.appearanceMode) private var mode
+
+    private var rate: Double { isCurrent ? player.sampleRate : 48_000 }
+    private var length: Int { Int((isCurrent && player.lengthSeconds > 0 ? player.lengthSeconds : content.lengthSeconds) * rate) }
+    private var markers: [Int] { content.markers.map(\.position) }
+    private var position: Int { scrubFrame ?? (isCurrent ? player.snapshot.position : 0) }
 
     var body: some View {
         let tones = Tones(mode: mode)
-        let rate = isCurrent ? player.sampleRate : 48_000
-        let length = Int((isCurrent && player.lengthSeconds > 0 ? player.lengthSeconds : content.lengthSeconds) * rate)
-        let share = TransportRules.progress(position: isCurrent ? player.snapshot.position : 0, length: length)
-        let ticks = TransportRules.ticks(markers: content.markers.map(\.position), length: length)
+        let length = length
+        let share = TransportRules.progress(position: position, length: length)
+        let ticks = TransportRules.ticks(markers: markers, length: length)
+        let knob: CGFloat = touch?.isDrag == true ? 20 : 12
         GeometryReader { geometry in
             let width = geometry.size.width
             ZStack(alignment: .leading) {
@@ -706,12 +725,53 @@ private struct MarkerProgress: View {
                 ForEach(Array(ticks.enumerated()), id: \.offset) { _, tick in
                     Rectangle().fill(tones.flag).frame(width: 2, height: 12).offset(x: min(width * tick, width - 2))
                 }
-                Circle().fill(tones.primary).frame(width: 12, height: 12).offset(x: min(max(width * share - 6, 0), width - 12))
+                Circle().fill(tones.primary).frame(width: knob, height: knob)
+                    .offset(x: min(max(width * share - knob / 2, 0), width - knob))
             }
             .frame(height: 14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { drag in moved(from: drag.startLocation.x, to: drag.location.x, width: width) }
+                .onEnded { drag in released(from: drag.startLocation.x, at: drag.location.x, width: width) })
         }
-        .frame(height: 14)
-        .accessibilityHidden(true)
+        .frame(height: 14 + 2 * 15)
+        .padding(.vertical, -overhang)
+        .accessibilityElement()
+        .accessibilityLabel("Position")
+        .accessibilityValue(PlayheadScrub.spoken(position: position, length: length, sampleRate: rate))
+        .accessibilityAdjustableAction { direction in
+            guard isCurrent else { return }
+            switch direction {
+            case .increment: player.jump(toFrame: PlayheadScrub.step(position: position, forward: true, sampleRate: rate, length: length))
+            case .decrement: player.jump(toFrame: PlayheadScrub.step(position: position, forward: false, sampleRate: rate, length: length))
+            @unknown default: break
+            }
+        }
+        #if os(iOS)
+        .sensoryFeedback(.impact(weight: .light), trigger: snapped) { _, new in new != nil }
+        #endif
+    }
+
+    private func moved(from start: CGFloat, to x: CGFloat, width: CGFloat) {
+        guard isCurrent else { return }
+        var now = touch ?? PlayheadScrub.Touch(startX: start)
+        now.move(to: x)
+        touch = now
+        let preview = now.preview(width: width, length: length, markers: markers)
+        scrubFrame = preview?.frame
+        snapped = preview?.marker
+    }
+
+    private func released(from start: CGFloat, at x: CGFloat, width: CGFloat) {
+        defer {
+            touch = nil
+            scrubFrame = nil
+            snapped = nil
+        }
+        guard isCurrent else { return }
+        let target = (touch ?? PlayheadScrub.Touch(startX: start)).release(at: x, width: width, length: length, markers: markers)
+        player.jump(toFrame: target.frame)
     }
 }
 

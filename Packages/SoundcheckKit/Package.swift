@@ -51,7 +51,8 @@ let package = Package(
         .testTarget(name: "PlayerLayoutTests",
                     dependencies: ["PlayerLayout", .product(name: "Meters", package: "ShowKit", condition: .when(platforms: apple))]),
         // Fixtures are read from disk by path (#filePath), not bundled.
-        .testTarget(name: "PlaybackTests", dependencies: ["Playback", .product(name: "AudioIO", package: "ShowKit")],
+        // PlayerLayout too, so a scrub on the progress line is checked against the controller's samples (#75).
+        .testTarget(name: "PlaybackTests", dependencies: ["Playback", "PlayerLayout", .product(name: "AudioIO", package: "ShowKit")],
                     exclude: ["Fixtures"]),
     ]
 )

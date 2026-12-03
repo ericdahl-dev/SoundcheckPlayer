@@ -1,4 +1,5 @@
 import AudioIO
+import PlayerLayout
 import Testing
 
 @testable import Playback
@@ -122,6 +123,36 @@ struct PlaybackControllerTests {
         #expect(player.snapshot().position == 96_000)
         player.play()
         #expect(device.pull(frameCount: 3)[0] == [96_000, 96_001, 96_002])
+    }
+
+    @Test("A scrub on the progress line lands on the exact sample, paused or playing, and keeps that state (#75)")
+    func scrubJump() throws {
+        let device = FakeAudioDevice(inputChannelCount: 0, outputChannelCount: 1)
+        let player = controller(device)
+        // A 10 s Take on a 300 pt line: a Marker at 4 s has its tick at 120 pt.
+        let markers = [192_000]
+        try player.load(rampTake(frames: 480_000, markers: markers))
+
+        // Paused: a drag released 3 pt from the tick snaps to the Marker's own frame.
+        var drag = PlayheadScrub.Touch(startX: 0)
+        drag.move(to: 123)
+        player.jump(toFrame: drag.release(at: 123, width: 300, length: 480_000, markers: markers).frame)
+        player.feed()
+        _ = device.pull(frameCount: 1)
+        player.feed()
+        #expect(player.snapshot().state == .paused)
+        #expect(player.snapshot().position == 192_000)
+        player.play()
+        #expect(device.pull(frameCount: 3)[0] == [192_000, 192_001, 192_002])
+
+        // Playing: a tap at 75 pt (2.5 s) jumps there and goes on playing.
+        let tap = PlayheadScrub.Touch(startX: 75)
+        player.jump(toFrame: tap.release(at: 75, width: 300, length: 480_000, markers: markers).frame)
+        player.feed()
+        _ = device.pull(frameCount: 1)
+        player.feed()
+        #expect(player.snapshot().state == .playing)
+        #expect(device.pull(frameCount: 3)[0] == [120_000, 120_001, 120_002])
     }
 
     @Test("Next Marker goes to the first after the position, or the end; previous skips one just passed within 2 s")
