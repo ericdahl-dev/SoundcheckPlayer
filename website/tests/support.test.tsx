@@ -50,17 +50,25 @@ describe("the support page", () => {
     expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version/i);
   });
 
-  // A tester on an iPhone thought he could "only select one" file (2026-12-03): the picker chooses a folder, so the
-  // files inside it are grayed out. The grayed-out files and the Open button are from his report, not a device check.
-  it("says what to do when the picker seems to take only one file", () => {
+  // A tester on an iPhone thought he could "only select one" file (2026-12-03): the picker chooses a folder, so files
+  // are grayed out. The grayed-out files and the Open button are from his report, not a device check. Which folders
+  // load is from the app's code (#143): ShowRecorder's folder, its Shows folder or a Drive folder do; one Show or one
+  // Take does not, and the app then says "No Stems in ..." and offers "Choose another folder".
+  it("says what to do when the picker seems to take only one file, and which folder to choose", () => {
     const entry = FAQ.find((e) => e.question === "I can only select one file");
     expect(entry).toBeDefined();
     const answer = entry?.answer.join(" ") ?? "";
     expect(answer).toMatch(/You choose a folder, not a file\./);
-    expect(answer).toMatch(/On an iPhone or iPad, tap Choose folder, open the folder that holds the Take's files, then tap Open at the top\./);
-    expect(answer).toMatch(/The files look grayed out; that's normal, because SoundcheckPlayer plays the whole folder\./);
+    expect(answer).toMatch(/On an iPhone or iPad, tap Choose folder, go to the folder, then tap Open at the top\./);
+    expect(answer).toMatch(/Files look grayed out in the picker; that's normal\./);
+    expect(answer).toMatch(/For a ShowRecorder recording, choose the ShowRecorder folder under On My iPhone or On My iPad, or its Drive folder\./);
+    expect(answer).toMatch(/Choose the whole folder, not one Show or one Take inside it\./);
+    expect(answer).toMatch(/says "No Stems in" that folder[^.]*\. Tap Choose another folder\./);
+    expect(answer).toMatch(/For Stems from a DAW, choose the folder the audio files are in, or a folder of such folders\./);
+    // The first wording sent readers into a Take's folder, which the app does not load.
+    expect(answer).not.toMatch(/holds the Take's files|plays the whole folder/);
     expect(answer).not.toMatch(/\btested\b|Mac/);
-    expect(page.text).toContain(answer);
+    for (const paragraph of entry?.answer ?? []) expect(page.text).toContain(paragraph);
     const data = supportFaqJsonLd().mainEntity.find((item) => item.name === "I can only select one file");
     expect(data?.acceptedAnswer.text).toBe(answer);
     expect(page.html).toContain('"name":"I can only select one file"');

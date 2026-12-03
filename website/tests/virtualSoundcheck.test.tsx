@@ -50,14 +50,21 @@ describe("the virtual soundcheck guide", () => {
   });
 
   // A tester on an iPhone thought he could "only select one" file (2026-12-03). The grayed-out files and the Open
-  // button are from his report, not a device check, so the sentence is about the iPhone and iPad picker only.
-  it("says how the folder picker works on an iPhone or iPad, in the step and its HowTo data", () => {
-    const sentence =
-      'On an iPhone or iPad, open the folder in the picker, then tap "Open" at the top. The files look grayed out; that\'s normal, because SoundcheckPlayer plays the whole folder.';
+  // button are from his report, not a device check, so those words are about the iPhone and iPad picker only. Which
+  // folders load is from the app's code (#143): one Show or one Take, chosen alone, gives "No Stems in ...".
+  it("says which folder to choose and how the picker works on an iPhone or iPad, in the step and its HowTo data", () => {
+    const sentences = [
+      "For ShowRecorder on an iPhone, choose On My iPhone › ShowRecorder, or its Drive folder. Choose the whole folder, not one Show or one Take inside it.",
+      'On an iPhone or iPad, go to the folder in the picker, then tap "Open" at the top. Files look grayed out in the picker; that\'s normal, because you choose a folder, not a file.',
+    ];
     const step = STEPS.find((s) => s.name === "Choose the folder.");
-    expect(step?.text).toContain(sentence);
-    expect(page.text).toContain(sentence);
-    expect(howTo.step[1].text).toContain(sentence);
+    for (const sentence of sentences) {
+      expect(step?.text).toContain(sentence);
+      expect(page.text).toContain(sentence);
+      expect(howTo.step[1].text).toContain(sentence);
+    }
+    // The first wording could send readers into a Take's folder, which the app does not load.
+    expect(step?.text).not.toMatch(/open the folder in the picker|plays the whole folder/);
   });
 
   // A step can carry a screenshot, shown under its words. None has one yet, and the page shows no empty frame.
