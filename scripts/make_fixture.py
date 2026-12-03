@@ -187,12 +187,15 @@ def render():
     return [t[name] for name, _ in STEMS]
 
 
+# The whole band 4 dB down, so the loudest hits peak near -7 dBFS and the meters sit in their -18 to -6 band.
+TRIM = db(-4)
+
+
 def interleave(channels, scale):
-    peak = 1.0
     out = []
     for i in range(LENGTH):
         for c in channels:
-            out.append(max(-peak, min(peak, c[i])) * scale)
+            out.append(max(-1.0, min(1.0, c[i] * TRIM)) * scale)
     return out
 
 
