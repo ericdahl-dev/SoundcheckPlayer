@@ -51,6 +51,8 @@ public final class PlaybackSession: @unchecked Sendable {
         var jumpPending: Bool { jumpAsked.load(ordering: .acquiring) != jumpDone.load(ordering: .acquiring) }
     }
     private let transport = Transport()
+    /// Each output's level as it plays, for the meters (#25).
+    private let meters: OutputMeters
     /// The frame (at the output's rate) the feeder has read up to.
     private let fed = Atomic<Int>(0)
     private let readAllStems = Atomic<Bool>(false)
@@ -74,6 +76,7 @@ public final class PlaybackSession: @unchecked Sendable {
             }
         }
         self.rings = rings
+        meters = OutputMeters(outputCount: outputChannelCount)
         unplayableUSBChannels = unplayable.sorted()
         scratch = stems.map { stem in
             (0..<max(stem.reader.channelCount, 1)).map { _ in
@@ -128,10 +131,13 @@ public final class PlaybackSession: @unchecked Sendable {
     /// The handler for `AudioOutputDevice.start(output:)`. Made in a static function, so it carries no actor isolation
     /// for Swift 6 to check on the audio thread.
     public func makeOutputHandler() -> AudioOutputHandler {
-        Self.handler(rings: rings, transport: transport)
+        Self.handler(rings: rings, transport: transport, meters: meters)
     }
 
-    private static func handler(rings: [MonitorRing?], transport: Transport) -> AudioOutputHandler {
+    /// Each output's peak and average level since the last call (#25): silence while paused, as nothing plays.
+    public func takeLevels() -> [OutputLevel] { meters.take() }
+
+    private static func handler(rings: [MonitorRing?], transport: Transport, meters: OutputMeters) -> AudioOutputHandler {
         // The array is never changed after init, so reading it on the audio thread neither allocates nor locks.
         return { block in
             let asked = transport.jumpAsked.load(ordering: .acquiring)
@@ -148,7 +154,10 @@ public final class PlaybackSession: @unchecked Sendable {
             guard n > 0 else { return }
             let count = min(block.channelCount, rings.count)
             for index in 0..<count {
-                rings[index]?.read(into: block.channels[index], count: n, latencyLimit: .max)
+                guard let ring = rings[index] else { continue }
+                ring.read(into: block.channels[index], count: n, latencyLimit: .max)
+                // Measured where it leaves for the output (#25): preallocated atomics, no locks (ADR 0002).
+                meters.record(UnsafePointer(block.channels[index]), count: n, output: index)
             }
             transport.consumed.store(consumed + n, ordering: .relaxed)
             transport.played.add(n, ordering: .releasing)
