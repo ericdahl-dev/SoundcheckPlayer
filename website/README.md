@@ -44,8 +44,8 @@ changes.
   internet, the local network for the Mixer, `SoundcheckPlayer.json`) kept apart from the website part (PostHog,
   Buttondown), that the home page's privacy section uses the same words and links to it, and that it makes no
   claims nobody checked: no price, no law it "complies" with, no ratings.
-- `tests/support.test.tsx` renders `/support` and checks each FAQ entry, that only the XR18 with an iPhone is called
-  tested, that the contact comes from `SUPPORT_CONTACT_URL`, and that there is no FAQ structured data in the page.
+- `tests/support.test.tsx` renders `/support` and checks each FAQ entry, that only the XR18 and MR18 from an iPhone
+  and a Mac are called tested (not the iPad), that the contact comes from `SUPPORT_CONTACT_URL`, and that there is no FAQ structured data in the page.
 - `tests/analytics.test.ts` checks the PostHog setup, the `?internal=1` opt-out and the Content-Security-Policy.
 
 ## Where things live
@@ -134,7 +134,7 @@ was checked.
   sends, stores or asks permission for, change the page and `PRIVACY_EFFECTIVE` in `lib/privacy.ts` with it.
 - The website part shares its words with the home page's privacy section (`SITE_VISITS`, `SITE_BETA_LIST`). Change
   `lib/analytics.ts` or the sign-up and those words together.
-- The FAQ (`lib/faq.ts`) is plain data, so it can be marked up as structured data. It names no mixer as tested
-  except the XR18 with an iPhone (issue #13), and no price.
+- The FAQ (`lib/faq.ts`) is plain data, so it can be marked up as structured data. It calls tested only the XR18 and MR18,
+  from an iPhone and a Mac (Eric, 2026-12-03), names no other mixer, and gives no price.
 - nginx serves `out/privacy.html` at `/privacy` (`try_files $uri $uri.html`); CI's Docker step asks for both pages.
 - virtualsoundcheck.app is out of scope; redirect it later if you want.

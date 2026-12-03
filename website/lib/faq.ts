@@ -2,7 +2,10 @@
 //
 // Rules for this list:
 // - Say only what the app does today, checked in the app's code, the glossary, ADR 0001 and the spec (issue #1).
-// - Real-hardware testing so far is an XR18 with an iPhone (issue #13). No other mixer is called tested.
+// - Real-hardware testing so far (Eric, 2026-12-03): the XR18 and MR18, from an iPhone and from a Mac. The iPad is
+//   not confirmed, so nothing says it was tested.
+// - Switching exists for the X Air Mixers only. Name no other mixer and promise nothing that is not built.
+// - The system versions are project.yml's deployment targets (iOS 26.0, macOS 26.0).
 // - No price: none is decided.
 // - Keep it in step with the home page (app/page.tsx) and /llms.txt (lib/llms.ts).
 
@@ -37,8 +40,8 @@ export const FAQ: FaqEntry[] = [
     id: "tested",
     question: "Which Mixers has it been tested with?",
     answer: [
-      "So far SoundcheckPlayer has been tested on real hardware with an XR18 and an iPhone.",
-      "The automatic switch to USB is written for the X Air Mixers, the XR18 and MR18. For any other Mixer, leave the Mixer address empty: the app switches nothing and shows a hand-set list.",
+      "So far SoundcheckPlayer has been tested on real hardware with the XR18 and MR18, playing from an iPhone and from a Mac. Playing from an iPad has not been confirmed on real hardware yet.",
+      "The automatic switch to USB works with the X Air Mixers only, the XR18 and MR18. For any other Mixer, leave the Mixer address empty: the app switches nothing and shows a hand-set list.",
     ],
   },
   {
@@ -67,6 +70,11 @@ export const FAQ: FaqEntry[] = [
     id: "record",
     question: "Does SoundcheckPlayer record?",
     answer: ["No. SoundcheckPlayer plays and does not record. The recorder is ShowRecorder, a separate app from the same developer."],
+  },
+  {
+    id: "requirements",
+    question: "What does it need?",
+    answer: ["An iPhone with iOS 26, an iPad with iPadOS 26, or a Mac with macOS 26."],
   },
   {
     id: "get",

@@ -3,8 +3,8 @@ import { FAQ } from "@/lib/faq";
 import { SUPPORT_CONTACT_URL } from "@/lib/site";
 import { expectNoInventedClaims, renderPage } from "./render";
 
-// /support is the app's support address for the App Store. Its FAQ says only what the app does today; real-hardware
-// testing so far is an XR18 with an iPhone (#13), so no other mixer is called tested.
+// /support is the app's support address for the App Store. Its FAQ says only what the app does today. Real-hardware
+// testing so far (Eric, 2026-12-03): the XR18 and MR18, from an iPhone and from a Mac. The iPad is not confirmed.
 
 const page = renderPage(<SupportPage />);
 
@@ -36,11 +36,21 @@ describe("the support page", () => {
     expect(page.text).toMatch(/SoundcheckPlayer\.json/);
   });
 
-  it("calls only the XR18 with an iPhone tested, and no other mixer supported", () => {
-    expect(page.text).toMatch(/tested[^.]*XR18[^.]*iPhone/i);
+  it("calls tested only what the owner tested: the XR18 and MR18, from an iPhone and a Mac, and not the iPad", () => {
+    const tested = FAQ.find((entry) => entry.id === "tested")?.answer.join(" ") ?? "";
+    expect(tested).toMatch(/tested[^.]*XR18 and MR18[^.]*iPhone[^.]*Mac\./);
+    expect(tested).toMatch(/iPad[^.]*not been confirmed/);
+    for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
+    // Switching exists for the X Air Mixers only. No other mixer is named, and nothing is promised.
     expect(page.text).not.toMatch(/X32|M32|WING|Yamaha|Allen|Soundcraft|PreSonus|Mackie|Zoom/i);
     expect(page.text).not.toMatch(/works with (any|every|all)|all mixers|any mixer|fully tested|guarantee/i);
-    for (const sentence of page.text.split(". ").filter((s) => /MR18/.test(s))) expect(sentence).not.toMatch(/tested/i);
+    expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version/i);
+  });
+
+  it("gives the system versions the app is built for (project.yml)", () => {
+    expect(page.text).toMatch(/iOS 26/);
+    expect(page.text).toMatch(/iPadOS 26/);
+    expect(page.text).toMatch(/macOS 26/);
   });
 
   it("takes its contact from the one support constant, which is ShowRecorder's support page for now", () => {
