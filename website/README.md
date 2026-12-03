@@ -46,7 +46,7 @@ changes.
   Buttondown), that the home page's privacy section uses the same words and links to it, and that it makes no
   claims nobody checked: no price, no law it "complies" with, no ratings.
 - `tests/support.test.tsx` renders `/support` and checks each FAQ entry, that only the XR18 from an iPhone
-  and a Mac is called tested (not the MR18 or the iPad), that the contact comes from `SUPPORT_CONTACT_URL`, and that there is no FAQ structured data in the page.
+  and a Mac is called tested (not the MR18 or the iPad), that the contact comes from `SUPPORT_CONTACT_URL`, and that the questions are marked up as FAQPage structured data, word for word what the page shows.
 - `tests/layout.test.tsx` checks that the width, header, type scale and hero order are showrecorder.app's (#100), so
   the two sites' headers and titles line up.
 - `tests/virtualSoundcheck.test.tsx` renders `/virtual-soundcheck` and checks that its HowTo and FAQPage structured
@@ -120,9 +120,10 @@ sh website/scripts/hero-images.sh
 - The sign-up posts to Buttondown's embed endpoint for the "ericdahl.dev" newsletter, like showrecorder.app's
   release news form, with metadata `interest=soundcheckplayer`.
 
-## Deploy (Coolify): a todo for Eric
+## Deploy (Coolify)
 
-Nothing has been created or pointed yet. Set up a Coolify app the same way as showrecorder.app:
+The site is live at https://soundcheckplayer.app (since 2026-12-02). A merge to `main` deploys by itself, about a minute
+later (since 2026-12-03). The Coolify app is set up the same way as showrecorder.app:
 
 | Coolify setting | Value |
 | --- | --- |
