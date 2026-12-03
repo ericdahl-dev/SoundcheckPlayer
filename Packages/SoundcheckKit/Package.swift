@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "StemFolder", targets: ["StemFolder"]),
         .library(name: "MixerSwitch", targets: ["MixerSwitch"]),
         .library(name: "ShowTakes", targets: ["ShowTakes"]),
+        .library(name: "PlayerLayout", targets: ["PlayerLayout"]),
     ],
     dependencies: [
         .package(url: "https://github.com/ericdahl-dev/ShowKit", exact: "0.2.0"),
@@ -43,6 +44,11 @@ let package = Package(
             .product(name: "TakeFile", package: "ShowKit"), .product(name: "BroadcastWave", package: "ShowKit"),
             .product(name: "Destinations", package: "ShowKit"),
         ]),
+        // How the player screen lays out Stem names on its meters (#53), on top of ShowKit's `MeterLaneLayout` and
+        // `SourceNameLines`. Pure, so the choice is tested without a screen. Meters needs SwiftUI, so Apple platforms only.
+        .target(name: "PlayerLayout", dependencies: [.product(name: "Meters", package: "ShowKit", condition: .when(platforms: apple))]),
+        .testTarget(name: "PlayerLayoutTests",
+                    dependencies: ["PlayerLayout", .product(name: "Meters", package: "ShowKit", condition: .when(platforms: apple))]),
         // Fixtures are read from disk by path (#filePath), not bundled.
         .testTarget(name: "PlaybackTests", dependencies: ["Playback", .product(name: "AudioIO", package: "ShowKit")],
                     exclude: ["Fixtures"]),
