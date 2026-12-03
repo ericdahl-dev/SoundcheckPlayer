@@ -19,53 +19,93 @@ private func mono(_ usb: Int, _ samples: [Float]) -> PlaybackStem {
 
 @Suite("Stereo prep preview (#39)")
 struct PreviewMixTests {
-    @Test("Mono Stems on any channel go to both sides, each at 1/N")
+    @Test("Mono Stems on any channel go to both sides, each at 1/√N")
     func knownSums() throws {
         let (_, device) = try playing([
-            mono(1, [0.5, 1]), mono(5, [0.25, 0]), mono(9, [-0.5, 1]), mono(16, [1, 0.5]),
+            mono(1, [0.5, 0.25]), mono(5, [0.25, 0]), mono(9, [-0.5, 0.25]), mono(16, [0.25, 0.125]),
         ], outputs: 2)
         let out = device.pull(frameCount: 2)
-        // (0.5 + 0.25 - 0.5 + 1) / 4 and (1 + 0 + 1 + 0.5) / 4
-        #expect(out[0] == [0.3125, 0.625])
-        #expect(out[1] == [0.3125, 0.625])
+        // (0.5 + 0.25 - 0.5 + 0.25) / 2 and (0.25 + 0 + 0.25 + 0.125) / 2
+        #expect(out[0] == [0.25, 0.3125])
+        #expect(out[1] == [0.25, 0.3125])
     }
 
     @Test("A stereo Stem keeps its left on the left and its right on the right")
     func stereoKeepsSides() throws {
         let (_, device) = try playing([
-            mono(3, [1, 0.5]),
-            PlaybackStem(usbChannels: [5, 6], reader: ArrayStem([[0.5, 0], [-0.5, 1]])),
+            mono(3, [0.5, 0.25]), mono(4, [0, 0]), mono(7, [0, 0]),
+            PlaybackStem(usbChannels: [5, 6], reader: ArrayStem([[0.25, 0], [-0.25, 0.5]])),
         ], outputs: 2)
         let out = device.pull(frameCount: 2)
-        #expect(out[0] == [0.75, 0.25])
-        #expect(out[1] == [0.25, 0.75])
+        // Four Stems, each at 1/2.
+        #expect(out[0] == [0.375, 0.125])
+        #expect(out[1] == [0.125, 0.375])
     }
 
-    @Test("N full-scale Stems summed never pass full scale", arguments: [1, 2, 3, 7, 16, 32])
+    @Test("N full-scale Stems in phase never pass full scale", arguments: [1, 2, 3, 7, 16, 32])
     func headroom(stemCount: Int) throws {
         for (outputs, fullScale) in [(2, Float(1)), (2, Float(-1)), (1, Float(1))] {
-            var stems = (0..<stemCount - 1).map { mono(3 + $0, [fullScale, fullScale]) }
-            stems.append(PlaybackStem(usbChannels: [40, 41], reader: ArrayStem([[fullScale, fullScale], [fullScale, fullScale]])))
+            var stems = (0..<stemCount - 1).map { mono(3 + $0, Array(repeating: fullScale, count: 4096)) }
+            stems.append(PlaybackStem(usbChannels: [40, 41], reader: ArrayStem([Array(repeating: fullScale, count: 4096),
+                                                                               Array(repeating: fullScale, count: 4096)])))
             let (_, device) = try playing(stems, outputs: outputs)
-            let out = device.pull(frameCount: 2)
+            let out = device.pull(frameCount: 4096)
             for side in out {
-                for sample in side { #expect(abs(sample) <= 1 && abs(sample) > 0.99, "\(stemCount) Stems, \(outputs) outputs") }
+                #expect(side.allSatisfy { abs($0) <= 1 }, "\(stemCount) Stems, \(outputs) outputs")
             }
         }
     }
 
+    @Test("A loud moment is held at the limiter's ceiling, −0.3 dBFS, and recovers after")
+    func limiter() throws {
+        // 16 Stems at half scale in phase sum to 8 × 1/4 = 2: twice full scale. Then a quiet tail.
+        let loud = Array(repeating: Float(0.5), count: 100) + Array(repeating: Float(0.01), count: 20_000)
+        let (_, device) = try playing((1...16).map { mono($0, loud) }, outputs: 2)
+        let out = device.pull(frameCount: 20_100)
+        let ceiling = PlaybackSession.previewLimitThreshold
+        for side in out {
+            #expect(side.prefix(100).allSatisfy { $0 <= ceiling && $0 > ceiling * 0.999 }, "held at the ceiling")
+            #expect(abs(side.last! - 0.04) < 0.0001, "released back to unity gain: 16 × 0.01 / 4")
+        }
+    }
+
+    @Test("Typical uncorrelated Stems play √N times louder than 1/N would: 4×, 12 dB, for 16")
+    func louder() throws {
+        // 16 Stems of deterministic noise at ±0.05 (a fixed LCG per Stem): their sum stays well under the ceiling.
+        var seed: UInt32 = 1
+        func noise(_ n: Int) -> [Float] {
+            (0..<n).map { _ in seed = seed &* 1_664_525 &+ 1_013_904_223; return (Float(seed >> 8) / Float(1 << 24) - 0.5) * 0.1 }
+        }
+        let samples = (1...16).map { _ in noise(4096) }
+        let (_, device) = try playing(samples.enumerated().map { mono($0.offset + 1, $0.element) }, outputs: 2)
+        let out = device.pull(frameCount: 4096)
+        let sum = (0..<4096).map { i in samples.reduce(Float(0)) { $0 + $1[i] } }
+        func rms(_ x: [Float]) -> Float { (x.reduce(Float(0)) { $0 + $1 * $1 } / Float(x.count)).squareRoot() }
+        let oldLaw = rms(sum) / 16
+        #expect(out[0].allSatisfy { abs($0) < PlaybackSession.previewLimitThreshold }, "never limited")
+        #expect(abs(rms(out[0]) / oldLaw - 4) < 0.01)
+    }
+
+    @Test("A single quiet Stem passes untouched: no gain, no limiting")
+    func quietUntouched() throws {
+        let samples: [Float] = [0.1, -0.2, 0.3, -0.05, 0]
+        let (_, device) = try playing([mono(5, samples)], outputs: 2)
+        let out = device.pull(frameCount: 5)
+        #expect(out[0] == samples && out[1] == samples)
+    }
+
     @Test("A jump in the preview lands on the exact frame, and the position follows")
     func jump() throws {
-        let (session, device) = try playing([
-            PlaybackStem(usbChannels: [3], reader: ArrayStem(base: 0, frames: 5000)),
-            PlaybackStem(usbChannels: [4], reader: ArrayStem(base: 1000, frames: 5000)),
-        ], outputs: 2)
-        #expect(device.pull(frameCount: 2)[0] == [500, 501])
+        // Four identical ramps at n/65536, so the mix at frame n is exactly 4 × n/65536 × 1/2 = n/32768.
+        let ramp = (0..<5000).map { Float($0) / 65536 }
+        let (session, device) = try playing((3...6).map { mono($0, ramp) }, outputs: 2)
+        #expect(device.pull(frameCount: 2)[0] == [0, 1 / 32768])
         try session.seek(toFrame: 2000)
         _ = device.pull(frameCount: 1)
         try session.fill()
         let out = device.pull(frameCount: 3)
-        #expect(out[0] == [2500, 2501, 2502] && out[1] == [2500, 2501, 2502])
+        let expected: [Float] = [2000, 2001, 2002].map { $0 / 32768 }
+        #expect(out[0] == expected && out[1] == expected)
         #expect(session.playedFrames == 2003)
     }
 
@@ -95,9 +135,12 @@ struct PreviewMixTests {
     }
 }
 
-/// Sixteen mono Stems on USB 1–16 at 48 kHz; Stem k's sample n is 1000k + n.
+/// 2^-20: keeps the controller's ramps far under the limiter's ceiling, and exact in Float.
+private let unit: Float = 1.0 / 1_048_576
+
+/// Sixteen mono Stems on USB 1–16 at 48 kHz; Stem k's sample n is (k + n) × 2^-20.
 private func sixteenStems(frames: Int, markers: [Int] = []) -> PlaybackItem {
-    PlaybackItem(stems: (1...16).map { k in .init(usbChannels: [k]) { _ in ArrayStem(base: Float(1000 * k), frames: frames) } },
+    PlaybackItem(stems: (1...16).map { k in .init(usbChannels: [k]) { _ in ArrayStem([(0..<frames).map { Float(k + $0) * unit }]) } },
                  sampleRate: 48_000, lengthFrames: frames, markers: markers, sourceRates: [48_000])
 }
 
@@ -117,9 +160,10 @@ struct PreviewControllerTests {
         player.feed()
         #expect(player.snapshot().position == 24_000)
         player.play()
-        // (1000 + 2000 + … + 16000) / 16 + n = 8500 + n
+        // (136 + 16n) × 2^-20 × 1/4 = (34 + 4n) × 2^-20
         let out = device.pull(frameCount: 2)
-        #expect(out[0] == [32_500, 32_501] && out[1] == [32_500, 32_501])
+        let expected = [96_034 * unit, 96_038 * unit]
+        #expect(out[0] == expected && out[1] == expected)
         #expect(player.snapshot().position == 24_002)
     }
 
@@ -137,7 +181,7 @@ struct PreviewControllerTests {
         let now = player.snapshot()
         #expect(now.previewOffered && !now.previewMixing && now.state == .playing && now.position == 10)
         #expect(now.status?.contains("Only channels 1–2 play here.") == true)
-        #expect(device.pull(frameCount: 2)[1] == [2010, 2011])
+        #expect(device.pull(frameCount: 2)[1] == [12 * unit, 13 * unit])
     }
 
     @Test("With the mixer's outputs the preview isn't offered: every Stem on its own channel")
@@ -149,6 +193,6 @@ struct PreviewControllerTests {
         #expect(!now.previewOffered && !now.previewMixing)
         player.play()
         let out = device.pull(frameCount: 2)
-        #expect(out[2] == [3000, 3001] && out[15] == [16_000, 16_001] && out[16] == [0, 0])
+        #expect(out[2] == [3 * unit, 4 * unit] && out[15] == [16 * unit, 17 * unit] && out[16] == [0, 0])
     }
 }
