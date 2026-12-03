@@ -244,6 +244,18 @@ struct SwitchSessionTests {
         #expect(first.pending == pending && first.restoreProblem == off)
     }
 
+    @Test("A new switch clears the last restore's problem, so an old error doesn't linger on the banner (#36)")
+    func applyClearsRestoreProblem() async {
+        let mixer = FakeMixer(allOnPreamps)
+        let first = session(mixer)
+        _ = await first.apply(PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour))
+        await mixer.set(dropsWrites: true, answers: false)
+        #expect(await first.restore() == .unreachable)
+        await mixer.set()
+        #expect(await first.apply(PendingSwitch(host: "fake", read: allOnPreamps, change: switchOneToFour)) == .confirmed)
+        #expect(first.restoreProblem == nil)
+    }
+
     @Test("Forget clears the pending switch and sends nothing")
     func forget() async {
         let mixer = FakeMixer(switchOneToFour)

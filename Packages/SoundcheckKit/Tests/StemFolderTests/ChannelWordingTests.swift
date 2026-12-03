@@ -59,4 +59,13 @@ struct ChannelWordingTests {
             == ["Channel 33 won't play: there are only 32 channels."])
         #expect(ChannelWording.conflicts(collisions: [:], channelsPastOutputs: [], outputCount: 18).isEmpty)
     }
+
+    @Test("Channels and pairs of inputs take \"are\"; one channel or the aux return alone takes \"is\"")
+    func plural() {
+        #expect(ChannelWording.isPlural("Channels 1-16"))
+        #expect(ChannelWording.isPlural("Channel 3 and the aux return"))
+        #expect(ChannelWording.isPlural("Channels 1-2, 5 and the aux return"))
+        #expect(!ChannelWording.isPlural("Channel 3"))
+        #expect(!ChannelWording.isPlural("The aux return"))
+    }
 }

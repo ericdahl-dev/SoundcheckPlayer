@@ -2,6 +2,7 @@ import Foundation
 import MixerLink
 import MixerSwitch
 import Observation
+import StemFolder
 
 /// Switching the Mixer's inputs to USB for playback, and putting them back (#8). X-Air mixers (XR18, MR18) for now.
 ///
@@ -29,8 +30,16 @@ final class MixerRouting {
     private(set) var message: String?
     /// How the last Find mixers went, kept apart from switch results.
     private(set) var searchMessage: String?
-    /// Why the last restore didn't go through, shown on the restore banner until it does.
-    private(set) var restoreProblem: String?
+    /// Why the last restore didn't go through, shown on the restore banner until it does. From the session, which
+    /// clears it on a new switch (#36).
+    var restoreProblem: String? {
+        guard let pending else { return nil }
+        switch session.restoreProblem {
+        case .notConfirmed(let off): return "\(off.summary) didn't go back. Check the mixer, then press Restore again."
+        case .unreachable: return "Couldn't reach the mixer at \(pending.host). Join its network, then press Restore again."
+        case .confirmed, nil: return nil
+        }
+    }
     private(set) var isRestoring = false
 
     private static let addressKey = "mixerAddress"
@@ -56,25 +65,16 @@ final class MixerRouting {
         isRestoring = true
         defer { isRestoring = false }
         message = nil
-        switch await session.restore() {
-        case nil:
-            break
-        case .confirmed:
+        // Not confirmed or unreachable: the session keeps the offer, with the reason in `restoreProblem`.
+        if await session.restore() == .confirmed {
             let summary = pending.change.summary
-            let plural = summary.hasPrefix("Channels") || summary.contains(" and ")
+            let plural = ChannelWording.isPlural(summary)
             message = "\(summary) \(plural ? "are" : "is") back on \(plural ? "their" : "its") inputs."
-            restoreProblem = nil
-        case .notConfirmed(let off):
-            // The Mixer answered but these didn't change: keep the offer.
-            restoreProblem = "\(off.summary) didn't go back. Check the mixer, then press Restore again."
-        case .unreachable:
-            restoreProblem = "Couldn't reach the mixer at \(pending.host). Join its network, then press Restore again."
         }
     }
 
     /// Forgets a pending restore without sending anything (the operator put the inputs back themselves).
     func forgetPending() {
-        restoreProblem = nil
         session.forget()
     }
 

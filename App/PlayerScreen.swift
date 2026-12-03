@@ -5,6 +5,7 @@ import Playback
 import PlayerLayout
 import Shows
 import ShowTakes
+import StemFolder
 import SwiftUI
 
 /// What the player screen plays (#25): a Take or a folder of Stems, described before it's loaded.
@@ -132,8 +133,8 @@ struct PlayerScreen: View {
     }
 }
 
-/// The top of the screen: the Show, the interface and its rate with the status line, and the Mixer's routing with
-/// Restore.
+/// The top of the screen: the Show, the interface and its rate with the status line, and the Mixer's routing. Restore
+/// is on the restore banner above, as on every screen (#36).
 private struct PlayerHeader: View {
     let content: PlayerContent
     let player: Player
@@ -181,21 +182,7 @@ private struct PlayerHeader: View {
             if let pending = routing.pending {
                 Image(systemName: "arrow.triangle.swap").foregroundStyle(.orange).accessibilityHidden(true)
                 let summary = pending.change.summary
-                let plural = summary.hasPrefix("Channels") || summary.contains(" and ")
-                Text("\(summary) \(plural ? "are" : "is") on USB.").font(.subheadline)
-                Spacer(minLength: 8)
-                if !player.isPlaying {
-                    Button {
-                        Task { await routing.restore() }
-                    } label: {
-                        if routing.isRestoring { ProgressView() } else { Text("Restore").font(.callout.weight(.semibold)) }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.primary)
-                    .foregroundStyle(.background)
-                    .frame(minHeight: 44)
-                    .disabled(routing.isRestoring)
-                }
+                Text("\(summary) \(ChannelWording.isPlural(summary) ? "are" : "is") on USB.").font(.subheadline)
             } else {
                 Image(systemName: "slider.vertical.3").accessibilityHidden(true)
                 Text(routing.address.isEmpty ? "No mixer set up: set its USB returns by hand." : "Mixer inputs not switched.")
@@ -203,9 +190,6 @@ private struct PlayerHeader: View {
             }
         }
         .foregroundStyle(.primary)
-        if let problem = routing.restoreProblem, routing.pending != nil {
-            Text(problem).font(.footnote).foregroundStyle(.orange)
-        }
     }
 }
 

@@ -90,11 +90,12 @@ struct ContentView: View {
                 if case .success(let url) = result { library.choose(url) }
             }
             .task { await library.reload() }
-            .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player) }
             .safeAreaInset(edge: .bottom) {
                 if let problem = library.problem { Text(problem).font(.footnote).foregroundStyle(.red).padding() }
             }
         }
+        // On the stack, not the root, so it shows on every pushed screen too: Take, folder and player (#36).
+        .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player) }
     }
 
     /// Where ShowRecorder keeps its Shows on this platform.
@@ -248,8 +249,7 @@ struct RestoreBanner: View {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.black)
                 VStack(alignment: .leading, spacing: 2) {
                     let summary = pending.change.summary
-                    let plural = summary.hasPrefix("Channels") || summary.contains(" and ")
-                    Text("\(summary) \(plural ? "are" : "is") still playing from USB.").font(.subheadline)
+                    Text("\(summary) \(ChannelWording.isPlural(summary) ? "are" : "is") still playing from USB.").font(.subheadline)
                     if let problem = routing.restoreProblem {
                         Text(problem).font(.footnote)
                     }

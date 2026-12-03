@@ -105,7 +105,8 @@ struct PlaybackControllerTests {
             Issue.record("expected failed, got \(failed.state)")
             return
         }
-        #expect(why.contains("the file went away"))
+        #expect(why == "Couldn't read a Stem file. Check that the folder is still there, then press Play again.",
+                "a plain sentence that says what to do, never Swift's own error text (#36)")
         #expect(await nextEvent(&events) == .failed(why))
     }
 
