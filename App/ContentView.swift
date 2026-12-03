@@ -2,6 +2,9 @@ import MixerLink
 import Shows
 import StemFolder
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 import UniformTypeIdentifiers
 
 /// Pick a folder, then a folder of Stems or a ShowRecorder Show and Take, and play it into the mixer (#3, #23).
@@ -18,9 +21,14 @@ struct ContentView: View {
             Group {
                 if library.hasFolder {
                     List {
-                        if library.shows.isEmpty, library.stemFolders.isEmpty, !library.isLoading {
-                            Text("No audio files in \(library.folderName ?? "this folder"). Choose the folder your DAW exported the Stems to.")
-                                .foregroundStyle(.secondary)
+                        if library.shows.isEmpty, library.stemFolders.isEmpty {
+                            if library.isLoading {
+                                ProgressView("Looking for Stems…")
+                            } else {
+                                Text("No Stems in \(library.folderName ?? "this folder"). Choose the folder your DAW exported the Stems to.")
+                                    .foregroundStyle(.secondary)
+                                Button("Choose another folder") { choosingFolder = true }
+                            }
                         }
                         if !library.stemFolders.isEmpty {
                             Section("Stems") {
@@ -31,7 +39,7 @@ struct ContentView: View {
                                         HStack {
                                             Text(folder.name)
                                             Spacer()
-                                            Text("\(folder.files.count) files").foregroundStyle(.secondary)
+                                            Text("\(folder.files.count) Stems").foregroundStyle(.secondary)
                                         }
                                     }
                                 }
@@ -50,9 +58,11 @@ struct ContentView: View {
                     VStack(spacing: 16) {
                         Image(systemName: "folder.badge.questionmark").font(.system(size: 48)).foregroundStyle(.tint)
                         Text("Where are your Stems?").font(.title2.bold())
+                        Text("SoundcheckPlayer plays multitrack Stems back into your mixer over USB, for a virtual soundcheck.")
+                            .multilineTextAlignment(.center)
                         Text("Choose the folder your DAW exported the Stems to, or a folder of such folders.")
                             .multilineTextAlignment(.center).foregroundStyle(.secondary)
-                        Text("Recording with ShowRecorder? Choose On My iPhone › ShowRecorder, or its Drive folder, to play its Shows too.")
+                        Text(Self.showRecorderHint)
                             .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
                         Button("Choose folder") { choosingFolder = true }.buttonStyle(.borderedProminent)
                     }
@@ -77,6 +87,16 @@ struct ContentView: View {
                 if let problem = library.problem { Text(problem).font(.footnote).foregroundStyle(.red).padding() }
             }
         }
+    }
+
+    /// Where ShowRecorder keeps its Shows on this platform.
+    private static var showRecorderHint: String {
+        #if os(macOS)
+        return "Recording with ShowRecorder? Choose its Drive folder to play its Shows too."
+        #else
+        let place = UIDevice.current.userInterfaceIdiom == .pad ? "On My iPad" : "On My iPhone"
+        return "Recording with ShowRecorder? Choose \(place) › ShowRecorder, or its Drive folder, to play its Shows too."
+        #endif
     }
 }
 
@@ -104,8 +124,10 @@ struct TakesView: View {
                             if current { player.togglePause() } else { play(take) }
                         } label: {
                             Image(systemName: current && player.isPlaying ? "pause.fill" : "play.fill").font(.title2)
+                                .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(.borderless)
+                        .accessibilityLabel("\(current && player.isPlaying ? "Pause" : "Play") Take \(take.metadata.take)")
                     }
                     if current {
                         JumpBar(player: player)
@@ -135,7 +157,7 @@ struct TakesView: View {
             }
             Button("Cancel", role: .cancel) { asking = nil }
         } message: {
-            Text("SoundcheckPlayer remembers what it changes and offers to put it back when you're done.")
+            Text("Those channels will play the Stems instead of their inputs until you restore them.")
         }
         .navigationTitle(show.name)
         .task {
@@ -189,6 +211,7 @@ struct StemFolderView: View {
                         if current { player.togglePause() } else { play() }
                     } label: {
                         Image(systemName: current && player.isPlaying ? "pause.fill" : "play.fill").font(.title2)
+                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.borderless)
                     .disabled(assignments.isEmpty)
@@ -204,9 +227,10 @@ struct StemFolderView: View {
                     HStack {
                         Text(assignment.channels.isEmpty ? "–" : assignment.channels.map(String.init).joined(separator: "-"))
                             .monospacedDigit().frame(minWidth: 44, alignment: .leading)
+                            .accessibilityLabel(ChannelWording.spoken(assignment.channels))
                         VStack(alignment: .leading) {
                             Text(assignment.file)
-                            if let why = Self.describe(assignment.note) {
+                            if let why = ChannelWording.note(assignment) {
                                 Text(why).font(.footnote).foregroundStyle(.orange)
                             }
                         }
@@ -233,20 +257,11 @@ struct StemFolderView: View {
             }
             Button("Cancel", role: .cancel) { asking = nil }
         } message: {
-            Text("SoundcheckPlayer remembers what it changes and offers to put it back when you're done.")
+            Text("Those channels will play the Stems instead of their inputs until you restore them.")
         }
         .navigationTitle(folder.name)
         .task { assignments = await library.assignments(for: folder) }
         .onDisappear { player.stop() }
-    }
-
-    static func describe(_ note: ChannelAssignment.Note?) -> String? {
-        switch note {
-        case .numberTaken(let n): "Another file has number \(n); moved to the next free channel."
-        case .pairDidNotFit(let n): "Stereo, but \(n) and \(n + 1) aren't both free; moved."
-        case .noFreeChannel: "No free channel: won't play."
-        case nil: nil
-        }
     }
 
     private func play() {
@@ -277,12 +292,12 @@ struct JumpBar: View {
                     Text("of \(clock(player.lengthSeconds))").monospacedDigit().foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button { player.jumpToStart() } label: { Image(systemName: "backward.end.fill") }
+                Button { player.jumpToStart() } label: { Image(systemName: "backward.end.fill").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
                     .accessibilityLabel("Jump to the start")
                 if !player.markers.isEmpty {
-                    Button { player.previousMarker() } label: { Image(systemName: "chevron.backward.2") }
+                    Button { player.previousMarker() } label: { Image(systemName: "chevron.backward.2").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
                         .accessibilityLabel("Previous Marker")
-                    Button { player.nextMarker() } label: { Image(systemName: "chevron.forward.2") }
+                    Button { player.nextMarker() } label: { Image(systemName: "chevron.forward.2").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
                         .accessibilityLabel("Next Marker")
                 }
             }
@@ -321,12 +336,16 @@ struct RestoreBanner: View {
     var body: some View {
         if let pending = routing.pending, !player.isPlaying {
             HStack {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.black)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(pending.change.summary) still on USB").font(.subheadline)
+                    let summary = pending.change.summary
+                    let plural = summary.hasPrefix("Channels") || summary.contains(" and ")
+                    Text("\(summary) \(plural ? "are" : "is") still playing from USB.").font(.subheadline)
                     if let problem = routing.restoreProblem {
                         Text(problem).font(.footnote)
                     }
                 }
+                .foregroundStyle(.black)
                 Spacer()
                 Button {
                     Task { await routing.restore() }
@@ -337,11 +356,12 @@ struct RestoreBanner: View {
                 .disabled(routing.isRestoring)
                 Menu {
                     Button("I put them back myself") { routing.forgetPending() }
-                } label: { Image(systemName: "ellipsis.circle") }
+                } label: { Image(systemName: "ellipsis.circle").foregroundStyle(.black).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                .accessibilityLabel("More")
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
-            .background(.yellow.opacity(0.25))
+            .background(.yellow)
         }
     }
 }
@@ -363,9 +383,12 @@ struct MixerView: View {
                     ForEach(routing.found, id: \.host) { mixer in
                         Button("\(mixer.identity.networkName) (\(mixer.identity.model)) at \(mixer.host)") { routing.address = mixer.host }
                     }
+                    if let searchMessage = routing.searchMessage {
+                        Text(searchMessage).font(.footnote)
+                    }
                 }
                 if let message = routing.message {
-                    Section { Text(message).font(.footnote) }
+                    Section("Last switch") { Text(message).font(.footnote) }
                 }
             }
             .navigationTitle("Mixer")

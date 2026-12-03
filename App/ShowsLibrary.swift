@@ -28,7 +28,7 @@ final class ShowsLibrary {
             try store.choose(url)
             problem = nil
         } catch {
-            problem = "That folder couldn't be used: \(error)"
+            problem = "That folder couldn't be opened. Choose it again, or choose another folder."
             return
         }
         Task { await reload() }

@@ -29,7 +29,10 @@ final class MixerRouting {
     private(set) var pending: Pending?
     private(set) var found: [FoundMixer] = []
     private(set) var isSearching = false
+    /// How the last switch or restore went.
     private(set) var message: String?
+    /// How the last Find mixers went, kept apart from switch results.
+    private(set) var searchMessage: String?
     /// Why the last restore didn't go through, shown on the restore banner until it does.
     private(set) var restoreProblem: String?
     private(set) var isRestoring = false
@@ -64,6 +67,7 @@ final class MixerRouting {
     /// Saves what will change, then switches. Only after the operator agreed.
     func apply(read: USBReturnRouting, change: USBReturnRouting) async {
         save(Pending(host: address, read: read, change: change))
+        message = nil
         restoreProblem = nil
         switch await MixerSwitch.apply(change, to: driver(address)) {
         case .confirmed:
@@ -80,6 +84,7 @@ final class MixerRouting {
         guard let pending, !isRestoring else { return }
         isRestoring = true
         defer { isRestoring = false }
+        message = nil
         switch await MixerSwitch.restore(pending, to: driver(pending.host)) {
         case .confirmed:
             let summary = pending.change.summary
@@ -103,13 +108,14 @@ final class MixerRouting {
 
     func findMixers() async {
         guard let network = ScanRange.currentNetwork() else {
-            message = "Join the mixer's Wi-Fi or network first."
+            searchMessage = "Join the mixer's Wi-Fi or network first."
             return
         }
+        searchMessage = nil
         isSearching = true
         defer { isSearching = false }
         found = await MixerScanner.scan(hosts: network.hosts, ports: [Self.xAirPort])
-        message = found.isEmpty ? "No X-Air mixer answered on this network." : nil
+        searchMessage = found.isEmpty ? "No X-Air mixer answered on this network." : nil
     }
 
     private func save(_ value: Pending?) {
