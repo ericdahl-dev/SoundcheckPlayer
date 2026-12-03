@@ -1,4 +1,5 @@
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, TESTFLIGHT_URL, showRecorderLink } from "@/lib/site";
+import { SUMMARY, questions } from "@/lib/questions";
+import { SITE_NAME, SITE_URL, TESTFLIGHT_URL, showRecorderLink } from "@/lib/site";
 
 // The text of /llms.txt: what an AI assistant may say about SoundcheckPlayer.
 //
@@ -19,7 +20,7 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
   return [
     `# ${SITE_NAME}`,
     "",
-    `> ${SITE_DESCRIPTION}`,
+    `> ${SUMMARY}`,
     "",
     "## Facts",
     "",
@@ -34,6 +35,9 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
     "- Other mixers: the app shows a hand-set list of the channels to set to USB on the mixer. You switch them yourself, then play.",
     "- Preview: mixes every Stem to stereo on the phone speaker, with no mixer, so you can learn the songs and find your Markers before the gig.",
     "",
+    "## Questions",
+    "",
+    ...questions(testflightUrl).flatMap((f) => [`### ${f.q}`, "", f.a, ""]),
     "## Pages",
     "",
     `- [${SITE_NAME}](${page()}): the one page of the site. What the app plays, what it does on the mixer, and Preview.`,

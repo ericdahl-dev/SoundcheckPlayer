@@ -46,6 +46,7 @@ changes.
 | What | Where |
 | --- | --- |
 | The page | `app/page.tsx` |
+| The Questions block (each answer restates the page; also in `/llms.txt`) | `lib/questions.ts`, `tests/questions.test.tsx` |
 | Title, description, theme color | `app/layout.tsx` |
 | Share image (1200 x 630) and its alt text | `public/og-image.png`, `lib/metadata.ts` |
 | Styles and tokens (Dark first, light when the system is light) | `app/globals.css` |

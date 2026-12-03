@@ -1,6 +1,6 @@
 import { GET } from "@/app/llms.txt/route";
 import { llmsTxt } from "@/lib/llms";
-import { SITE_DESCRIPTION } from "@/lib/site";
+import { SUMMARY } from "@/lib/questions";
 
 // /llms.txt (llmstxt.org): the facts an AI assistant quotes about SoundcheckPlayer, on one plain-text page. It may
 // say only what the landing page says, so these checks mirror tests/page.test.tsx.
@@ -15,9 +15,10 @@ describe("llms.txt", () => {
     expect(await res.text()).toBe(body);
   });
 
-  it("opens with the name and the site's one description", () => {
-    expect(body.startsWith("# SoundcheckPlayer\n\n")).toBe(true);
-    expect(body).toContain(`> ${SITE_DESCRIPTION}`);
+  it("opens with the name and the one-sentence answer, which leads with virtual soundcheck", () => {
+    expect(body.startsWith(`# SoundcheckPlayer\n\n> ${SUMMARY}\n`)).toBe(true);
+    expect(SUMMARY).toMatch(/^SoundcheckPlayer is an iPhone, iPad and Mac app for a virtual soundcheck: /);
+    expect(SUMMARY).toMatch(/over USB, each Stem on its own channel\.$/);
   });
 
   it("lists the page and its sections", () => {

@@ -1,0 +1,58 @@
+import { TESTFLIGHT_URL } from "@/lib/site";
+
+// The Questions block on the page: what people ask about the app, answered in a few plain sentences. The page
+// (app/page.tsx) shows these exact strings and /llms.txt (lib/llms.ts) repeats them, so structured data built from
+// this list would match what is shown.
+//
+// Rules for this file:
+// - Every sentence restates something the page already says, or a fact noted beside it. No new claims: no mixer the
+//   page doesn't name, nothing "tested" or "supported", no device or system requirement.
+// - No price, and no word about the App Store: the app is in testing and neither is decided.
+// - "virtual soundcheck" describes what the app does. It is never the app's name (Yamaha's trademark).
+// - Answers are plain text.
+
+export type Question = { q: string; a: string };
+
+// The one-sentence answer to "what is SoundcheckPlayer?" (Eric, 2026-12-03: "virtual soundcheck" is what people
+// search for, so it leads). /llms.txt opens with it and the first question answers with it. Each part is true of the
+// app: iPhone, iPad and Mac (project.yml: iOS and macOS, device families 1 and 2), over USB, a Stem per channel.
+export const SUMMARY =
+  "SoundcheckPlayer is an iPhone, iPad and Mac app for a virtual soundcheck: it plays a multitrack back into your mixer over USB, each Stem on its own channel.";
+
+export function questions(testflightUrl: string | null = TESTFLIGHT_URL): Question[] {
+  return [
+    {
+      q: "What is SoundcheckPlayer?",
+      a: SUMMARY,
+    },
+    {
+      // From the hero (Stems from an iPhone into the Mixer over USB, each on its own channel), the X Air card
+      // (switches to USB, Restore) and the beta section (in testing).
+      q: "Can I run a virtual soundcheck on an XR18 or MR18 from an iPhone?",
+      a: "That is what SoundcheckPlayer is built for. It plays your Stems from the iPhone into the Mixer over USB, each Stem on its own channel. On an XR18 or MR18 it switches the channels it plays on to USB before it plays, and Restore puts them back when you're done. It is in testing now.",
+    },
+    {
+      // ShowRecorder: showrecorder.app ("records every USB Channel a mixer sends to its own file, on an iPhone or
+      // iPad"). SoundcheckPlayer never records (this repo's CLAUDE.md and the spec, issue #1). Same maker: the footer.
+      q: "What is the difference between ShowRecorder and SoundcheckPlayer?",
+      a: "ShowRecorder records: every channel the Mixer sends over USB, each to its own file, on an iPhone or iPad. SoundcheckPlayer plays those Stems back into the Mixer, and it does not record. They are two separate apps from the same maker.",
+    },
+    {
+      // From the two "Your Mixer" cards.
+      q: "Which Mixers does it work with?",
+      a: "On an XR18 or MR18, SoundcheckPlayer switches the channels to USB for you. On other Mixers, the app shows a hand-set list of the channels to set to USB on the Mixer. Switch them yourself, then play.",
+    },
+    {
+      // From the "A Folder of Stems from your DAW" card.
+      q: "Do I need ShowRecorder to use it?",
+      a: "No. A multitrack export from your DAW works too. Pick a Folder of Stems in WAV, AIFF, Apple Lossless, AAC, FLAC and MP3, at any common sample rate, and set which channel each Stem plays on.",
+    },
+    {
+      // From the "Get the beta" section.
+      q: "How do I get SoundcheckPlayer?",
+      a: testflightUrl
+        ? "It is in testing on iPhone, iPad and Mac. Get the beta on this page takes you to TestFlight to join."
+        : "It is in testing on iPhone, iPad and Mac. Leave your email on this page and you'll get the TestFlight invite when the public beta opens.",
+    },
+  ];
+}

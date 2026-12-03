@@ -1,5 +1,6 @@
 import { BetaSignup } from "@/components/BetaSignup";
 import { Screenshot } from "@/components/Screenshot";
+import { questions } from "@/lib/questions";
 import { SHOTS } from "@/lib/screenshots";
 import { SITE_NAME, TESTFLIGHT_URL, betaCta, showRecorderLink } from "@/lib/site";
 
@@ -103,6 +104,21 @@ export default function Home() {
               </p>
             </div>
             <Screenshot shot={SHOTS.preview} />
+          </div>
+        </section>
+
+        {/* Short answers to what people ask about the app. The words are in lib/questions.ts. */}
+        <section id="questions" aria-labelledby="questions-title">
+          <div className="wrap narrow">
+            <h2 id="questions-title">Questions</h2>
+            <div className="cards">
+              {questions().map((f) => (
+                <article className="card" key={f.q}>
+                  <h3>{f.q}</h3>
+                  <p>{f.a}</p>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
 
