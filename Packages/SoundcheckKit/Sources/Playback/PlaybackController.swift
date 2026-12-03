@@ -75,6 +75,10 @@ public struct PlaybackSnapshot: Equatable, Sendable {
     public var levels: [OutputLevel] = []
     /// The interface, while one is open; nil when stopped.
     public var output: Output?
+    /// The stereo prep preview can be turned on (#39): 2 outputs or fewer, and Stems on channels past them.
+    public var previewOffered = false
+    /// Every Stem is mixed to the outputs, not played on its own channel (#39).
+    public var previewMixing = false
 
     public init() {}
 }
@@ -130,6 +134,34 @@ public final class PlaybackController: @unchecked Sendable {
         emit.finish()
     }
 
+    /// The stereo prep preview is offered (#39) when the interface has 2 outputs or fewer and the item uses a channel
+    /// past them. With the mixer connected it never is: each Stem plays on its own channel.
+    public static func offersPreview(outputs: Int, usedChannels: [Int]) -> Bool {
+        outputs <= 2 && usedChannels.contains { $0 > outputs }
+    }
+
+    /// Whether the preview plays when it's offered (#39): on unless turned off.
+    public private(set) var previewWanted = true
+
+    /// Turns the preview on or off (#39). Takes effect at once, at the same position, playing or paused.
+    public func setPreview(_ on: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard on != previewWanted else { return }
+        previewWanted = on
+        guard let item, session != nil, lostAt == nil, !isFailed else { return }
+        let at = position()
+        let was = state
+        do {
+            try load(item)
+        } catch {
+            emit.yield(.interfaceLost("Couldn't play: \(Self.describe(error))"))
+            return
+        }
+        seek(toTakeFrame: at)
+        if was == .playing { play() }
+    }
+
     // MARK: - Loading
 
     /// Stops what was loaded, opens the device and the Stems, and starts output, paused at the start. Throws when the
@@ -140,7 +172,9 @@ public final class PlaybackController: @unchecked Sendable {
         unload()
         let device = try makeDevice()
         let stems = try item.stems.map { PlaybackStem(usbChannels: $0.usbChannels, reader: try $0.open(device.sampleRate)) }
-        let session = PlaybackSession(stems: stems, outputChannelCount: device.outputChannelCount)
+        let offered = Self.offersPreview(outputs: device.outputChannelCount, usedChannels: item.stems.flatMap(\.usbChannels))
+        let session = PlaybackSession(stems: stems, outputChannelCount: device.outputChannelCount,
+                                      previewMix: offered && previewWanted)
         try device.start(output: session.makeOutputHandler())
         self.device = device
         self.session = session
@@ -149,7 +183,8 @@ public final class PlaybackController: @unchecked Sendable {
         state = .paused
         status = PlaybackStatus.text(outputs: device.outputChannelCount, outputRate: device.sampleRate,
                                      sourceRates: item.sourceRates, usedChannels: item.stems.flatMap(\.usbChannels),
-                                     unplayableChannels: session.unplayableUSBChannels, unassignedFiles: item.unassignedFiles)
+                                     unplayableChannels: session.unplayableUSBChannels, unassignedFiles: item.unassignedFiles,
+                                     previewMix: session.isPreviewMix)
             + (item.note.map { " " + $0 } ?? "")
         fill()
         if feeding == .thread, !isFailed {
@@ -266,6 +301,10 @@ public final class PlaybackController: @unchecked Sendable {
         now.levels = session?.takeLevels() ?? []
         now.output = device.map { .init(name: $0.name, sampleRate: $0.sampleRate, channelCount: $0.outputChannelCount) }
         guard let item else { return now }
+        if let device {
+            now.previewOffered = Self.offersPreview(outputs: device.outputChannelCount, usedChannels: item.stems.flatMap(\.usbChannels))
+        }
+        now.previewMixing = session?.isPreviewMix ?? false
         now.position = state == .finished ? item.lengthFrames : position()
         now.sampleRate = item.sampleRate
         now.seconds = Double(now.position) / item.sampleRate
