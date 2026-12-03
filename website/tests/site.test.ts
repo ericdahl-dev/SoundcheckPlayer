@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import sitemap from "@/app/sitemap";
 import { PAGE_DATES, SITE_WIDE_SOURCES } from "@/lib/pageDates";
-import { CONTACT_EMAIL, SUPPORT_CONTACT_URL, betaCta, showRecorderLink } from "@/lib/site";
+import { CONTACT_EMAIL, SUPPORT_CONTACT_URL, TESTFLIGHT_URL, betaCta, showRecorderLink } from "@/lib/site";
 
 const website = path.resolve(__dirname, "..");
 
@@ -19,6 +19,11 @@ describe("links to showrecorder.app", () => {
 describe("the Get the beta button", () => {
   it("goes to the email sign-up while there is no public TestFlight link", () => {
     expect(betaCta(null)).toEqual({ href: "#beta", testflight: false });
+  });
+
+  it("goes to SoundcheckPlayer's public TestFlight link, now that v0.11.0 is open to external testers", () => {
+    expect(TESTFLIGHT_URL).toBe("https://testflight.apple.com/join/4UMkNjRH");
+    expect(betaCta()).toEqual({ href: "https://testflight.apple.com/join/4UMkNjRH", testflight: true });
   });
 
   it("goes to TestFlight once the link is set", () => {

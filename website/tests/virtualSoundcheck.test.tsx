@@ -75,7 +75,7 @@ describe("the virtual soundcheck guide", () => {
     const withLink = get("https://testflight.apple.com/join/abc123");
     expect(withLink?.link?.href).toBe("https://testflight.apple.com/join/abc123");
     expect(withLink?.answer).toContain(withLink?.link?.text);
-    expect(page.hrefs).toContain("/#beta");
+    expect(page.hrefs).toContain("https://testflight.apple.com/join/4UMkNjRH");
   });
 
   it("says what was tested on real hardware and nothing more", () => {

@@ -8,6 +8,7 @@ export function renderPage(page: React.ReactElement) {
   const text = html
     .replace(/<script[\s\S]*?<\/script>/g, " ")
     .replace(/<style[\s\S]*?<\/style>/g, " ")
+    .replace(/<\/?(?:a|span|strong|em|b|i|code)\b[^>]*>/g, "") // inline tags add no space: "TestFlight</a>." reads "TestFlight."
     .replace(/<[^>]+>/g, " ")
     .replace(/&#x27;|&apos;/g, "'")
     .replace(/&quot;/g, '"')

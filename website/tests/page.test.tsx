@@ -73,8 +73,8 @@ describe("the landing page", () => {
     expect(text).not.toMatch(/App Store/);
   });
 
-  it("offers Get the beta, which goes to the email sign-up for now", () => {
-    expect(html).toMatch(/<a[^>]*href="#beta"[^>]*>Get the beta<\/a>/);
+  it("offers Get the beta, which goes to the public TestFlight link, and keeps the email sign-up", () => {
+    expect(html).toMatch(/<a[^>]*href="https:\/\/testflight\.apple\.com\/join\/4UMkNjRH"[^>]*>Get the beta<\/a>/);
     expect(html).toMatch(/id="beta"/);
   });
 
