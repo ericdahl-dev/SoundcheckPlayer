@@ -4,10 +4,12 @@ import Testing
 
 @testable import MixerSwitch
 
-/// An X-Air stand-in: holds which inputs take USB, can drop writes (the phone off the Mixer's Wi-Fi: UDP goes
-/// nowhere and says nothing) or stop answering reads.
-actor FakeMixer: USBReturnControl {
+/// An X-Air stand-in: holds which inputs take USB and their USB trims, can drop writes (the phone off the Mixer's
+/// Wi-Fi: UDP goes nowhere and says nothing) or stop answering reads. Its preamp (AD) gains have no setter here, and
+/// `written` lists every kind of write it gets, so a test can show nothing else was sent (#76).
+actor FakeMixer: USBReturnControl, USBTrimControl {
     var state: USBReturnRouting
+    var trims: USBReturnTrims
     var dropsWrites = false
     var answers = true
     /// Writes that arrive only after this many reads, like a Mixer slow to apply them.
@@ -15,8 +17,13 @@ actor FakeMixer: USBReturnControl {
     private var lagged: USBReturnRouting?
     /// Reads and writes sent to this Mixer.
     private(set) var traffic = 0
+    /// Each write's kind, in order: "rtnsw" for a USB switch, "rtntrim" for a USB trim.
+    private(set) var written: [String] = []
 
-    init(_ state: USBReturnRouting) { self.state = state }
+    init(_ state: USBReturnRouting, trims: USBReturnTrims = USBReturnTrims()) {
+        self.state = state
+        self.trims = trims
+    }
 
     func set(dropsWrites: Bool = false, answers: Bool = true, lagReads: Int = 0) {
         self.dropsWrites = dropsWrites
@@ -33,8 +40,23 @@ actor FakeMixer: USBReturnControl {
 
     func setUSBReturns(_ routing: USBReturnRouting) async {
         traffic += 1
+        written.append("rtnsw")
         guard !dropsWrites else { return }
         if lagReads > 0 { lagged = routing } else { write(routing) }
+    }
+
+    func usbTrims() async throws(MixerLinkProblem) -> USBReturnTrims {
+        traffic += 1
+        guard answers else { throw .noReply(host: "fake") }
+        return trims
+    }
+
+    func setUSBTrims(_ new: USBReturnTrims) async {
+        traffic += 1
+        written.append("rtntrim")
+        guard !dropsWrites else { return }
+        for (channel, db) in new.channels { trims.channels[channel] = db }
+        if let aux = new.auxReturn { trims.auxReturn = aux }
     }
 
     private func write(_ routing: USBReturnRouting) {

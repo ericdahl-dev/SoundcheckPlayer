@@ -6,8 +6,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ericdahl-dev/ShowKit",
       "state" : {
-        "revision" : "a460c82bb1ef1d71fea788459f46145b41bdaec0",
-        "version" : "0.2.0"
+        "revision" : "4b278dc44e2d1f440452ee1d9788f965aae9a695"
       }
     }
   ],

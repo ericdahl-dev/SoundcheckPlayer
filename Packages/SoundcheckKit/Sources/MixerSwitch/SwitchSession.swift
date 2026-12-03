@@ -73,17 +73,69 @@ public final class SwitchSession {
                 merged.change.auxReturn = aux
                 merged.read.auxReturn = earlier.read.auxReturn
             }
+            // Trims the same way (#76): one changed before keeps its first read.
+            for (number, db) in earlier.trimChange.channels {
+                merged.trimChange.channels[number] = db
+                merged.readTrims.channels[number] = earlier.readTrims.channels[number]
+            }
+            if let aux = earlier.trimChange.auxReturn {
+                merged.trimChange.auxReturn = aux
+                merged.readTrims.auxReturn = earlier.readTrims.auxReturn
+            }
         }
         store.save(merged)
         self.pending = merged
         restoreProblem = nil
-        return await MixerSwitch.apply(pending.change, to: mixer(pending.host), pause: pause)
+        var result = SwitchResult.confirmed
+        if !pending.change.isEmpty {
+            result = await MixerSwitch.apply(pending.change, to: mixer(pending.host), pause: pause)
+        }
+        if result == .confirmed, !pending.trimChange.isEmpty {
+            guard let trimmer = mixer(pending.host) as? any USBTrimControl else { return .unreachable }
+            result = await MixerSwitch.apply(trims: pending.trimChange, to: trimmer, pause: pause)
+        }
+        return result
+    }
+
+    /// From the Mixer sheet (#76): puts the inputs `wanted` lists on USB (true) or their preamps (false). Reads first,
+    /// saves what changes, then writes and confirms. Nil when no Mixer is set up.
+    public func setSources(_ wanted: USBReturnRouting) async -> SwitchResult? {
+        guard let host else { return nil }
+        guard let read = try? await mixer(host).usbReturns() else { return .unreachable }
+        var change = USBReturnRouting()
+        for (channel, on) in wanted.channels where read.channels[channel] != on { change.channels[channel] = on }
+        if let aux = wanted.auxReturn, read.auxReturn != aux { change.auxReturn = aux }
+        guard !change.isEmpty else { return .confirmed }
+        return await apply(PendingSwitch(host: host, read: read, change: change))
+    }
+
+    /// From the Mixer sheet (#76): sets every USB trim that isn't 0 dB to 0 dB. Never touches AD gain.
+    public func setAllUSBTrimsToZero() async -> SwitchResult? {
+        guard let host else { return nil }
+        guard let trimmer = mixer(host) as? any USBTrimControl, let read = try? await trimmer.usbTrims() else { return .unreachable }
+        var change = USBReturnTrims()
+        for (channel, db) in read.channels where db != 0 { change.channels[channel] = 0 }
+        if let aux = read.auxReturn, aux != 0 { change.auxReturn = 0 }
+        guard !change.isEmpty else { return .confirmed }
+        return await apply(PendingSwitch(host: host, read: USBReturnRouting(), change: USBReturnRouting(),
+                                         readTrims: read, trimChange: change))
     }
 
     /// Puts back what the pending switch changed, exactly as it was read. Nil when nothing is pending.
     public func restore() async -> SwitchResult? {
         guard let pending else { return nil }
-        let result = await MixerSwitch.restore(pending, to: mixer(pending.host), pause: pause)
+        var result = SwitchResult.confirmed
+        if !pending.change.isEmpty {
+            result = await MixerSwitch.restore(pending, to: mixer(pending.host), pause: pause)
+        }
+        // The trims the Mixer sheet changed (#76), after the sources.
+        if result == .confirmed, !pending.trimChange.isEmpty {
+            if let trimmer = mixer(pending.host) as? any USBTrimControl {
+                result = await MixerSwitch.apply(trims: MixerSwitch.restoringTrims(pending), to: trimmer, pause: pause)
+            } else {
+                result = .unreachable
+            }
+        }
         if result == .confirmed {
             forget()
         } else {
