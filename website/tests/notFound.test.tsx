@@ -35,8 +35,13 @@ describe("nginx, for addresses that are not pages", () => {
   });
 
   it("does not try a folder, so /images and /_next are a 404 and not a redirect to a 403", () => {
-    const tryFiles = nginx.match(/try_files ([^;]+);/)?.[1] ?? "";
-    expect(tryFiles).toBe("$uri $uri.html =404");
+    const catchAll = nginx.match(/location \/ \{[\s\S]*?\}/)?.[0] ?? "";
+    expect(catchAll).toMatch(/try_files \$uri \$uri\.html =404;/);
+  });
+
+  // Without "$uri/" the catch-all no longer finds the home page (CI's Docker step caught it), so "/" has its own rule.
+  it("serves the home page from index.html with a rule of its own", () => {
+    expect(nginx).toMatch(/location = \/ \{\s*try_files \/index\.html =404;\s*\}/);
   });
 });
 
