@@ -1,3 +1,4 @@
+import type { Shot } from "@/lib/screenshots";
 import { TESTFLIGHT_URL, betaCta } from "@/lib/site";
 
 // The words of /virtual-soundcheck, a guide for a live-sound engineer. The page renders from this file, and its
@@ -17,10 +18,15 @@ export const PAGE_PATH = "/virtual-soundcheck";
 export const PAGE_TITLE = "How to do a virtual soundcheck";
 export const HOWTO_TITLE = "How to do one with an XR18 or MR18";
 
-export type Step = { name: string; text: string };
+// A step may carry a screenshot (`shot`, an entry of SHOTS in lib/screenshots.ts), which the page shows under its
+// words (components/GuideStep.tsx).
+export type Step = { name: string; text: string; shot?: Shot };
 
 // The HowTo. Sources, step by step:
 // 2. App/ContentView.swift, the empty library screen and `showRecorderHint` (lines 60-113).
+//    The picker chooses a folder (`.fileImporter(allowedContentTypes: [.folder])`). That its files look grayed out
+//    and that "Open" is at the top come from a tester's report on an iPhone (2026-12-03), not from a device check,
+//    so the sentence is about the iPhone and iPad only and says nothing of the Mac's panel.
 // 3. Packages/SoundcheckKit/Sources/StemFolder/ChannelRules.swift (numbered files, then the lowest open channels,
 //    stereo takes two), App/ChannelMappingScreen.swift ("Edit channels", "Don't play", nothing plugged in),
 //    docs/adr/0001-soundcheckplayer-json.md.
@@ -37,7 +43,7 @@ export const STEPS: Step[] = [
   },
   {
     name: "Choose the folder.",
-    text: 'Open SoundcheckPlayer. The first screen asks "Where are your Stems?" Tap "Choose folder". For ShowRecorder on an iPhone, choose On My iPhone › ShowRecorder, or its Drive folder. For a DAW export, choose the folder it exported to, or a folder of such folders.',
+    text: 'Open SoundcheckPlayer. The first screen asks "Where are your Stems?" Tap "Choose folder". For ShowRecorder on an iPhone, choose On My iPhone › ShowRecorder, or its Drive folder. For a DAW export, choose the folder it exported to, or a folder of such folders. On an iPhone or iPad, open the folder in the picker, then tap "Open" at the top. The files look grayed out; that\'s normal, because SoundcheckPlayer plays the whole folder.',
   },
   {
     name: "Pick a Take or a Folder of Stems.",

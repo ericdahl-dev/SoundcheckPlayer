@@ -8,6 +8,8 @@ import {
   howToJsonLd,
   virtualSoundcheckFaq,
 } from "@/lib/virtualSoundcheck";
+import { GuideStep } from "@/components/GuideStep";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expectNoInventedClaims, renderPage } from "./render";
 
 // /virtual-soundcheck: a guide for a live-sound engineer. Every fact on it has a source in the app's code or docs
@@ -45,6 +47,31 @@ describe("the virtual soundcheck guide", () => {
       expect(page.text).toContain(step.text);
     });
     expect(page.main.match(/<li class="step"/g)).toHaveLength(STEPS.length);
+  });
+
+  // A tester on an iPhone thought he could "only select one" file (2026-12-03). The grayed-out files and the Open
+  // button are from his report, not a device check, so the sentence is about the iPhone and iPad picker only.
+  it("says how the folder picker works on an iPhone or iPad, in the step and its HowTo data", () => {
+    const sentence =
+      'On an iPhone or iPad, open the folder in the picker, then tap "Open" at the top. The files look grayed out; that\'s normal, because SoundcheckPlayer plays the whole folder.';
+    const step = STEPS.find((s) => s.name === "Choose the folder.");
+    expect(step?.text).toContain(sentence);
+    expect(page.text).toContain(sentence);
+    expect(howTo.step[1].text).toContain(sentence);
+  });
+
+  // A step can carry a screenshot, shown under its words. None has one yet, and the page shows no empty frame.
+  it("shows a step's screenshot under its text, and nothing where a step has none", () => {
+    for (const step of STEPS) expect(step.shot).toBeUndefined();
+    const steps = page.main.match(/<ol class="steps">[\s\S]*?<\/ol>/)?.[0] ?? "";
+    expect(steps).not.toMatch(/<img|<picture|<figure/);
+    const shot = { dark: "/images/example-dark.jpg", width: 506, height: 1100, alt: "An example." };
+    const withShot = renderToStaticMarkup(<GuideStep step={{ name: "Name.", text: "Text.", shot }} />);
+    expect(withShot).toMatch(/<h3>Name\.<\/h3><p>Text\.<\/p><picture class="device device--phone">/);
+    expect(withShot).toMatch(/<img[^>]*src="\/images\/example-dark\.jpg"[^>]*width="506"[^>]*height="1100"[^>]*alt="An example\."/);
+    expect(renderToStaticMarkup(<GuideStep step={{ name: "Name.", text: "Text." }} />)).toBe(
+      '<li class="step"><h3>Name.</h3><p>Text.</p></li>',
+    );
   });
 
   it("marks up the FAQ as an FAQPage whose questions and answers are the text on the page", () => {
