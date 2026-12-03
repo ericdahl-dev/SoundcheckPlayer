@@ -26,8 +26,9 @@ export default function Home() {
         <section className="hero">
           <div className="wrap hero-grid">
             <div className="hero-copy">
-              <p className="eyebrow">Virtual soundcheck for iPhone, iPad and Mac</p>
               <h1>Play your Stems back into the Mixer.</h1>
+              {/* Under the title, so the title starts where showrecorder.app's does (#100). */}
+              <p className="eyebrow">Virtual soundcheck for iPhone, iPad and Mac</p>
               <p className="lede">
                 SoundcheckPlayer plays a band&apos;s multitrack Stems from an iPhone, iPad and Mac back into the Mixer
                 over USB, each Stem on its own channel. Mix the band without the band.
