@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
+import { ChatBubble } from "@/components/ChatBubble";
 import { posthogInitScript } from "@/lib/analytics";
 import { OG_IMAGE } from "@/lib/metadata";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -49,6 +50,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
+        {/* Click-to-load support chat on every page; nothing loads from the chat server until it is pressed. */}
+        <ChatBubble />
         {/* Cookieless visit counts; see lib/analytics.ts and the privacy section. */}
         <Script id="posthog-init" strategy="afterInteractive">
           {posthogInitScript()}

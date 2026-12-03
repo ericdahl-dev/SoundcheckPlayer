@@ -1,9 +1,9 @@
 import PrivacyPage, { metadata } from "@/app/privacy/page";
 import Home from "@/app/page";
 import { POSTHOG_OPTIONS } from "@/lib/analytics";
-import { PRIVACY_EFFECTIVE, SITE_BETA_LIST, SITE_VISITS } from "@/lib/privacy";
+import { PRIVACY_EFFECTIVE, SITE_BETA_LIST, SITE_CHAT, SITE_VISITS } from "@/lib/privacy";
 import { BUTTONDOWN_ACTION } from "@/lib/signup";
-import { SUPPORT_CONTACT_URL } from "@/lib/site";
+import { CONTACT_EMAIL, SUPPORT_CONTACT_URL } from "@/lib/site";
 import { expectNoInventedClaims, renderPage } from "./render";
 
 // /privacy is the app's privacy policy address for the App Store, so each sentence is one that was checked: the app
@@ -77,8 +77,21 @@ describe("the privacy page", () => {
     expect(section).toMatch(/<a[^>]*href="\/privacy"/);
   });
 
-  it("gives the contact from the one support constant", () => {
-    expect(page.main).toContain(`href="${SUPPORT_CONTACT_URL.replace(/&/g, "&amp;")}"`);
+  it("gives the contact from the one support constant: SoundcheckPlayer's own email", () => {
+    const contact = page.main.slice(page.main.indexOf('id="contact"'));
+    expect(contact).toContain(`href="${SUPPORT_CONTACT_URL}"`);
+    expect(contact).toContain(`>${CONTACT_EMAIL}</a>`);
+    expect(page.text).not.toMatch(/ShowRecorder support page/);
+  });
+
+  it("says the support chat loads only when pressed and what it keeps, in the same words as the home page", () => {
+    expect(page.main).toMatch(/<h3[^>]*>Support chat<\/h3>/);
+    expect(SITE_CHAT).toMatch(/loads the support chat only when you press it\./);
+    expect(SITE_CHAT).toMatch(/Chatwoot, run by the developer at chatwoot\.ericdahl\.dev/);
+    expect(SITE_CHAT).toMatch(/a cookie and local storage/);
+    expect(SITE_CHAT).toMatch(/keeps what you type, and any email address you give, so the developer can reply/);
+    expect(page.text).toContain(SITE_CHAT);
+    expect(home.text).toContain(SITE_CHAT);
   });
 
   it("claims nothing that was not checked: no price, no law it complies with, no ratings", () => {
@@ -90,9 +103,7 @@ describe("the privacy page", () => {
   it("tags every link to showrecorder.app and never glues one to a word", () => {
     const sr = page.hrefs.filter((h) => h.includes("showrecorder.app"));
     expect(sr.length).toBeGreaterThan(0);
-    // The contact is the one support constant, tagged "support"; every other link is tagged with this page.
-    for (const h of sr.filter((h) => h !== SUPPORT_CONTACT_URL)) expect(h).toMatch(/\?utm_source=soundcheckplayer&utm_campaign=privacy$/);
-    expect(SUPPORT_CONTACT_URL).toMatch(/\?utm_source=soundcheckplayer&utm_campaign=support$/);
+    for (const h of sr) expect(h).toMatch(/\?utm_source=soundcheckplayer&utm_campaign=privacy$/);
     expect(page.text).not.toMatch(/https?:\/\//);
   });
 

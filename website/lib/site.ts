@@ -5,6 +5,9 @@ export const SITE_URL = "https://soundcheckplayer.app";
 export const SITE_DESCRIPTION =
   "Virtual soundcheck app for iPhone, iPad and Mac. Play your multitrack Stems back into an XR18 or another mixer over USB, and mix without the band.";
 
+// SoundcheckPlayer's support mailbox: the email fallback when the chat does not load, and the contact on /support.
+export const CONTACT_EMAIL = "soundcheckplayer@ericdahl.dev";
+
 // The public TestFlight link. While it is null, "Get the beta" goes to the email sign-up on the page.
 // Fill it in once SoundcheckPlayer goes to External testers (issue #80).
 export const TESTFLIGHT_URL = null as string | null;
@@ -26,7 +29,4 @@ export function showRecorderLink(path = "/", campaign: Campaign = "landing"): st
 }
 
 // Where people ask for help, and the contact on /privacy and /support. Every contact link reads this one constant.
-// TODO(Eric): the SoundcheckPlayer support address is pending the owner's choice. Until then this is ShowRecorder's
-// support page, from the same developer. When there is an address, set it here (a mailto: works) and reword the
-// contact lines in app/support/page.tsx and app/privacy/page.tsx, which say where the link goes.
-export const SUPPORT_CONTACT_URL = showRecorderLink("/support", "support");
+export const SUPPORT_CONTACT_URL = `mailto:${CONTACT_EMAIL}`;

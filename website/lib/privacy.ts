@@ -15,5 +15,9 @@ export const PRIVACY_APP_VERSION = "0.11.0";
 export const SITE_VISITS =
   "This site counts visits with PostHog, with no cookies and nothing stored in your browser. PostHog works out a visitor from an anonymous hash that changes every day and does not keep your IP address. It also counts clicks on Get the beta and sign-ups.";
 
+// The support chat (lib/chat.ts): Chatwoot, loaded only when the visitor presses a chat button.
+export const SITE_CHAT =
+  "The chat button in the corner loads the support chat only when you press it. Nothing from the chat loads before that. The chat is Chatwoot, run by the developer at chatwoot.ericdahl.dev. Once opened, it stores an identifier in your browser (a cookie and local storage) to keep your conversation, and keeps what you type, and any email address you give, so the developer can reply.";
+
 export const SITE_BETA_LIST =
   "The beta list is kept on Buttondown. It holds your email address and that you asked about SoundcheckPlayer. Every email has a one-click unsubscribe.";

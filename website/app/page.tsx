@@ -2,7 +2,7 @@ import { BetaSignup } from "@/components/BetaSignup";
 import { Screenshot } from "@/components/Screenshot";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SITE_BETA_LIST, SITE_VISITS } from "@/lib/privacy";
+import { SITE_BETA_LIST, SITE_CHAT, SITE_VISITS } from "@/lib/privacy";
 import { questions } from "@/lib/questions";
 import { SHOTS } from "@/lib/screenshots";
 import { TESTFLIGHT_URL, betaCta, showRecorderLink } from "@/lib/site";
@@ -149,6 +149,7 @@ export default function Home() {
             <h2 id="privacy-title">Privacy</h2>
             <p>{SITE_VISITS}</p>
             <p>{SITE_BETA_LIST}</p>
+            <p>{SITE_CHAT}</p>
             <p>
               The <a href="/privacy">privacy page</a> has the details, and what the app itself does with your
               information.
