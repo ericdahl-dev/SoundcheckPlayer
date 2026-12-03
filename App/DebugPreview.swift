@@ -99,7 +99,7 @@ struct DebugPreviewScreen: View {
             if UserDefaults.standard.string(forKey: "previewScreen") == "takes", let take {
                 TakeList(show: take.contents.metadata.show, takes: takes, player: player, routing: routing) { player.play($0, access: nil) }
                     .task {
-                        player.nowPlaying = PlayerContent(take: take, show: take.contents.metadata.show)
+                        player.asked(for: PlayerContent(take: take, show: take.contents.metadata.show))
                         if DebugPreview.autoplay { player.play(take, access: nil) }
                         await DebugPreview.pauseIfAsked(player)
                     }
@@ -122,7 +122,7 @@ struct DebugPreviewScreen: View {
                 }
                 .task {
                     if DebugPreview.autoplay {
-                        player.nowPlaying = PlayerContent(take: take, show: take.contents.metadata.show)
+                        player.asked(for: PlayerContent(take: take, show: take.contents.metadata.show))
                         start(take)
                     }
                     await DebugPreview.pauseIfAsked(player)
