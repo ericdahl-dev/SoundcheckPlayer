@@ -27,11 +27,10 @@ export type Step = { name: string; text: string; shot?: Shot };
 //    The picker chooses a folder (`.fileImporter(allowedContentTypes: [.folder])`). That files look grayed out and
 //    that "Open" is at the top come from a tester's report on an iPhone (2026-12-03), not from a device check, so
 //    those words are about the iPhone and iPad only and say nothing of the Mac's panel.
-//    Which folder loads (read in the code, #143): ShowRecorder's folder, its "Shows" folder, or a Drive folder that
-//    holds Show folders (ShowTakes/ShowRecorderFolder.swift, ShowKit's `ShowList.isShowFolder`). One Show or one Take
-//    chosen alone loads nothing: it is neither of those, and StemFolder/StemFolderScan.swift leaves it out as
-//    ShowRecorder material, so the app says "No Stems in ...". A folder of audio files, or a folder of such folders,
-//    loads as Folders of Stems.
+//    Which folders open (read in the code, #143, #149, #150): ShowRecorder's folder, its "Shows" folder, or a Drive
+//    folder that holds Show folders lists the Shows; one Show's folder lists its Takes; one Take's folder lists that
+//    Take (ShowTakes/ShowRecorderFolder.swift). A folder of audio files, or a folder of such folders, loads as Folders
+//    of Stems (StemFolder/StemFolderScan.swift).
 // 3. Packages/SoundcheckKit/Sources/StemFolder/ChannelRules.swift (numbered files, then the lowest open channels,
 //    stereo takes two), App/ChannelMappingScreen.swift ("Edit channels", "Don't play", nothing plugged in),
 //    docs/adr/0001-soundcheckplayer-json.md.
@@ -48,7 +47,7 @@ export const STEPS: Step[] = [
   },
   {
     name: "Choose the folder.",
-    text: 'Open SoundcheckPlayer. The first screen asks "Where are your Stems?" Tap "Choose folder". For ShowRecorder on an iPhone, choose On My iPhone › ShowRecorder, or its Drive folder. Choose the whole folder, not one Show or one Take inside it. For a DAW export, choose the folder it exported to, or a folder of such folders. On an iPhone or iPad, go to the folder in the picker, then tap "Open" at the top. Files look grayed out in the picker; that\'s normal, because you choose a folder, not a file.',
+    text: 'Open SoundcheckPlayer. The first screen asks "Where are your Stems?" Tap "Choose folder". For ShowRecorder on an iPhone, choose On My iPhone › ShowRecorder, its Drive folder, one Show or one Take. For a DAW export, choose the folder it exported to, or a folder of such folders. On an iPhone or iPad, go to the folder in the picker, then tap "Open". The files look gray; you don\'t pick them.',
     shot: GUIDE_SHOTS.folderPicker,
   },
   {
