@@ -59,6 +59,14 @@ struct StemFolderScanTests {
         #expect(StemFolderScan.stemFolders(in: root).map(\.name) == ["Rehearsal"])
     }
 
+    @Test("A picked Take or Show is ShowRecorder's all the way down: no folder in it lists as Stems (#143)")
+    func pickedTakeOrShow() throws {
+        let take = try folder(["Take.json", "01 Kick.wav", "Stand-in 0/01 Kick.wav"])
+        #expect(StemFolderScan.stemFolders(in: take).isEmpty)
+        let show = try folder(["Show.json", "Take 01/Take.json", "Take 01/01 Kick.wav", "Take 01/Stand-in 0/01 Kick.wav"])
+        #expect(StemFolderScan.stemFolders(in: show).isEmpty)
+    }
+
     @Test("A folder with one stereo mix still counts (Eric: a 2-track mix plays)")
     func oneFile() throws {
         let root = try folder(["Board Mix/Mix.wav"])

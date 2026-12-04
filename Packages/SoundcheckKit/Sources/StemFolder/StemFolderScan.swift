@@ -32,8 +32,10 @@ public enum StemFolderScan {
 
     /// The picked folder itself when it holds audio files, then each folder directly in it that does, in natural
     /// order. ShowRecorder material is left out: a Take folder (it has a `Take.json`), a Show (its folders do), and
-    /// a folder called "Shows" (ShowRecorder's own).
+    /// a folder called "Shows" (ShowRecorder's own). A picked folder that is itself a Take is ShowRecorder's all the
+    /// way down (#143), so no folder in it lists, such as a Drive only Take's stand-ins.
     public static func stemFolders(in root: URL) -> [StemFolderSummary] {
+        guard !hasTakeFile(root) else { return [] }
         let subfolders = contents(of: root).filter(isDirectory)
             .sorted { ChannelRules.naturalOrder($0.lastPathComponent, $1.lastPathComponent) }
         return ([root] + subfolders).compactMap { folder in
