@@ -364,11 +364,14 @@ struct PlayerScreen: View {
     private func clockText(size: CGFloat) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(clock(seconds)).font(.system(size: size, weight: .semibold)).monospacedDigit()
-            Text("of \(clock(length))").font(.subheadline).monospacedDigit().secondaryText()
+            // A Folder of Stems' length is known only once it loads: no "of 0:00" before then (UX-18).
+            if length > 0 {
+                Text("of \(clock(length))").font(.subheadline).monospacedDigit().secondaryText()
+            }
         }
         .foregroundStyle(tones.primary)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Position \(clock(seconds)) of \(clock(length))")
+        .accessibilityLabel(length > 0 ? "Position \(clock(seconds)) of \(clock(length))" : "Position \(clock(seconds))")
     }
 
     private func clockRow(size: CGFloat) -> some View {
