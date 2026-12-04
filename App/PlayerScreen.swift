@@ -976,6 +976,10 @@ private struct ChannelsSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                // First, so it isn't below the fold on an iPhone (UX-14).
+                if let edit {
+                    Section { Button("Edit channels", action: edit) }
+                }
                 if let status {
                     Section { Text(status).font(.callout) }
                 }
@@ -994,9 +998,6 @@ private struct ChannelsSheet: View {
                         }
                         .font(.callout)
                     }
-                }
-                if let edit {
-                    Section { Button("Edit channels", action: edit) }
                 }
             }
             .navigationTitle("Channels")
