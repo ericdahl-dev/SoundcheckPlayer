@@ -1,4 +1,5 @@
 #if DEBUG
+import Appearance
 import AudioIO
 import Foundation
 import Playback
