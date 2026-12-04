@@ -331,7 +331,8 @@ struct RestoreBanner: View {
                 .foregroundStyle(tones.fill(.alertWarning))
                 .disabled(routing.isRestoring)
                 Menu {
-                    Button("I put them back myself") { routing.forgetPending() }
+                    // Says that this sends nothing to the mixer, unlike Restore (UX-27).
+                    Button("I put them back myself (send nothing)") { routing.forgetPending() }
                 } label: { Image(systemName: "ellipsis.circle").tapTarget() }
                 .accessibilityLabel("More")
             }
