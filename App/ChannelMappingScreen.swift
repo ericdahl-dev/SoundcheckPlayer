@@ -53,9 +53,12 @@ struct ChannelMappingScreen: View {
         let choices = ChannelEditing.choices(for: assignment.file, channelCount: channelCounts[assignment.file] ?? 1,
                                              in: mapping.assignments)
         return Menu {
-            Button("Don't play") { pick([], for: assignment.file) }
+            // The file's channels now carry a checkmark (UX-26).
+            Button { pick([], for: assignment.file) } label: { menuLabel("Don't play", current: assignment.channels.isEmpty) }
             ForEach(choices, id: \.channels) { choice in
-                Button(ChannelWording.choice(choice)) { pick(choice.channels, for: assignment.file) }
+                Button { pick(choice.channels, for: assignment.file) } label: {
+                    menuLabel(ChannelWording.choice(choice), current: choice.channels == assignment.channels)
+                }
             }
         } label: {
             HStack {
@@ -71,6 +74,10 @@ struct ChannelMappingScreen: View {
             }
         }
         .accessibilityLabel("\(assignment.file), \(ChannelWording.spoken(assignment.channels))")
+    }
+
+    @ViewBuilder private func menuLabel(_ text: String, current: Bool) -> some View {
+        if current { Label(text, systemImage: "checkmark") } else { Text(text) }
     }
 
     private func pick(_ channels: [Int], for file: String) {
