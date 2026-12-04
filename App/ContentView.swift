@@ -89,7 +89,7 @@ struct ContentView: View {
             .navigationTitle("SoundcheckPlayer")
             .toolbar {
                 if library.hasFolder {
-                    Button("Folder") { choosingFolder = true }
+                    Button("Change folder") { choosingFolder = true }  // says what it does (UX-22)
                 }
                 Button { showingSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                 #if os(macOS)

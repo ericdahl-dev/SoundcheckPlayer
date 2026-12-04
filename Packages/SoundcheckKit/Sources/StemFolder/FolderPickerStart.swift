@@ -13,7 +13,7 @@ import Foundation
 /// the path is worked out here: nothing above the remembered folder is ever read.
 public enum FolderPickerStart {
     public enum Picker: Sendable {
-        /// The first screen's "Choose folder", and the toolbar's "Folder".
+        /// The first screen's "Choose folder", and the toolbar's "Change folder".
         case folder
         /// The second folder, for the ShowRecorder Copy the first lacks (#46).
         case otherCopy
