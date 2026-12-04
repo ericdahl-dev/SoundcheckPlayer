@@ -1,4 +1,5 @@
 import Destinations
+import ShowTakes
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -32,17 +33,12 @@ struct OtherCopyFolderSection: View {
 
     private var kind: String { missing == .drive ? "Drive" : "Device" }
 
+    /// The words are `OtherCopyFolderWording`'s, in the package, where a test reads them.
     private var footer: String {
-        switch missing {
-        case .drive:
-            return "A Take whose Device copy has Gaps then plays from the Drive copy."
-        case .device:
-            #if os(macOS)
-            return "A Take whose Drive copy has Gaps then plays from the Device copy."
-            #else
-            let place = UIDevice.current.userInterfaceIdiom == .pad ? "On My iPad" : "On My iPhone"
-            return "Choose \(place) › ShowRecorder. A Take whose Drive copy has Gaps then plays from the Device copy."
-            #endif
-        }
+        #if os(macOS)
+        return OtherCopyFolderWording.footer(missing: missing, onMac: true, onPad: false)
+        #else
+        return OtherCopyFolderWording.footer(missing: missing, onMac: false, onPad: UIDevice.current.userInterfaceIdiom == .pad)
+        #endif
     }
 }
