@@ -983,7 +983,8 @@ private struct ChannelsSheet: View {
                     ForEach(lanes.filter { $0.name != nil }, id: \.channel) { lane in
                         HStack {
                             Text("\(lane.channel)").monospacedDigit().frame(minWidth: 28, alignment: .leading)
-                            Text(lane.name ?? "")
+                            // A stereo Stem is on two rows: say which side each is (UX-24).
+                            Text((lane.name ?? "") + (lane.pair == .left ? " (left)" : lane.pair == .right ? " (right)" : ""))
                             Spacer()
                             switch lane.kind {
                             case .unplayable: Label("Won't play", systemImage: "speaker.slash.fill").labelStyle(.titleAndIcon).warningText()
