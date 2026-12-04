@@ -100,6 +100,7 @@ struct ContentView: View {
             .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
                 if case .success(let url) = result { library.choose(url) }
             }
+            .folderPickerStart(.folder, in: library)
             .task { await library.reload() }
             // On each list; the player screen has it in its alert slot (#36, #67).
             .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player).padding(.horizontal) }
