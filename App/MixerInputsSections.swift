@@ -8,7 +8,8 @@ struct MixerInputsSections: View {
     var body: some View {
         if routing.address.isEmpty {
             Section("Inputs") {
-                Text("Set up the mixer below to switch its inputs between AD and USB from here.").font(.footnote)
+                // The line above the address says what setting it does; this only says where the inputs will be (UX-20).
+                Text("The mixer's inputs show here once its IP address is filled in below.").font(.footnote)
             }
         } else if routing.switchesInBlocks {
             // An X32 or M32 (#104): no switch per input and no USB trims, so only the reason is shown.
