@@ -165,7 +165,8 @@ struct X32SwitchTests {
         }
         #expect(SwitchWording.question(change) == "Switch Channels 1-16 to USB?")
         #expect(SwitchWording.detail(change) == "This mixer switches its inputs in blocks of 8. Every channel named here "
-            + "switches, also the ones nothing plays on, and takes USB instead of its input until you restore them.")
+            + "switches, also the ones nothing plays on, and takes USB instead of its input until you press Restore. "
+            + "Restore shows whenever playback is paused or stopped.")
         #expect(player.started.isEmpty)
         #expect(await mixer.writes.isEmpty)
     }
@@ -174,7 +175,8 @@ struct X32SwitchTests {
     func asksXAir() {
         let change = USBReturnRouting(channels: [1: true, 2: true, 3: true, 4: true])
         #expect(SwitchWording.question(change) == "Switch Channels 1-4 to USB?")
-        #expect(SwitchWording.detail(change) == "Those channels will play the Stems instead of their inputs until you restore them.")
+        #expect(SwitchWording.detail(change) == "Those channels will play the Stems instead of their inputs until you press Restore. "
+            + "Restore shows whenever playback is paused or stopped.")
     }
 
     @Test("Switch and play writes the two blocks and nothing else, and Restore puts back the banks that were read, not the defaults")

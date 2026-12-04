@@ -68,28 +68,17 @@ struct ContentView: View {
                     }
                     .refreshable { await library.reload() }
                 } else {
-                    VStack(spacing: 16) {
-                        Image(systemName: "folder.badge.questionmark").font(.system(size: 48)).foregroundStyle(.tint)
-                        Text("Where are your Stems?").font(.title2.bold())
-                        Text("SoundcheckPlayer plays multitrack Stems back into your mixer over USB, for a virtual soundcheck.")
-                            .multilineTextAlignment(.center)
-                        Text("Choose the folder your DAW exported the Stems to, or a folder of such folders.")
-                            .multilineTextAlignment(.center).foregroundStyle(.secondary)
-                        Text(Self.showRecorderHint)
-                            .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
-                        Button("Choose folder") { choosingFolder = true }.buttonStyle(.borderedProminent)
-                        // After the button, so VoiceOver reads it right after "Choose folder".
-                        Text(Self.folderPickerHint)
-                            .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                    // The whole welcome when it fits; scrolling, not cut short, on a landscape iPhone (UX-38).
+                    ViewThatFits(in: .vertical) {
+                        welcome
+                        ScrollView { welcome.frame(maxWidth: .infinity) }
                     }
-                    .padding(24)
-                    .frame(maxWidth: 520)
                 }
             }
             .navigationTitle("SoundcheckPlayer")
             .toolbar {
                 if library.hasFolder {
-                    Button("Folder") { choosingFolder = true }
+                    Button("Change folder") { choosingFolder = true }  // says what it does (UX-22)
                 }
                 Button { showingSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                 #if os(macOS)
@@ -112,6 +101,26 @@ struct ContentView: View {
             }
         }
         .appearanceRoot()
+    }
+
+    /// The first screen, before a folder is chosen: what the app does and where to start.
+    private var welcome: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "folder.badge.questionmark").font(.system(size: 48)).foregroundStyle(.tint)
+            Text("Where are your Stems?").font(.title2.bold())
+            Text("SoundcheckPlayer plays multitrack Stems back into your mixer over USB, for a virtual soundcheck.")
+                .multilineTextAlignment(.center)
+            Text("Choose the folder your DAW exported the Stems to, or a folder of such folders.")
+                .multilineTextAlignment(.center).foregroundStyle(.secondary)
+            Text(Self.showRecorderHint)
+                .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+            Button("Choose folder") { choosingFolder = true }.buttonStyle(.borderedProminent)
+            // After the button, so VoiceOver reads it right after "Choose folder".
+            Text(Self.folderPickerHint)
+                .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+        }
+        .padding(24)
+        .frame(maxWidth: 520)
     }
 
     /// How to use the folder picker on this platform.
@@ -305,9 +314,28 @@ struct RestoreBanner: View {
     let routing: MixerRouting
     let player: Player
     @Environment(\.appearanceMode) private var mode
+    /// What a Restore pressed here put back, shown for a few seconds where the banner was (UX-09).
+    @State private var restored: String?
 
     var body: some View {
-        if let pending = routing.pending, !player.isPlaying {
+        if routing.pending == nil, let restored {
+            // A Restore that went through: say so where it was pressed, in the palette's info pair, then go.
+            let tones = Tones(mode: mode)
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.circle.fill").accessibilityHidden(true)
+                Text(restored).font(.callout.weight(.medium))
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(tones.text(.alertInfo))
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(tones.fill(.alertInfo), in: RoundedRectangle(cornerRadius: 10))
+            .accessibilityElement(children: .combine)
+            .task {
+                try? await Task.sleep(for: .seconds(6))
+                self.restored = nil
+            }
+        } else if let pending = routing.pending, !player.isPlaying {
             // Palette's warning pair (#67): solid fill and high-contrast text, readable in sunlight.
             let tones = Tones(mode: mode)
             let text = tones.text(.alertWarning)
@@ -322,7 +350,14 @@ struct RestoreBanner: View {
                 }
                 Spacer(minLength: 4)
                 Button {
-                    Task { await routing.restore() }
+                    Task {
+                        await routing.restore()
+                        // Only a Restore the Mixer confirmed clears the pending switch.
+                        if routing.pending == nil, let message = routing.message {
+                            restored = message
+                            AccessibilityNotification.Announcement(message).post()
+                        }
+                    }
                 } label: {
                     Group { if routing.isRestoring { ProgressView() } else { Text("Restore") } }.frame(minHeight: 30)
                 }
@@ -331,7 +366,8 @@ struct RestoreBanner: View {
                 .foregroundStyle(tones.fill(.alertWarning))
                 .disabled(routing.isRestoring)
                 Menu {
-                    Button("I put them back myself") { routing.forgetPending() }
+                    // Says that this sends nothing to the mixer, unlike Restore (UX-27).
+                    Button("I put them back myself (send nothing)") { routing.forgetPending() }
                 } label: { Image(systemName: "ellipsis.circle").tapTarget() }
                 .accessibilityLabel("More")
             }
@@ -373,9 +409,16 @@ struct MixerAddressSections: View {
 
     var body: some View {
                 Section(MixerRouting.addressHeading) {
-                    TextField("Address", text: $routing.address)
+                    // Says what goes here, with an example (UX-15).
+                    TextField("Mixer's IP address", text: $routing.address, prompt: Text("Mixer's IP address, like 192.168.1.20"))
                         .autocorrectionDisabled()
-                    Button("Use the XR18's own Wi-Fi (\(MixerRouting.xr18WiFi))") { routing.address = MixerRouting.xr18WiFi }
+                        #if os(iOS)
+                        // An IP address: digits and dots, no capital (UX-17).
+                        .keyboardType(.numbersAndPunctuation)
+                        .textInputAutocapitalization(.never)
+                        #endif
+                    // It only fills in the address; it joins no network (UX-16).
+                    Button("On the XR18's own Wi-Fi? Use \(MixerRouting.xr18WiFi)") { routing.address = MixerRouting.xr18WiFi }
                     Button(routing.isSearching ? "Finding mixers…" : "Find mixers") { Task { await routing.findMixers() } }
                         .disabled(routing.isSearching)
                     ForEach(routing.found, id: \.host) { mixer in

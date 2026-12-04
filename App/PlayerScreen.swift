@@ -120,7 +120,12 @@ struct PlayerScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         #else
         .navigationBarBackButtonHidden()
+        // The output can be checked and changed from the player too, not only from the list (UX-28).
+        .toolbar { OutputMenu(outputs: player.outputs) }
         #endif
+        // A Folder of Stems' channels load after the screen appears: the idle grid is sized again when they do, so its
+        // lanes and channel numbers show before Play (UX-12).
+        .onChange(of: lanes.count) { _, count in idleMeters.reset(channelCount: count) }
         .onAppear {
             idleMeters.reset(channelCount: lanes.count)
             #if DEBUG
@@ -361,11 +366,14 @@ struct PlayerScreen: View {
     private func clockText(size: CGFloat) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(clock(seconds)).font(.system(size: size, weight: .semibold)).monospacedDigit()
-            Text("of \(clock(length))").font(.subheadline).monospacedDigit().secondaryText()
+            // A Folder of Stems' length is known only once it loads: no "of 0:00" before then (UX-18).
+            if length > 0 {
+                Text("of \(clock(length))").font(.subheadline).monospacedDigit().secondaryText()
+            }
         }
         .foregroundStyle(tones.primary)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Position \(clock(seconds)) of \(clock(length))")
+        .accessibilityLabel(length > 0 ? "Position \(clock(seconds)) of \(clock(length))" : "Position \(clock(seconds))")
     }
 
     private func clockRow(size: CGFloat) -> some View {
@@ -970,6 +978,10 @@ private struct ChannelsSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                // First, so it isn't below the fold on an iPhone (UX-14).
+                if let edit {
+                    Section { Button("Edit channels", action: edit) }
+                }
                 if let status {
                     Section { Text(status).font(.callout) }
                 }
@@ -977,7 +989,8 @@ private struct ChannelsSheet: View {
                     ForEach(lanes.filter { $0.name != nil }, id: \.channel) { lane in
                         HStack {
                             Text("\(lane.channel)").monospacedDigit().frame(minWidth: 28, alignment: .leading)
-                            Text(lane.name ?? "")
+                            // A stereo Stem is on two rows: say which side each is (UX-24).
+                            Text((lane.name ?? "") + (lane.pair == .left ? " (left)" : lane.pair == .right ? " (right)" : ""))
                             Spacer()
                             switch lane.kind {
                             case .unplayable: Label("Won't play", systemImage: "speaker.slash.fill").labelStyle(.titleAndIcon).warningText()
@@ -987,9 +1000,6 @@ private struct ChannelsSheet: View {
                         }
                         .font(.callout)
                     }
-                }
-                if let edit {
-                    Section { Button("Edit channels", action: edit) }
                 }
             }
             .navigationTitle("Channels")
