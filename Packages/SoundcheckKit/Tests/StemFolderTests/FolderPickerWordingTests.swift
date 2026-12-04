@@ -7,24 +7,25 @@ struct FolderPickerWordingTests {
     static let iOS = FolderPickerWording.hint(onMac: false)
     static let mac = FolderPickerWording.hint(onMac: true)
 
-    @Test("On an iPhone or iPad it names the folder to stop at, then says to tap Open, not to pick the files")
+    @Test("On an iPhone or iPad it says to go to the folder and tap Open, and that the gray files aren't picked")
     func iOSHint() {
-        #expect(Self.iOS == "Go to the folder that holds your Shows, not into one Show or Take, or to your folder of Stems. "
-            + "Then tap Open. You don't pick the files.")
+        #expect(Self.iOS == "Go to the folder, then tap Open. The files look gray; you don't pick them.")
     }
 
-    @Test("On a Mac it names no button and says tap nowhere, since the code sets no label for the panel's button")
+    // Apple's docs don't say whether a folder-only Open panel draws files gray, so the Mac line doesn't claim it.
+    @Test("On a Mac it names no button and says neither tap nor click, since the code sets no label for the button")
     func macHint() {
-        #expect(Self.mac == "Select the folder that holds your Shows, not one Show or Take, or your folder of Stems. "
-            + "You don't pick the files in it.")
+        #expect(Self.mac == "Select the folder. You don't pick the files in it.")
         #expect(!Self.mac.lowercased().contains("tap"))
+        #expect(!Self.mac.lowercased().contains("click"))
+        #expect(!Self.mac.contains("Open"))
+        #expect(!Self.mac.lowercased().contains("gray"))
     }
 
-    // One Show's folder or one Take's folder loads nothing (#143), so the line must not send people into one.
-    @Test("Both name the level that loads: the folder holding the Shows, or a folder of Stems", arguments: [iOS, mac])
-    func namesTheLevel(hint: String) {
-        #expect(hint.contains("the folder that holds your Shows"))
-        #expect(hint.contains("one Show or Take"))
-        #expect(hint.contains("your folder of Stems"))
+    // Any level opens now (#143): ShowRecorder's folder, one Show, one Take, or a folder of Stems.
+    @Test("Neither steers away from a Show or a Take", arguments: [iOS, mac])
+    func anyLevel(hint: String) {
+        #expect(!hint.contains("Show"))
+        #expect(!hint.contains("Take"))
     }
 }
