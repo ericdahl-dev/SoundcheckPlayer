@@ -1,52 +1,7 @@
 import Appearance
 import SwiftUI
 
-/// ShowKit's Appearance (#67), as ShowRecorder applies it: Dark for a dark room, Sunlight for a bright stage, System
-/// following the device. Chosen in Settings and kept under ShowKit's key.
-extension AppearanceMode {
-    var title: String {
-        switch self {
-        case .system: "System"
-        case .dark: "Dark"
-        case .sunlight: "Sunlight"
-        }
-    }
-
-    /// Dark forces the dark scheme and Sunlight the light one; System follows the device.
-    var colorScheme: ColorScheme? {
-        switch self {
-        case .system: nil
-        case .dark: .dark
-        case .sunlight: .light
-        }
-    }
-
-    var footnote: String {
-        switch self {
-        case .system: "Follows the device's light or dark setting."
-        case .dark: "A dark screen for a dark room."
-        case .sunlight: "White background, black text and strong colors, for a bright stage or outdoors."
-        }
-    }
-}
-
-/// Applies the chosen appearance to a screen or sheet: the color scheme, the background and the environment value.
-struct AppearanceRoot: ViewModifier {
-    @AppStorage("appearanceMode") private var mode: AppearanceMode = .system
-
-    func body(content: Content) -> some View {
-        content
-            .environment(\.appearanceMode, mode)
-            .preferredColorScheme(mode.colorScheme)
-            .background {
-                if mode != .system { Color(Palette.background(mode)).ignoresSafeArea() }
-            }
-    }
-}
-
 extension View {
-    func appearanceRoot() -> some View { modifier(AppearanceRoot()) }
-
     /// At least 44 by 44 pt to hit, the whole area.
     func tapTarget() -> some View {
         frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
@@ -74,7 +29,7 @@ struct Tones {
 /// The app's settings (#67): the Mixer and the appearance.
 struct SettingsSheet: View {
     let routing: MixerRouting
-    @AppStorage("appearanceMode") private var mode: AppearanceMode = .system
+    @AppearanceSetting private var mode
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
