@@ -24,12 +24,11 @@ struct ContentView: View {
             Group {
                 if library.hasFolder {
                     List {
-                        if library.shows.isEmpty, library.stemFolders.isEmpty {
+                        if let note = library.emptyNote {
                             if library.isLoading {
                                 ProgressView("Looking for Stems…")
                             } else {
-                                Text("No Stems in \(library.folderName ?? "this folder"). Choose the folder your DAW exported the Stems to.")
-                                    .foregroundStyle(.secondary)
+                                Text(note).foregroundStyle(.secondary)
                                 Button("Choose another folder") { choosingFolder = true }
                             }
                         }
@@ -48,7 +47,15 @@ struct ContentView: View {
                                 }
                             }
                         }
-                        if !library.shows.isEmpty {
+                        if let takes = library.aloneTakes, let show = library.shows.first {
+                            // One Show's folder or one Take's was picked (#143): its Takes are listed at once.
+                            if !takes.isEmpty {
+                                let starter = TakeStarter(show: show, library: library, player: player, routing: routing)
+                                Section(show.name) {
+                                    TakeRows(show: show.name, takes: takes, player: player, routing: routing) { starter.play($0) }
+                                }
+                            }
+                        } else if !library.shows.isEmpty {
                             Section("ShowRecorder Shows") {
                                 ForEach(library.shows) { show in
                                     NavigationLink(show.name) { TakesView(show: show, library: library, player: player, routing: routing) }
@@ -137,16 +144,27 @@ struct TakesView: View {
     @State private var takes: [ShowTake] = []
 
     var body: some View {
-        TakeList(show: show.name, takes: takes, player: player, routing: routing, play: play)
+        let starter = TakeStarter(show: show, library: library, player: player, routing: routing)
+        TakeList(show: show.name, takes: takes, player: player, routing: routing) { starter.play($0) }
         .task {
             let opened = await library.takes(of: show)
             opened.access?.end()  // only listing; playing opens the folder again and holds it
             takes = opened.takes
         }
     }
+}
+
+/// Starts a Take of `show` from the library's folder, for the Show's Take list and for the first screen when one Show
+/// or one Take was picked (#143).
+@MainActor
+struct TakeStarter {
+    let show: ShowSummary
+    let library: ShowsLibrary
+    let player: Player
+    let routing: MixerRouting
 
     /// Plays through the start flow (#32): at once, or after asking to switch the Mixer's inputs.
-    private func play(_ take: ShowTake) {
+    func play(_ take: ShowTake) {
         Task { await routing.flow.play(take.contents.folder, stems: take.contents.stems.map(\.usbChannels)) { start(take) } }
     }
 
@@ -168,19 +186,33 @@ struct TakeList: View {
 
     var body: some View {
         List {
-            ForEach(takes, id: \.contents.folder) { showTake in
-                NavigationLink {
-                    PlayerScreen(content: PlayerContent(take: showTake, show: show), player: player, routing: routing) {
-                        play(showTake)
-                    }
-                } label: {
-                    TakeRow(take: showTake, isPlaying: player.takeFolder == showTake.contents.folder && player.isPlaying)
-                }
-            }
+            TakeRows(show: show, takes: takes, player: player, routing: routing, play: play)
         }
         .navigationTitle(show)
         .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player).padding(.horizontal) }
         .safeAreaInset(edge: .bottom) { MiniPlayerBar(player: player, routing: routing) }
+    }
+}
+
+/// A Show's Takes as rows, each opening the player screen (#25): in the Show's Take list, and on the first screen when
+/// one Show or one Take was picked (#143).
+struct TakeRows: View {
+    let show: String
+    let takes: [ShowTake]
+    let player: Player
+    let routing: MixerRouting
+    let play: (ShowTake) -> Void
+
+    var body: some View {
+        ForEach(takes, id: \.contents.folder) { showTake in
+            NavigationLink {
+                PlayerScreen(content: PlayerContent(take: showTake, show: show), player: player, routing: routing) {
+                    play(showTake)
+                }
+            } label: {
+                TakeRow(take: showTake, isPlaying: player.takeFolder == showTake.contents.folder && player.isPlaying)
+            }
+        }
     }
 }
 

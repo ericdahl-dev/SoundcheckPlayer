@@ -17,6 +17,11 @@ final class ShowsLibrary {
     private(set) var shows: [ShowSummary] = []
     /// Folders of Stems that aren't ShowRecorder's: DAW exports (#23).
     private(set) var stemFolders: [StemFolderSummary] = []
+    /// The Takes to list at once when the folder is one Show's or one Take's (#143), under `shows.first`. Nil for a
+    /// folder of Shows.
+    private(set) var aloneTakes: [ShowTake]?
+    /// What to say when the folder gives nothing to play; nil when it does.
+    private(set) var emptyNote: String?
     private(set) var folderName: String?
     private(set) var problem: String?
     private(set) var isLoading = false
@@ -65,18 +70,24 @@ final class ShowsLibrary {
         isLoading = true
         defer { isLoading = false }
         let (store, otherStore) = (store, otherStore)
-        let found: (shows: [ShowSummary], folders: [StemFolderSummary], name: String?, missing: DestinationKind?, other: String?)
+        let found: (shows: [ShowSummary], folders: [StemFolderSummary], name: String?, missing: DestinationKind?, other: String?,
+                    alone: [ShowTake]?, note: String?)
             = await Task.detached {
-                guard let access = store.beginAccess() else { return ([], [], nil, nil, nil) }
+                guard let access = store.beginAccess() else { return ([], [], nil, nil, nil, nil, nil) }
                 let other = otherStore.beginAccess()
                 defer { access.end(); other?.end() }
                 let missing = ShowRecorderFolder(picked: access.folder).missingCopy
                 let otherName = other.map { DriveFolderStore.shownName(of: $0.folder) ?? $0.folder.lastPathComponent }
-                return (ShowRecorderFolder(picked: access.folder, other: other?.folder).shows(),
-                        StemFolderScan.stemFolders(in: access.folder), access.folder.lastPathComponent, missing, otherName)
+                let folder = ShowRecorderFolder(picked: access.folder, other: other?.folder)
+                let stems = StemFolderScan.stemFolders(in: access.folder)
+                let name = access.folder.lastPathComponent
+                return (folder.shows(), stems, name, missing, otherName,
+                        folder.aloneTakes(), folder.emptyNote(named: name, hasStems: !stems.isEmpty))
             }.value
         shows = found.shows
         stemFolders = found.folders
+        aloneTakes = found.alone
+        emptyNote = found.note
         folderName = found.name
         missingCopy = found.missing
         otherFolderName = found.other
