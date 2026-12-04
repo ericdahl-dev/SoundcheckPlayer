@@ -121,6 +121,9 @@ struct PlayerScreen: View {
         #else
         .navigationBarBackButtonHidden()
         #endif
+        // A Folder of Stems' channels load after the screen appears: the idle grid is sized again when they do, so its
+        // lanes and channel numbers show before Play (UX-12).
+        .onChange(of: lanes.count) { _, count in idleMeters.reset(channelCount: count) }
         .onAppear {
             idleMeters.reset(channelCount: lanes.count)
             #if DEBUG
