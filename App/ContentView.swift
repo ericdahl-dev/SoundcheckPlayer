@@ -376,6 +376,11 @@ struct MixerAddressSections: View {
                     // Says what goes here, with an example (UX-15).
                     TextField("Mixer's IP address", text: $routing.address, prompt: Text("Mixer's IP address, like 192.168.1.20"))
                         .autocorrectionDisabled()
+                        #if os(iOS)
+                        // An IP address: digits and dots, no capital (UX-17).
+                        .keyboardType(.numbersAndPunctuation)
+                        .textInputAutocapitalization(.never)
+                        #endif
                     // It only fills in the address; it joins no network (UX-16).
                     Button("On the XR18's own Wi-Fi? Use \(MixerRouting.xr18WiFi)") { routing.address = MixerRouting.xr18WiFi }
                     Button(routing.isSearching ? "Finding mixers…" : "Find mixers") { Task { await routing.findMixers() } }
