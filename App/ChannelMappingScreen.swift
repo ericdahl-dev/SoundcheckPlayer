@@ -30,8 +30,11 @@ struct ChannelMappingScreen: View {
                                 flagged: Set(collisions.keys).union(mapping.channelsPastOutputs))
                         }
                     } footer: {
-                        Text(outputCount.map { "Checked against the interface's \($0) outputs." }
-                             ?? "No interface needed: pick channels 1 to \(ChannelRules.defaultChannelLimit) now, and plug in at the gig.")
+                        // How the first guess was made, so a file on another number than its own isn't a surprise (UX-25).
+                        Text("A file numbered 5 plays on channel 5, a stereo file on two side by side. When the numbers are "
+                             + "track numbers, the files go in order from channel 1. Tap a file to change its channels. "
+                             + (outputCount.map { "Checked against the interface's \($0) outputs." }
+                                ?? "No interface needed: pick channels 1 to \(ChannelRules.defaultChannelLimit) now, and plug in at the gig."))
                     }
                     Section {
                         Button("Reset to automatic") { change { await library.resetToAutomatic(folder) } }
