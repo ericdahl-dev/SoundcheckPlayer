@@ -579,3 +579,13 @@ footer.closing.site-footer {
     --hm: 2;
   }
 }
+
+/* A phone on its side (844x390, 667x375) is wider than the kit's phone width, so the kit keeps the hero
+   at exactly one screen, and its pictures and button ran on under the next section. On a short screen the
+   hero grows like the kit's phone hero: at least one screen, and as tall as what it holds. */
+@media (min-width: 640px) and (max-height: 599px) {
+  /* :root raises these over system.css's equal rules, which load after this file */
+  :root main > :is(.hero, .section--hero) { height: auto; min-height: 100vh; min-height: 100svh; }
+  :root main > :is(.hero, .section--hero) > :is(.wrap, .container) { height: auto; }
+  :root :is(.hero, .section--hero) > .wrap > .hero-text { height: auto; }
+}
