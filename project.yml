@@ -98,3 +98,8 @@ targets:
         GENERATE_INFOPLIST_FILE: false
         CODE_SIGN_STYLE: Automatic
         ENABLE_HARDENED_RUNTIME: true
+      # SPIKE #143, never merge: Debug builds use a hand-written Info.plist that also claims folders
+      # (CFBundleDocumentTypes, LSSupportsOpeningDocumentsInPlace). Release keeps the generated App/Info.plist.
+      configs:
+        Debug:
+          INFOPLIST_FILE: Spike/Info-Debug-FolderShare.plist
