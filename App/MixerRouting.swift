@@ -41,11 +41,11 @@ final class MixerRouting {
     private(set) var isRestoring = false
 
     /// The restore banner's line: what's still on USB, or, after only Mixer sheet changes to AD or the trims (#76),
-    /// that they were changed.
+    /// that they were changed. "On USB", not "playing from USB": the banner shows while nothing plays (UX-10).
     static func pendingLine(_ pending: PendingSwitch) -> String {
         let summary = pending.change.summary
         guard summary != "Nothing" else { return "Inputs or USB trims were changed on the mixer." }
-        return "\(summary) \(ChannelWording.isPlural(summary) ? "are" : "is") still playing from USB."
+        return "\(summary) \(ChannelWording.isPlural(summary) ? "are" : "is") still on USB."
     }
 
     private static let addressKey = "mixerAddress"
