@@ -158,7 +158,10 @@ struct DeepPickEdgeTests {
         try FileManager.default.removeItem(at: take.appending(path: "01 Source 1.wav"))
         let alone = try #require(ShowRecorderFolder(picked: take).aloneTakes())
         #expect(alone.map(\.contents.stems.count) == [0])
-        #expect(alone == ShowRecorderFolder(picked: shows).takes(ofShow: FixtureShow.name))
+        // Compared by what they hold: the same folder is spelled differently when it comes from a listing.
+        let listed = ShowRecorderFolder(picked: shows).takes(ofShow: FixtureShow.name)
+        #expect(alone.map(\.contents.metadata) == listed.map(\.contents.metadata))
+        #expect(alone.map(\.contents.stems) == listed.map(\.contents.stems))
         #expect(ShowRecorderFolder(picked: take).emptyNote(named: "Take 01", hasStems: false) == nil)
     }
 
