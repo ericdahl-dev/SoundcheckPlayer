@@ -33,10 +33,11 @@ export const metadata: Metadata = pageMetadata(siteMetadata, {
 export default function PrivacyPage() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader current="privacy" />
       <main id="main" tabIndex={-1}>
-        <section className="doc">
-          <div className="wrap narrow">
+        <div className="doc">
+        <section>
+          <div className="wrap doc-body">
             <h1>Privacy</h1>
             <p className="doc-note">
               Effective <time dateTime={PRIVACY_EFFECTIVE}>{PRIVACY_EFFECTIVE_WORDS}</time>.
@@ -146,6 +147,7 @@ export default function PrivacyPage() {
             </p>
           </div>
         </section>
+        </div>
       </main>
       <SiteFooter campaign="privacy" />
     </>

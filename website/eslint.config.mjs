@@ -6,8 +6,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    // Internal links are plain <a> on purpose: every click is a full page load, so the inline
-    // script in lib/theme.ts marks the current link on every page, and nothing is prefetched.
+    // Internal links are plain <a> on purpose: every click is a full page load, and nothing is prefetched.
     rules: { "@next/next/no-html-link-for-pages": "off" },
   },
   // Override default ignores of eslint-config-next.
@@ -17,6 +16,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The taste kit, copied unchanged from the design-taste-frontend skill (its checker flags edited kit files).
+    "public/assets/**",
+    ".taste-skill/**",
   ]),
 ]);
 

@@ -24,10 +24,11 @@ export default function SupportPage() {
     <>
       {/* For search engines: the questions below as FAQPage data, built from the same list (lib/faq.ts). */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(supportFaqJsonLd()) }} />
-      <SiteHeader />
+      <SiteHeader current="support" />
       <main id="main" tabIndex={-1}>
-        <section className="doc">
-          <div className="wrap narrow">
+        <div className="doc">
+        <section>
+          <div className="wrap doc-body">
             <h1>Support</h1>
             <p>
               {SITE_NAME} is in testing, so this page is short. These are the questions that have answers today.
@@ -49,8 +50,8 @@ export default function SupportPage() {
           </div>
         </section>
 
-        <section id="contact" className="doc band" aria-labelledby="contact-title">
-          <div className="wrap narrow">
+        <section id="contact" className="doc-band" aria-labelledby="contact-title">
+          <div className="wrap doc-body">
             <h2 id="contact-title">Contact</h2>
             <p>
               Help comes from Eric Dahl, the developer. Email <a href={SUPPORT_CONTACT_URL}>{CONTACT_EMAIL}</a>, or
@@ -65,6 +66,7 @@ export default function SupportPage() {
             </p>
           </div>
         </section>
+        </div>
       </main>
       <SiteFooter campaign="support" />
     </>

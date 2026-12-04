@@ -56,7 +56,7 @@ export const STEPS: Step[] = [
   },
   {
     name: "Set up the Mixer.",
-    text: 'In Settings, under "X-Air mixer (XR18, MR18)", use "Find mixers", "Use the XR18\'s own Wi-Fi (192.168.1.1)", or type the Mixer\'s address. The iPhone or Mac must be on the Mixer\'s network.',
+    text: 'In Settings, under the Mixer\'s heading ("X-Air mixer (XR18, MR18)", or "Mixer (X-Air; X32 and M32 in testing)" in a beta build), use "Find mixers", "Use the XR18\'s own Wi-Fi (192.168.1.1)", or type the Mixer\'s address. The iPhone or Mac must be on the Mixer\'s network.',
   },
   {
     name: "Connect to the Mixer's USB port.",

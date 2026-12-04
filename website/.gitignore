@@ -34,3 +34,6 @@ yarn-error.log*
 
 # TypeScript
 *.tsbuildinfo
+
+# The taste skill's checker state (deal history, Chrome profiles, waivers)
+.taste-skill/

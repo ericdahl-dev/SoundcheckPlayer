@@ -15,12 +15,12 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <main id="main" tabIndex={-1}>
-      <section>
-        <div className="wrap narrow">
+      <section className="section">
+        <div className="wrap">
           <h1>Page not found</h1>
           <p>There is no page at this address.</p>
           <p>
-            <a href="/" className="button">
+            <a href="/" className="btn btn--primary">
               Go to the home page
             </a>
           </p>

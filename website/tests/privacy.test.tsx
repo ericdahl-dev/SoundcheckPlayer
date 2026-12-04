@@ -73,7 +73,8 @@ describe("the privacy page", () => {
       expect(page.text).toContain(words);
       expect(home.text).toContain(words);
     }
-    const section = home.html.match(/<section id="privacy"[\s\S]*?<\/section>/)?.[0] ?? "";
+    const from = home.html.slice(home.html.indexOf('id="privacy"'));
+    const section = from.slice(0, from.indexOf("</section>"));
     expect(section).toMatch(/<a[^>]*href="\/privacy"/);
   });
 
@@ -108,8 +109,8 @@ describe("the privacy page", () => {
   });
 
   it("has the header, and privacy and support in the footer", () => {
-    expect(page.html).toMatch(/<a[^>]*href="\/"[^>]*class="brand"/);
-    expect(page.html).toMatch(/<a[^>]*href="https:\/\/testflight\.apple\.com\/join\/4UMkNjRH"[^>]*>Get the beta<\/a>/);
+    expect(page.html).toMatch(/<a[^>]*class="nav__logo"[^>]*href="\/"/);
+    expect(page.html).toMatch(/<a[^>]*href="https:\/\/testflight\.apple\.com\/join\/4UMkNjRH"[^>]*>Get the beta<svg/);
     expect(page.footer).toMatch(/href="\/privacy"[^>]*>Privacy</);
     expect(page.footer).toMatch(/href="\/support"[^>]*>Support</);
   });

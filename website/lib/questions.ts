@@ -6,7 +6,7 @@ import { TESTFLIGHT_URL } from "@/lib/site";
 //
 // Rules for this file:
 // - Every sentence restates something the page already says, or a fact noted beside it. No new claims: no mixer the
-//   page doesn't name, and nothing about what comes later.
+//   page doesn't name (the X32 and M32 only as the beta's, as the page says), and nothing about what comes later.
 // - Real hardware (Eric, 2026-12-03): the app has been run on an XR18 only, from an iPhone and from a Mac. The MR18
 //   is supported but has not been run, and neither has an iPad, so no answer says the app was run on either.
 // - Requirements are what project.yml targets: iOS 26 (iPadOS 26 on an iPad) and macOS 26.
@@ -29,10 +29,10 @@ export function questions(testflightUrl: string | null = TESTFLIGHT_URL): Questi
       a: SUMMARY,
     },
     {
-      // From the hero (Stems from an iPhone into the Mixer over USB, each on its own channel), the X Air card
-      // (switches to USB, Restore), the beta section (in testing) and the real hardware noted above.
+      // The player and Mixer sections (Stems over USB, each on its own channel; switches to USB, Restore), the close
+      // (in testing) and the real hardware noted above.
       q: "Can I run a virtual soundcheck on an XR18 or MR18 from an iPhone?",
-      a: "That is what SoundcheckPlayer is built for. It plays your Stems from the iPhone into the Mixer over USB, each Stem on its own channel. On an XR18 or MR18 it switches the channels it plays on to USB before it plays, and Restore puts them back when you're done. It has been run on a real XR18, from an iPhone and from a Mac. The MR18 has not been run on real hardware yet. The app is in testing now.",
+      a: "Yes, that is what it is built for. It plays your Stems from the iPhone into the Mixer over USB, each on its own channel. It switches the channels it plays on to USB first, and Restore puts them back. It has been run on a real XR18, from an iPhone and from a Mac. The MR18 has not been run on real hardware yet. The app is in testing now.",
     },
     {
       // ShowRecorder: showrecorder.app ("records every USB Channel a mixer sends to its own file, on an iPhone or
@@ -41,14 +41,15 @@ export function questions(testflightUrl: string | null = TESTFLIGHT_URL): Questi
       a: "ShowRecorder records: every channel the Mixer sends over USB, each to its own file, on an iPhone or iPad. SoundcheckPlayer plays those Stems back into the Mixer, and it does not record. They are two separate apps from the same maker.",
     },
     {
-      // From the two "Your Mixer" cards.
+      // From the Mixer section. X32 and M32: switched by blocks of 8 in Debug and TestFlight builds only
+      // (X32SwitchAvailability, #104), checked against fakes and the mixer simulator, never a real desk.
       q: "Which Mixers does it work with?",
-      a: "On an XR18 or MR18, SoundcheckPlayer switches the channels to USB for you. On other Mixers, the app shows a hand-set list of the channels to set to USB on the Mixer. Switch them yourself, then play.",
+      a: "On an XR18 or MR18, SoundcheckPlayer switches the channels to USB for you. In the beta it switches an X32 or M32 too, in blocks of 8 inputs, not yet run on a real desk. On other Mixers, the app shows a hand-set list of the channels to set to USB yourself.",
     },
     {
-      // From the "A Folder of Stems from your DAW" card.
-      q: "Do I need ShowRecorder to use it?",
-      a: "No. A multitrack export from your DAW works too. Pick a Folder of Stems in WAV, AIFF, Apple Lossless, AAC, FLAC and MP3, at any common sample rate, and set which channel each Stem plays on.",
+      // From the folders section; the formats are StemFolderScan.audioExtensions.
+      q: "Do I need ShowRecorder to use SoundcheckPlayer?",
+      a: "No. A multitrack export from your DAW works too. Pick a Folder of Stems in WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3, at any common sample rate, and set which channel each Stem plays on.",
     },
     {
       // From the "Get the beta" section, and the systems project.yml targets.

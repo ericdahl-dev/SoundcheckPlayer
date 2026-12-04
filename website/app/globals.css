@@ -1,652 +1,348 @@
-@import "tailwindcss";
+/* soundcheckplayer.app: page CSS on top of the taste kit (public/assets, linked in app/layout.tsx). The kit holds the
+   tokens, grid, sections, buttons, nav, cards and motion; this file holds only what sits inside a visual (the app's
+   screens in their frames and panels), the text pages, the sign-up and the chat. The palette is set in app/layout.tsx.
 
-/* soundcheckplayer.app design tokens. A sibling of showrecorder.app: the same charcoal and system type, with the
-   app icon's green in place of ShowRecorder's red. Dark first; a light system appearance gets the light tokens. */
-
+   The chat's own tokens: the button green, its ink and the focus ring, read from the kit's palette. */
 :root {
-  color-scheme: dark;
-
-  --bg: #0e1013;
-  --bg-hero: radial-gradient(120% 80% at 80% 0%, #1d3a28 0%, #0e1013 55%);
-  --bg-band: #171a20;
-  --bg-raised: #1d2128;
-  --ink: #f5f6f8;
-  --muted: #b9bcc5;
-  --hairline: #2f343d;
-  --accent: #30d158;
-  --accent-text: #5ee07d;
-  --button-bg: #30d158;
-  --button-ink: #0b1a10;
-  --link: #6cb8ff;
-  --focus: #64d2ff;
-  --device-edge: #3a3e47;
+  --button-bg: var(--p-action);
+  --button-ink: var(--p-action-ink);
+  --focus: var(--p-action);
+  --hairline: color-mix(in oklab, var(--p-ink) 14%, transparent);
   --shadow: 0 16px 40px rgb(0 0 0 / 0.5);
-
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-
-  /* Layout and type tokens, the same values as showrecorder.app (its website/app/globals.css and home.css), so the
-     header and the hero title sit in the same place when you switch between the two sites (#100). */
-  --gutter: 16px;
-  --header-h: 0px; /* the header scrolls away on phones */
-  --text-display-s: clamp(2.25rem, 2.6vw + 1.2rem, 3.75rem);
-  --text-section: clamp(2rem, 2.5vw + 1rem, 3.25rem);
-  --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.3125rem);
 }
 
-@media (min-width: 768px) {
-  :root {
-    --gutter: 24px;
-    --header-h: 64px;
-  }
-}
-
-@media (min-width: 1024px) {
-  :root {
-    --gutter: 32px;
-  }
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-
-    --bg: #ffffff;
-    --bg-hero: radial-gradient(120% 80% at 80% 0%, #e3f7e8 0%, #ffffff 55%);
-    --bg-band: #f4f5f7;
-    --bg-raised: #ffffff;
-    --ink: #0b0c0e;
-    --muted: #45474d;
-    --hairline: #d9dbe0;
-    --accent: #1f9e43;
-    --accent-text: #11762f;
-    --button-bg: #11762f;
-    --button-ink: #ffffff;
-    --link: #0058b0;
-    --focus: #0058b0;
-    --device-edge: #c9ccd2;
-    --shadow: 0 16px 40px rgb(0 0 0 / 0.14);
-  }
-}
-
-html {
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font);
-  overflow-x: clip;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-  /* A focused link scrolled into view stays clear of the sticky header (0 on phones, where it scrolls away). */
-  scroll-padding-top: calc(var(--header-h) + 16px);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-}
-
-/* The type scale is showrecorder.app's: 17 px body, 18 px from 1024 px, and the same headings. */
-body {
-  margin: 0;
-  overflow-x: clip;
-  font-size: 17px;
-  line-height: 1.5;
-  overflow-wrap: break-word;
-  -webkit-font-smoothing: antialiased;
-}
-
-@media (min-width: 1024px) {
-  body {
-    font-size: 18px;
-  }
-}
-
-a {
-  color: var(--link);
-  text-underline-offset: 0.18em;
-  text-decoration-thickness: 1px;
-}
-
-a:hover {
-  text-decoration-thickness: 2px;
-}
-
-a:focus-visible,
-button:focus-visible,
-input:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
-main:focus {
-  outline: none;
-}
-
-h1,
-h2,
-h3 {
-  color: var(--ink);
-  text-wrap: balance;
-  margin: 0 0 0.6em;
-}
-
-h1 {
-  font-size: clamp(34px, 3.2vw + 22px, 56px);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-
-h2 {
-  font-size: var(--text-section);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.025em;
-  max-width: 22ch;
-}
-
-h3 {
-  font-size: clamp(19px, 0.3vw + 18px, 21px);
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-p {
-  margin: 0 0 1em;
-  text-wrap: pretty;
-}
-
-.wrap {
-  width: 100%;
-  max-width: calc(1120px + 2 * var(--gutter));
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
-
-.narrow {
-  max-width: calc(640px + 2 * var(--gutter));
-}
-
-.skip-link {
-  position: absolute;
-  left: 8px;
-  top: -48px;
-  padding: 8px 12px;
-  background: var(--bg-raised);
-  color: var(--ink);
-  z-index: 100;
-}
-
-.skip-link:focus {
-  top: 8px;
-}
-
-/* Header: showrecorder.app's geometry. Phones: the wordmark row at 8 px from the top, scrolling away. 768 px and up:
-   one 64 px row that stays at the top. */
-.site-header {
-  background: var(--bg);
-  border-bottom: 1px solid var(--hairline);
-}
-
-@media (min-width: 768px) {
-  .site-header {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-  }
-}
-
-.header-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-block: 8px;
-}
-
-@media (min-width: 768px) {
-  .header-inner {
-    min-height: var(--header-h);
-    padding-block: 0;
-  }
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: var(--ink);
-  font-weight: 600;
-  font-size: 19px;
-  letter-spacing: -0.01em;
-  text-decoration: none;
-}
-
-.brand img {
+/* The app icon beside the name in the nav. */
+.nav__logo .nav__icon {
+  width: 24px;
+  height: 24px;
   border-radius: 22.37%;
   box-shadow: 0 0 0 1px var(--hairline);
-  flex: none;
 }
 
-/* Buttons: showrecorder.app's filled button (its live store slot), in SoundcheckPlayer's green. */
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 52px;
-  padding: 8px 20px;
-  border-radius: 12px;
-  background: var(--button-bg);
-  color: var(--button-ink);
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1.2;
-  text-decoration: none;
-  white-space: nowrap;
+/* A link inside running text, in the action green with the kit's underline. */
+.link-inline {
+  color: var(--p-action);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.link-inline:hover {
+  text-decoration-thickness: 2px;
+}
+.ground-inverse .link-inline,
+.ground-inverse a:not(.btn) {
+  color: inherit;
+}
+.card p a:not(.btn) {
+  color: var(--p-action);
 }
 
-.button:hover {
-  filter: brightness(1.08);
-}
-
-/* The header button is as tall as showrecorder.app's header controls (44 px). */
-.button--small {
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 10px;
-  font-size: 16px;
-}
-
-/* Hero: showrecorder.app's. Under 1024 px, 40 px above and 64 below, one column. From 1024 px the hero fills the
-   first screen, two equal columns centered in it. */
-.hero {
-  background: var(--bg-hero);
-  padding-block: 40px 64px;
-  overflow: hidden;
-}
-
-/* On phones showrecorder.app's header has a second row, its section links (44 px; 97 px in all). This header has one
-   row (61 px), so the hero starts 36 px lower inside it and the title lands at the same height (137 px). */
-@media (max-width: 767.98px) {
-  .hero {
-    padding-top: 76px;
-  }
-}
-
-.hero-grid {
-  display: grid;
-  gap: 48px;
-  align-items: center;
-}
-
-@media (min-width: 1024px) {
-  .hero {
-    display: grid;
-    align-items: center;
-    min-height: calc(100svh - var(--header-h));
-    padding-block: 40px;
-  }
-
-  /* showrecorder.app centers its hero block in the first screen, so its title's height on the screen follows that
-     block's height: 606 px at 1024 px wide, 643 px at 1440, 661 px from 1600 (measured 2026-12-03). This block gets
-     the same height, with the title at its top, so the title lands in the same place at any window height. Measure
-     again if showrecorder.app's hero changes. */
-  .hero-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 64px;
-    min-height: clamp(606px, 513.9px + 8.99vw, 661px);
-  }
-
-  .hero-copy {
-    align-self: start;
-  }
-}
-
-.hero h1 {
-  font-size: var(--text-display-s);
-  line-height: 1.02;
-  max-width: 17ch;
-  margin: 0;
-}
-
-/* The small line under the title: showrecorder.app's eyebrow type, in green. */
-.eyebrow {
-  margin: 16px 0 0;
-  color: var(--accent-text);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.lede,
-.hero .lede {
-  margin-top: 24px;
-  font-size: var(--text-lead);
-  color: var(--muted);
-  max-width: 34em;
-}
-
-/* The second paragraph of the hero: what a virtual soundcheck is. */
-.hero-what {
-  color: var(--muted);
-  max-width: 38em;
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  margin-top: 40px;
-}
-
-.hero-note {
-  color: var(--muted);
-  font-size: 15px;
-}
-
-
-/* A phone screenshot in a thin frame. */
+/* An app screen: the Dark frame from the App Store set, with a phone's or an iPad's rounded corners. */
 .device {
   display: block;
-  width: min(280px, 78vw);
-  justify-self: center;
 }
-
 .device img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 28px;
-  border: 1px solid var(--device-edge);
-  box-shadow: var(--shadow);
+  border-radius: 12% / 5.5%;
+  box-shadow: 0 0 0 1px var(--hairline);
 }
-
-/* The hero's two devices, showrecorder.app's pair (its website/app/home.css): twenty columns, the iPad in 6 to 20 and
-   the iPhone in 1 to 5, bottoms lined up. The iPad's meters lead, uncovered; the iPhone stands at its foot, beside it
-   rather than over it. The pair stays under the hero block's height at every width, so the title doesn't move. */
-.devices {
-  display: grid;
-  grid-template-columns: repeat(20, minmax(0, 1fr));
-  align-items: end;
-  width: 100%;
-  max-width: 540px;
-  margin-inline: auto;
-}
-
-.devices .device {
-  width: auto;
-  grid-row: 1;
-}
-
-.devices .device--ipad {
-  grid-column: 6 / 21;
-}
-
-/* Under 1024 px the pair keeps the same order without the gap: the iPhone at the iPad's foot, never over its meters. */
-.devices .device--phone {
-  grid-column: 1 / 6;
-  margin-right: 6px;
-}
-
 .device--ipad img {
   border-radius: 4% / 3%;
 }
 
-.devices .device--phone img {
-  border-radius: 12% / 5.5%;
+/* The hero's collage: each piece is an app screen, cut from its top. One small piece is the routing chip row. */
+.ly-collage .pc-shot {
+  border-radius: 9% / 4.5%;
+  box-shadow: 0 0 0 1px var(--hairline), var(--shadow);
+}
+.ly-collage .pc-shot > img {
+  object-position: 50% 0;
+}
+.ly-collage .pc-chip {
+  display: flex;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  font-size: clamp(11px, 1vw, 15px);
+  font-weight: 500;
+}
+.ly-collage .pc-chip span {
+  flex: 1;
+  min-width: 0;
+  padding: var(--s-2) var(--s-1);
+  border-radius: var(--r-sm);
+  background: color-mix(in oklab, var(--p-ink) 8%, transparent);
+  text-align: center;
+  white-space: nowrap;
+}
+.ly-collage .pc-chip .on {
+  color: var(--p-action);
 }
 
-@media (min-width: 1024px) {
-  .devices {
-    max-width: none;
-    column-gap: 16px;
-  }
-
-  .devices .device--phone {
-    margin-right: 0;
-  }
+/* The statement under the hero: the liquid headline over two columns of text. */
+.statement .statement__head {
+  max-width: none;
+}
+.statement .mo-lt__type {
+  font-size: clamp(52px, 8vw, 128px);
+  max-width: 12ch;
 }
 
-/* As big as the first screen allows: past the column's right edge, into the hero's margin. */
-@media (min-width: 1280px) {
-  .devices {
-    width: calc(100% + 48px);
-  }
-}
-
-@media (min-width: 1440px) {
-  .devices {
-    width: calc(100% + 64px);
-  }
-}
-
-/* Sections: showrecorder.app's spacing, 64 px above and below, 96 px from 1024 px. */
-section {
-  padding-block: 64px;
-}
-
-@media (min-width: 1024px) {
-  section {
-    padding-block: 96px;
-  }
-}
-
-.band {
-  background: var(--bg-band);
-}
-
-.split {
-  display: grid;
-  gap: 32px;
-  align-items: center;
-}
-
-.cards {
-  display: grid;
-  gap: 16px;
-}
-
-.card {
-  background: var(--bg-raised);
-  border: 1px solid var(--hairline);
-  border-left: 3px solid var(--accent);
-  border-radius: 14px;
-  padding: 18px 20px;
-}
-
-.card p {
+/* Short facts under a split's text: plain lines with a 1px rule, no icons. */
+.facts {
+  list-style: none;
   margin: 0;
-  color: var(--muted);
+  padding: 0;
+}
+.facts li {
+  padding-block: var(--s-3);
+  border-bottom: 1px solid var(--hairline);
 }
 
-.split p,
-.beta p,
-.privacy p {
-  color: var(--muted);
+/* A split's frame holding app screens: the phone stands in the frame, cut by its bottom edge. */
+.frame--shot,
+.frame--pair {
+  --ratio: 100%;
+  align-items: flex-start;
+  overflow: hidden;
+}
+.frame.frame--shot > .device {
+  position: absolute;
+  left: 50%;
+  top: var(--s-7);
+  width: 60%;
+  margin-left: -30%;
+}
+.frame.frame--pair > .device {
+  position: absolute;
+  top: var(--s-7);
+  width: 42%;
+}
+.frame.frame--pair > .device:first-child {
+  left: 6%;
+}
+.frame.frame--pair > .device:last-child {
+  right: 6%;
 }
 
-/* Sign-up */
-.beta {
-  border-top: 1px solid var(--hairline);
+/* A card's panel holding one app screen, risen from the panel's bottom. */
+.panel--shot {
+  --p-h: 340px;
+  position: relative;
+  overflow: hidden;
+  background: var(--p-surface);
+}
+.panel.panel--shot > .device {
+  position: absolute;
+  left: 50%;
+  top: var(--s-6);
+  width: min(58%, 240px);
+  transform: translateX(-50%);
+}
+@media (max-width: 639px) {
+  .panel--shot {
+    --p-h: 260px;
+  }
 }
 
+/* The Mixer rows on the inverse ground. */
+.mixer-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mixer-rows li {
+  display: grid;
+  gap: var(--s-1);
+  padding-block: var(--s-3);
+  border-bottom: 1px solid color-mix(in oklab, currentColor 14%, transparent);
+}
+.mixer-rows p {
+  margin: 0;
+}
+
+/* The privacy group under the questions, at the h3 size (the second screen of the section, with no second h2). */
+.privacy-h {
+  font: 500 var(--t-lead) / 1.4 var(--font-text);
+  margin: 0;
+}
+.faq h4 {
+  font: 500 var(--t-body) / 1.5 var(--font-text);
+  margin: 0;
+}
+
+/* The beta section's frame: the iPad's player, wide, cut by the frame's bottom; a short frame on a phone. */
+.frame.frame--ipad > .device {
+  width: 80%;
+  margin-left: -40%;
+}
+@media (max-width: 639px) {
+  .frame--ipad {
+    --ratio: 50%;
+  }
+}
+
+/* One button size: the hero's Get the beta at the nav's height, like the close's. */
+.hero--triptych .hero__cta .btn.btn--primary {
+  height: var(--btn-h);
+  padding-inline: var(--s-5);
+  font-size: var(--t-body);
+}
+
+/* The sign-up in the close. */
 .signup {
-  margin-top: 20px;
+  margin-top: var(--s-6);
+  max-width: 640px;
 }
-
 .signup label {
   display: block;
-  font-weight: 600;
-  margin-bottom: 8px;
+  font-weight: 500;
+  margin-bottom: var(--s-2);
 }
-
 .signup-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--s-3);
 }
-
 .signup input[type="email"] {
   flex: 1 1 220px;
   min-width: 0;
-  min-height: 52px;
-  padding: 0 14px;
-  border-radius: 12px;
-  border: 1px solid var(--hairline);
-  background: var(--bg-raised);
-  color: var(--ink);
+  height: 48px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-btn);
+  border: 1px solid var(--line-strong, var(--hairline));
+  background: var(--p-surface);
+  color: var(--p-ink);
   font: inherit;
+  font-size: 16px;
 }
-
-.signup button {
-  min-height: 52px;
-  padding: 8px 20px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--button-bg);
-  color: var(--button-ink);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 500;
-  cursor: pointer;
+.signup .btn {
+  height: 48px;
 }
-
 .signup-note {
-  margin-top: 12px;
-  font-size: 15px;
+  margin-top: var(--s-3);
+  font-size: var(--t-small);
+  color: var(--p-muted);
+  max-width: 62ch;
 }
 
-.privacy {
-  background: var(--bg-band);
+/* The footer: room under the legal lines for the chat bubble (64 px plus 20 px; a phone's 48 plus 16). */
+footer.closing.site-footer {
+  padding-block: 120px 112px;
 }
-
-/* Footer: showrecorder.app's type and spacing (14 px, 15 px links at a 44 px tap height). */
-.site-footer {
-  border-top: 1px solid var(--hairline);
-  background: var(--bg);
-  /* The bottom leaves room for the chat bubble (84 px; 64 px on narrow screens), so the last lines are never under it. */
-  padding-block: 40px 112px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.site-footer p {
-  margin: 0;
-}
-
 @media (max-width: 480px) {
-  .site-footer {
+  footer.closing.site-footer {
     padding-bottom: 88px;
   }
 }
-
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 24px;
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
+.footer__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-6);
 }
-
-.footer-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--ink);
-  font-size: 15px;
-}
-
-.site-footer .legal {
-  margin-top: 16px;
+.footer__legal .legal {
+  margin: 0;
   max-width: 66ch;
-}
-
-.site-footer .legal + .legal {
-  margin-top: 8px;
-}
-
-@media (min-width: 768px) {
-  .split {
-    grid-template-columns: 1.4fr 1fr;
-    gap: 56px;
-  }
-
-  .split--flip > :first-child {
-    order: 2;
-  }
-
-  .cards--two {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-/* Text pages: /privacy and /support. */
-.doc h1 {
-  font-size: clamp(1.9rem, 6vw, 2.6rem);
-}
-
-.doc h2 {
-  font-size: clamp(1.3rem, 4vw, 1.6rem);
-  margin-top: 1.8em;
-}
-
-.doc h2:first-child {
-  margin-top: 0;
-}
-
-.doc h3 {
-  margin-top: 1.6em;
-}
-
-.doc p {
+  font-size: var(--t-small);
   color: var(--muted);
 }
+.footer__lede a {
+  color: inherit;
+}
 
+/* Text pages: /virtual-soundcheck, /support and /privacy. One column on the left line, 62 characters at most. */
+.doc .measure,
+.doc .doc-body {
+  max-width: 720px;
+}
+.doc-body h2 {
+  font: var(--display-weight) var(--t-h2) / 1.1 var(--font-display);
+  letter-spacing: var(--display-tracking);
+  margin: var(--s-8) 0 var(--s-5);
+}
+.doc-body h2:first-child {
+  margin-top: 0;
+}
+.doc-body h3 {
+  font: 500 var(--t-card) / 1.4 var(--font-text);
+  margin: var(--s-6) 0 var(--s-2);
+}
+.doc-body p,
+.doc-body li {
+  font-size: var(--t-body);
+  line-height: 1.65;
+  max-width: 62ch;
+}
+.doc-body p a:not(.btn),
+.doc-body li a:not(.btn) {
+  color: var(--p-action);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .doc-note {
-  font-size: 0.95rem;
+  color: var(--p-muted);
+  font-size: var(--t-small);
 }
 
-/* /virtual-soundcheck: the steps and the comparison table. */
+/* The guide's steps, each with its screen beside it where it has one. */
 .steps {
-  padding-left: 1.4em;
+  list-style: none;
+  counter-reset: step;
+  margin: 0;
+  padding: 0;
 }
-
-/* A step's screenshot, under its words. */
+.step {
+  counter-increment: step;
+  position: relative;
+  padding: var(--s-5) 0 var(--s-5) var(--s-8);
+  border-bottom: 1px solid var(--hairline);
+}
+.step::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: var(--s-5);
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--p-action) 18%, transparent);
+  color: var(--p-action);
+  font-weight: 500;
+  font-size: var(--t-small);
+}
+.step h3 {
+  margin-top: 0;
+}
 .step .device {
-  margin: 16px 0 8px;
+  width: min(260px, 70vw);
+  margin: var(--s-5) 0 var(--s-2);
 }
 
 .table-scroll {
   overflow-x: auto;
 }
-
 .compare {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.95rem;
+  font-size: var(--t-body);
 }
-
 .compare caption {
   text-align: left;
-  color: var(--muted);
-  padding-bottom: 8px;
+  color: var(--p-muted);
+  padding-bottom: var(--s-2);
 }
-
 .compare th,
 .compare td {
   text-align: left;
   vertical-align: top;
-  padding: 10px 12px 10px 0;
+  padding: var(--s-3) var(--s-4) var(--s-3) 0;
   border-bottom: 1px solid var(--hairline);
 }
-
 .compare td {
-  color: var(--muted);
+  color: color-mix(in oklab, var(--p-ink) 84%, transparent);
 }
 
 /* "Chat with us" on /support (components/ChatButton.tsx), as on showrecorder.app: loads Chatwoot only when pressed. */
@@ -769,14 +465,14 @@ section {
   padding: 12px 12px 12px 16px;
   border: 1px solid var(--hairline);
   border-radius: 12px;
-  background: var(--bg-raised);
-  color: var(--ink);
+  background: var(--p-surface);
+  color: var(--p-ink);
   font-size: 0.9375rem;
   line-height: 1.4;
 }
 
 .chat-bubble-note a {
-  color: var(--link);
+  color: var(--p-action);
   text-decoration: underline;
   overflow-wrap: anywhere;
 }
@@ -790,7 +486,7 @@ section {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--muted);
+  color: var(--p-muted);
   cursor: pointer;
 }
 
@@ -799,8 +495,87 @@ section {
   outline-offset: 1px;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 @media print {
   .chat-bubble {
     display: none;
+  }
+}
+
+/* The text pages sit in div.doc, so the kit's one-screen section box doesn't size them: a long page grows with its
+   words. The first section clears the fixed nav. */
+.doc > section {
+  padding-block: var(--s-9) var(--s-9);
+}
+.doc > section:first-child {
+  padding-top: calc(var(--nav) + var(--s-9));
+}
+.doc > section.doc-band {
+  background: var(--p-surface);
+}
+.doc-intro {
+  align-items: start;
+}
+.doc-intro h1 {
+  margin: 0 0 var(--s-5);
+}
+.doc-intro .device {
+  width: min(100%, 420px);
+  justify-self: end;
+}
+@media (max-width: 1023px) {
+  .doc-intro .device {
+    justify-self: start;
+    width: min(100%, 320px);
+  }
+}
+
+/* The name across the close, sized so all sixteen letters fit the .wrap at every width. */
+.closing .close__word {
+  font-size: clamp(24px, 9.6vw, 138px);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The phone's nav bar: the name, Get the beta and the menu button on one line down to 320 px. */
+@media (max-width: 639px) {
+  .nav__actions .m-arrow {
+    display: none;
+  }
+}
+@media (max-width: 419px) {
+  .nav__logo .nav__icon {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .nav .nav__logo {
+    font-size: 14px;
+  }
+}
+
+/* The folders on a phone: three cards in two screens. */
+@media (max-width: 639px) {
+  #folders {
+    --hm: 2;
+  }
+  #folders .panel.panel--shot {
+    --p-h: 300px;
+  }
+}
+
+/* The questions on a phone: six answers stacked fill two screens. */
+@media (max-width: 639px) {
+  #questions {
+    --hm: 2;
   }
 }
