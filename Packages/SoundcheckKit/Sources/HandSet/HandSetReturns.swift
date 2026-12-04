@@ -48,11 +48,17 @@ public struct HandSetReturns: Equatable, Sendable {
         return (["\(why) On the mixer, set these to their USB return:"] + lines.map { "• \($0)" }).joined(separator: "\n")
     }
 
+    /// 2 outputs or fewer: a phone's or Mac's own speaker, not an interface wired to the mixer, so nothing played
+    /// reaches it. The one threshold for the hand-set list and the start flow's switch (#164). Nil: not known yet.
+    public static func isOwnSpeaker(outputs: Int?) -> Bool {
+        outputs.map { $0 <= 2 } ?? false
+    }
+
     /// The returns to set for `stems`, in channel order. A Stem with a channel past the interface's `outputs` is left
     /// out, as it won't play; Stems on the same channels are one entry. Nothing on 2 outputs or fewer (a phone's own
     /// speaker) or while preview mixing, where nothing goes to the mixer. `outputs` nil: not known yet, nothing left out.
     public init(stems: [Stem], outputs: Int?, previewMixing: Bool) {
-        if previewMixing || outputs.map({ $0 <= 2 }) == true {
+        if previewMixing || Self.isOwnSpeaker(outputs: outputs) {
             entries = []
             return
         }

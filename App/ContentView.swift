@@ -174,7 +174,8 @@ struct TakeStarter {
 
     /// Plays through the start flow (#32): at once, or after asking to switch the Mixer's inputs.
     func play(_ take: ShowTake) {
-        Task { await routing.flow.play(take.contents.folder, stems: take.contents.stems.map(\.usbChannels)) { start(take) } }
+        let stems = take.contents.stems.map(\.usbChannels)
+        Task { await routing.flow.play(take.contents.folder, stems: stems, outputs: player.outputsBeforePlay()) { start(take) } }
     }
 
     private func start(_ take: ShowTake) {
@@ -277,7 +278,7 @@ struct StemFolderView: View {
 
     private func play() {
         guard !assignments.isEmpty else { return }
-        Task { await routing.flow.play(folder.folder, stems: assignments.map(\.channels)) { start() } }
+        Task { await routing.flow.play(folder.folder, stems: assignments.map(\.channels), outputs: player.outputsBeforePlay()) { start() } }
     }
 
     private func start() {

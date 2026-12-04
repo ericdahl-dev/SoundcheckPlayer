@@ -88,7 +88,8 @@ struct DebugPreviewScreen: View {
     private func start(_ take: ShowTake) {
         guard DebugPreview.startFlow else { player.play(take, access: nil); return }
         Task {
-            await routing.flow.play(take.contents.folder, stems: take.contents.stems.map(\.usbChannels)) {
+            await routing.flow.play(take.contents.folder, stems: take.contents.stems.map(\.usbChannels),
+                                    outputs: player.outputsBeforePlay()) {
                 player.play(take, access: nil)
             }
         }

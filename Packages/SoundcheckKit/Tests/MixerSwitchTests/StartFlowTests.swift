@@ -107,6 +107,33 @@ struct StartFlowTests {
         #expect(await mixer.state == onPreamps)
     }
 
+    @Test("On the device's own speaker (2 outputs or fewer), Play asks nothing and sends nothing to the Mixer (#164)",
+          arguments: [2, 1])
+    func ownSpeaker(outputs: Int) async {
+        let mixer = FakeMixer(onPreamps)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], outputs: outputs, start: player.start(take1))
+        #expect(player.started == [take1])
+        #expect(flow.step == .playing(take1, notice: SwitchWording.ownSpeaker))
+        #expect(await mixer.written.isEmpty, "no rtnsw write")
+        #expect(await mixer.traffic == 0, "not even a read")
+        #expect(await mixer.state == onPreamps)
+    }
+
+    @Test("Past 2 outputs, or with the outputs not known yet, Play still asks first, exactly as before (#164)",
+          arguments: [3, 18, nil] as [Int?])
+    func pastOwnSpeaker(outputs: Int?) async {
+        let mixer = FakeMixer(onPreamps)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], outputs: outputs, start: player.start(take1))
+        #expect(flow.step == .asking(take1, oneToFour))
+        #expect(player.started.isEmpty)
+        #expect(await mixer.written.isEmpty)
+        await flow.switchAndPlay()
+        #expect(await mixer.written == ["rtnsw"])
+        #expect(player.started == [take1])
+    }
+
     @Test("Switch and play switches, then plays, with nothing to say when the Mixer confirms it")
     func switchConfirmed() async {
         let mixer = FakeMixer(onPreamps)

@@ -26,6 +26,11 @@ public enum SwitchWording {
     public static let blocksNotOffered =
         "This mixer is an X32 or M32, and this app doesn't switch its inputs yet, so nothing was switched."
 
+    /// Why nothing was switched when playing to the device's own speaker, 2 outputs or fewer (#164): the Stems can't
+    /// reach the mixer, so a switch would only silence its inputs.
+    public static let ownSpeaker =
+        "This device isn't connected to the mixer over USB, so nothing on the mixer was switched."
+
     /// A switch refused because an earlier one, still pending, can't take it in (`SwitchResult.restoreFirst`).
     public static let restoreFirst = "Inputs are still switched from before. Restore them first."
 
