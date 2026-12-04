@@ -305,9 +305,28 @@ struct RestoreBanner: View {
     let routing: MixerRouting
     let player: Player
     @Environment(\.appearanceMode) private var mode
+    /// What a Restore pressed here put back, shown for a few seconds where the banner was (UX-09).
+    @State private var restored: String?
 
     var body: some View {
-        if let pending = routing.pending, !player.isPlaying {
+        if routing.pending == nil, let restored {
+            // A Restore that went through: say so where it was pressed, in the palette's info pair, then go.
+            let tones = Tones(mode: mode)
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.circle.fill").accessibilityHidden(true)
+                Text(restored).font(.callout.weight(.medium))
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(tones.text(.alertInfo))
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(tones.fill(.alertInfo), in: RoundedRectangle(cornerRadius: 10))
+            .accessibilityElement(children: .combine)
+            .task {
+                try? await Task.sleep(for: .seconds(6))
+                self.restored = nil
+            }
+        } else if let pending = routing.pending, !player.isPlaying {
             // Palette's warning pair (#67): solid fill and high-contrast text, readable in sunlight.
             let tones = Tones(mode: mode)
             let text = tones.text(.alertWarning)
@@ -322,7 +341,14 @@ struct RestoreBanner: View {
                 }
                 Spacer(minLength: 4)
                 Button {
-                    Task { await routing.restore() }
+                    Task {
+                        await routing.restore()
+                        // Only a Restore the Mixer confirmed clears the pending switch.
+                        if routing.pending == nil, let message = routing.message {
+                            restored = message
+                            AccessibilityNotification.Announcement(message).post()
+                        }
+                    }
                 } label: {
                     Group { if routing.isRestoring { ProgressView() } else { Text("Restore") } }.frame(minHeight: 30)
                 }
