@@ -56,7 +56,9 @@ struct MixerInputsSections: View {
                     if routing.isBusyWithInputs { ProgressView().controlSize(.small) }
                 }
             } footer: {
-                Text(routing.inputsNote ?? "AD gain is shown only, never changed. Restore puts back the inputs and trims.")
+                // Says what AD and USB are (UX-19).
+                Text(routing.inputsNote ?? "AD is the channel's own input on the mixer; USB plays from SoundcheckPlayer. "
+                     + "AD gain is shown only, never changed. Restore puts back the inputs and trims.")
             }
             .disabled(disabled)
             .task(id: routing.address) { await routing.refreshInputs() }
