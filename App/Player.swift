@@ -109,6 +109,23 @@ final class Player {
         start(item, folder: folder.folder, access: access, markers: [])
     }
 
+    /// The outputs Play is about to use, read before the start flow plans a switch (#164), so a device's own speaker
+    /// (2 outputs or fewer) is never offered one. On a Mac, the chosen device; on an iPhone or iPad, the current route,
+    /// with the session set up as `start` does. Nil when not known, which plans the switch as before.
+    func outputsBeforePlay() -> Int? {
+        #if DEBUG
+        if let preview = DebugPreview.device { return preview.outputChannelCount }
+        #endif
+        #if os(macOS)
+        return outputs.chosen?.outputs
+        #else
+        let audio = AVAudioSession.sharedInstance()
+        guard (try? audio.setCategory(.playback, mode: .default)) != nil, (try? audio.setActive(true)) != nil else { return nil }
+        let count = audio.maximumOutputNumberOfChannels
+        return count > 0 ? count : nil
+        #endif
+    }
+
     /// Play was pressed on `content`'s player screen. The mini player follows once it loads: until then, and after a
     /// Cancel at the switch question, it stays on what still plays (#122).
     func asked(for content: PlayerContent) {

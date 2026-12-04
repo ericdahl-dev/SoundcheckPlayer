@@ -35,10 +35,16 @@ public final class StartFlow {
     }
 
     /// Reads the Mixer for `stems` (each Stem's USB Channels), then plays or asks to switch first. With no Mixer set
-    /// up, plays at once with the USB returns to set by hand (#9). `outputs` and `previewMixing` as the Mixer sheet gets
+    /// up, plays at once with the USB returns to set by hand (#9). On 2 outputs or fewer, plays at once and sends
+    /// nothing (#164). `outputs` and `previewMixing` as the Mixer sheet gets
     /// them, so the notice lists what the sheet does (#125); `outputs` nil while the interface isn't known.
     public func play(_ folder: URL, stems: [[Int]], outputs: Int? = nil, previewMixing: Bool = false,
                      start: @escaping @MainActor () -> Void) async {
+        // The device's own speaker (#164): the Stems can't reach the Mixer, so it's not read, asked about or switched.
+        if session.host != nil, HandSetReturns.isOwnSpeaker(outputs: outputs) {
+            begin(folder, notice: SwitchWording.ownSpeaker, start)
+            return
+        }
         step = .reading(folder)
         switch await session.plan(usbChannels: Set(stems.flatMap { $0 })) {
         case .notSetUp:

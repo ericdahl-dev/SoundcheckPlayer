@@ -154,6 +154,33 @@ struct X32SwitchTests {
         #expect(await mixer.writes.isEmpty, "nothing is written before the operator agrees")
     }
 
+    @Test("On the device's own speaker (2 outputs or fewer), Play on an X32 asks nothing and sends nothing (#164)",
+          arguments: [2, 1])
+    func ownSpeaker(outputs: Int) async {
+        let mixer = FakeX32()
+        let flow = StartFlow(session: session(mixer))
+        await flow.play(take, stems: twelveStems, outputs: outputs, start: player.start(take))
+        #expect(player.started == [take])
+        #expect(flow.step == .playing(take, notice: SwitchWording.ownSpeaker))
+        #expect(await mixer.reads == 0)
+        #expect(await mixer.writes.isEmpty)
+        #expect(store.saved == nil)
+    }
+
+    @Test("Past 2 outputs, Play on an X32 still asks to switch its blocks, as before (#164)")
+    func pastOwnSpeaker() async {
+        let mixer = FakeX32()
+        let flow = StartFlow(session: session(mixer))
+        await flow.play(take, stems: twelveStems, outputs: 18, start: player.start(take))
+        guard case .asking(_, let change) = flow.step else {
+            Issue.record("the flow should ask first")
+            return
+        }
+        #expect(SwitchWording.question(change) == "Switch Channels 1-16 to USB?")
+        #expect(player.started.isEmpty)
+        #expect(await mixer.writes.isEmpty)
+    }
+
     @Test("The question names every input that will switch and says they go in blocks of 8")
     func asks() async {
         let mixer = FakeX32()
