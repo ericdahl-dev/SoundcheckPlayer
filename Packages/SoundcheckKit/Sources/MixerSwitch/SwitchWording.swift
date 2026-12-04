@@ -11,13 +11,15 @@ public enum SwitchWording {
         "Switch \(change.summary) to USB?"
     }
 
-    /// What the question means. On an X32 or M32 it says that whole blocks of 8 switch.
+    /// What the question means, and how to undo it: the Restore button, which shows once nothing plays (UX-11). On an
+    /// X32 or M32 it says that whole blocks of 8 switch.
     public static func detail(_ change: USBReturnRouting) -> String {
+        let restore = "until you press Restore. Restore shows whenever playback is paused or stopped."
         guard change.inputBlocks != nil else {
-            return "Those channels will play the Stems instead of their inputs until you restore them."
+            return "Those channels will play the Stems instead of their inputs \(restore)"
         }
         return "This mixer switches its inputs in blocks of 8. Every channel named here switches, also the ones "
-            + "nothing plays on, and takes USB instead of its input until you restore them."
+            + "nothing plays on, and takes USB instead of its input \(restore)"
     }
 
     /// Why an X32 or M32 wasn't switched, said before the list of USB returns to set by hand.
