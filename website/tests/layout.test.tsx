@@ -33,9 +33,10 @@ describe("the page is built on the taste kit", () => {
   });
 
   it("serves its one typeface from this site, so no font request goes to another company", () => {
-    expect(html).toMatch(/url\(&quot;\/fonts\/instrument-sans-latin\.woff2&quot;\)|url\("\/fonts\/instrument-sans-latin\.woff2"\)/);
-    expect(existsSync(path.join(ROOT, "public/fonts/instrument-sans-latin.woff2"))).toBe(true);
+    expect(html).toMatch(/url\(&quot;\/fonts\/outfit-latin\.woff2&quot;\)|url\("\/fonts\/outfit-latin\.woff2"\)/);
+    expect(existsSync(path.join(ROOT, "public/fonts/outfit-latin.woff2"))).toBe(true);
     expect(html).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
+    expect(html).toMatch(/--font-text: (&quot;|")Outfit/);
   });
 
   it("enters the hero once on load, from a class set before the first paint", () => {

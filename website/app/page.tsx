@@ -17,7 +17,7 @@ const ctaTrack = { "data-track": "join_beta_clicked", "data-track-destination": 
          ground repaints Get the beta in the ground's ink, a second look for the one action); rhythm dark-band (the Mixer section
          on the inverse ground); buttons arrow; mark: the app's own icon; palette: the app's own colors (start.mjs
          brand), the icon's green on the app's near-black, the ground engineers know from a dark stage; type
-         Instrument Sans
+         Outfit (shared with showrecorder.app)
    moments: liquid-type, on the statement "Mix the band without the band."
    Every claim on this page was checked against the app's code at v0.12.0 (App/ and Packages/). Hardware: the app has
    been run on a real XR18, from an iPhone and from a Mac, and on nothing else. */
