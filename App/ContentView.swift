@@ -68,22 +68,11 @@ struct ContentView: View {
                     }
                     .refreshable { await library.reload() }
                 } else {
-                    VStack(spacing: 16) {
-                        Image(systemName: "folder.badge.questionmark").font(.system(size: 48)).foregroundStyle(.tint)
-                        Text("Where are your Stems?").font(.title2.bold())
-                        Text("SoundcheckPlayer plays multitrack Stems back into your mixer over USB, for a virtual soundcheck.")
-                            .multilineTextAlignment(.center)
-                        Text("Choose the folder your DAW exported the Stems to, or a folder of such folders.")
-                            .multilineTextAlignment(.center).foregroundStyle(.secondary)
-                        Text(Self.showRecorderHint)
-                            .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
-                        Button("Choose folder") { choosingFolder = true }.buttonStyle(.borderedProminent)
-                        // After the button, so VoiceOver reads it right after "Choose folder".
-                        Text(Self.folderPickerHint)
-                            .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                    // The whole welcome when it fits; scrolling, not cut short, on a landscape iPhone (UX-38).
+                    ViewThatFits(in: .vertical) {
+                        welcome
+                        ScrollView { welcome.frame(maxWidth: .infinity) }
                     }
-                    .padding(24)
-                    .frame(maxWidth: 520)
                 }
             }
             .navigationTitle("SoundcheckPlayer")
@@ -112,6 +101,26 @@ struct ContentView: View {
             }
         }
         .appearanceRoot()
+    }
+
+    /// The first screen, before a folder is chosen: what the app does and where to start.
+    private var welcome: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "folder.badge.questionmark").font(.system(size: 48)).foregroundStyle(.tint)
+            Text("Where are your Stems?").font(.title2.bold())
+            Text("SoundcheckPlayer plays multitrack Stems back into your mixer over USB, for a virtual soundcheck.")
+                .multilineTextAlignment(.center)
+            Text("Choose the folder your DAW exported the Stems to, or a folder of such folders.")
+                .multilineTextAlignment(.center).foregroundStyle(.secondary)
+            Text(Self.showRecorderHint)
+                .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+            Button("Choose folder") { choosingFolder = true }.buttonStyle(.borderedProminent)
+            // After the button, so VoiceOver reads it right after "Choose folder".
+            Text(Self.folderPickerHint)
+                .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+        }
+        .padding(24)
+        .frame(maxWidth: 520)
     }
 
     /// How to use the folder picker on this platform.
