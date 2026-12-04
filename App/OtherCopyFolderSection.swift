@@ -27,6 +27,7 @@ struct OtherCopyFolderSection: View {
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { library.chooseOther(url) }
         }
+        .folderPickerStart(.otherCopy, in: library)
     }
 
     private var kind: String { missing == .drive ? "Drive" : "Device" }
