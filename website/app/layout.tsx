@@ -43,8 +43,8 @@ export const viewport: Viewport = {
 
 // The design system is the taste kit's (public/assets, copied unchanged from the skill): its tokens, grid, buttons,
 // nav, cards and the motion layer. Its files load as plain files. The palette below is the app's own colors (the
-// icon's green on the app's near-black), set through the kit's `start.mjs brand`. Instrument Sans is served from this
-// site (public/fonts), so no font request goes to another company.
+// icon's green on the app's near-black), set through the kit's `start.mjs brand`. Outfit, the same face as
+// showrecorder.app, is served from this site (public/fonts), so no font request goes to another company.
 export const KIT_CSS = [
   "/assets/system.css",
   "/assets/ui/cards.css",
@@ -55,20 +55,19 @@ export const KIT_CSS = [
 ];
 
 const PALETTE = `
-@font-face { font-family: "Instrument Sans"; font-style: normal; font-weight: 400 700; font-stretch: 75% 100%; font-display: swap;
-  src: url("/fonts/instrument-sans-latin.woff2") format("woff2"); }
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 400 600; font-display: swap;
+  src: url("/fonts/outfit-latin.woff2") format("woff2"); }
 :root {
   --p-bg: #0e1013; --p-surface: #171a20; --p-ink: #f2f4f6; --p-muted: #a9adb6;
   --p-accent: #30d158; --p-accent-ink: #0e1013; --p-action: #30d158; --p-action-ink: #0e1013;
   --p-inv-bg: #f2f4f6; --p-inv-surface: #e0e2e4; --p-inv-ink: #0e1013; --p-inv-muted: #5a5c5f;
   --p-inv-accent: #0e1013; --p-inv-accent-ink: #f2f4f6; --p-inv-action: #0e1013; --p-inv-action-ink: #f2f4f6;
-  --font-display: "Instrument Sans", system-ui, sans-serif;
-  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-text: "Outfit", system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 500;
-  --display-tracking: -0.028em;
-  --display-tracking-xl: -0.036em;
-  --display-stretch: 96%;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
   --ly-scale: 1.04;
 }`;
 
@@ -80,7 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="arrow" data-motion="" suppressHydrationWarning>
       <head>
-        <link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
         {KIT_CSS.map((href) => (
           <link key={href} rel="stylesheet" href={href} />
         ))}
