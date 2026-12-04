@@ -188,7 +188,7 @@ describe("support chat (Chatwoot, click to load)", () => {
     const css = read("app", "globals.css");
     const footer = css.match(/\.site-footer\s*\{[^}]*\}/)?.[0] ?? "";
     expect(footer).toMatch(/padding-block:\s*\d+px\s+(9\d|1\d\d)px/);
-    expect(css).toMatch(/@media \(max-width: 480px\) \{\s*\.site-footer \{\s*padding-bottom:\s*(6\d|[7-9]\d|1\d\d)px/);
+    expect(css).toMatch(/@media \(max-width: 480px\) \{\s*(?:footer\.closing)?\.site-footer \{\s*padding-bottom:\s*(6\d|[7-9]\d|1\d\d)px/);
   });
 
   it("never warms up a connection to the chat server before the click", () => {

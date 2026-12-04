@@ -22,29 +22,30 @@ const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&am
 
 describe("the landing page", () => {
   it("says what the app is in the heading", () => {
-    expect(html).toMatch(/<h1[^>]*>[^<]*Stems[^<]*<\/h1>/);
-    expect(text).toMatch(/iPhone, iPad and Mac/);
-    expect(text).toMatch(/back into the Mixer over USB/i);
+    expect(html).toMatch(/<h1[^>]*>The virtual soundcheck app<\/h1>/);
+    expect(text).toMatch(/plays a show's Stems back into the Mixer over USB, each Stem on its own channel/);
+    // The first screen's hard fact: the platforms it runs on, as project.yml targets them.
+    expect(text).toMatch(/On iPhone, iPad and Mac, with iOS 26, iPadOS 26 or macOS 26\./);
   });
 
   // "virtual soundcheck" is what people search for (Eric, 2026-12-03): the heading, the line above it and the opening
   // paragraphs say it, in sentences written for people.
+  // The opening is the hero and the statement under it (#what).
+  const hero = html.match(/<section class="hero[^"]*"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const opening = hero + (html.match(/<section class="section statement" id="what"[\s\S]*?<\/section>/)?.[0] ?? "");
+  const openingText = opening.replace(/<[^>]+>/g, " ").replace(/&#x27;|&apos;/g, "'").replace(/\s+/g, " ");
+
   it("says virtual soundcheck in the heading and the opening, and what one is", () => {
-    const hero = html.match(/<section class="hero">[\s\S]*?<\/section>/)?.[0] ?? "";
-    const heroText = hero.replace(/<[^>]+>/g, " ").replace(/&#x27;|&apos;/g, "'").replace(/\s+/g, " ");
-    expect(hero.match(/<h1/g)).toHaveLength(1);
+    expect(html.match(/<h1/g)).toHaveLength(1);
     expect(hero).toMatch(/<h1[^>]*>[^<]*virtual soundcheck[^<]*<\/h1>/);
-    expect(heroText).toMatch(/Virtual soundcheck app for iPhone, iPad and Mac/);
-    expect(heroText).toMatch(/SoundcheckPlayer is a virtual soundcheck app/);
-    expect(heroText).toMatch(/virtual sound check/);
-    expect(heroText).toMatch(/with no band on stage/);
-    expect(heroText).toMatch(/X Air \(XR18 and MR18\)/);
-    expect(heroText).toMatch(/church/);
+    expect(openingText).toMatch(/SoundcheckPlayer is a virtual soundcheck app/);
+    expect(openingText).toMatch(/virtual sound check/);
+    expect(openingText).toMatch(/with no band on stage/);
+    expect(openingText).toMatch(/church/);
   });
 
   it("links from the opening to the virtual soundcheck guide", () => {
-    const hero = html.match(/<section class="hero">[\s\S]*?<\/section>/)?.[0] ?? "";
-    expect(hero).toMatch(/<a href="\/virtual-soundcheck">[^<]*virtual soundcheck[^<]*<\/a>/);
+    expect(opening).toMatch(/<a[^>]*href="\/virtual-soundcheck"[^>]*>[^<]*virtual soundcheck[^<]*<\/a>/);
   });
 
   // Yamaha's US trademark: a description only. The app's name is SoundcheckPlayer, and the page names no link to Yamaha.
@@ -59,10 +60,17 @@ describe("the landing page", () => {
     expect(text).toMatch(/switches .*to USB/i);
     expect(text).toMatch(/Restore/);
     expect(text).toMatch(/hand-set list/i);
-    expect(text).toMatch(/WAV, AIFF, Apple Lossless, AAC, FLAC and MP3/);
+    expect(text).toMatch(/WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3/);
     expect(text).toMatch(/any common (sample )?rate/i);
     expect(text).toMatch(/phone speaker/i);
-    expect(text).toMatch(/ShowRecorder Takes? with Markers/);
+    expect(text).toMatch(/Stems from ShowRecorder, with Markers/);
+    // v0.12.0: the routing chip, the mini player, two copies filling Gaps; the X32 and M32 only as the beta's.
+    expect(text).toMatch(/1-12 on USB/);
+    expect(text).toMatch(/mini player/i);
+    expect(text).toMatch(/Gaps/);
+    for (const sentence of text.split(/(?<=[.?])\s+/).filter((s) => /X32|M32/.test(s) && !/trademarks/.test(s))) {
+      expect(sentence).toMatch(/beta|testing/i);
+    }
     expect(text).toMatch(/Folder of Stems/);
     expect(text).toMatch(/DAW/);
   });
@@ -74,8 +82,10 @@ describe("the landing page", () => {
   });
 
   it("offers Get the beta, which goes to the public TestFlight link, and keeps the email sign-up", () => {
-    expect(html).toMatch(/<a[^>]*href="https:\/\/testflight\.apple\.com\/join\/4UMkNjRH"[^>]*>Get the beta<\/a>/);
-    expect(html).toMatch(/id="beta"/);
+    const buttons = html.match(/<a[^>]*href="https:\/\/testflight\.apple\.com\/join\/4UMkNjRH"[^>]*>Get the beta<svg/g) ?? [];
+    expect(buttons.length).toBeGreaterThanOrEqual(3);
+    for (const b of buttons) expect(b).toMatch(/data-track="join_beta_clicked"/);
+    expect(html).toMatch(/<section[^>]*id="beta"[\s\S]*?<form/);
   });
 
   it("signs people up through Buttondown, tagged soundcheckplayer, as a plain form post", () => {
@@ -104,7 +114,8 @@ describe("the landing page", () => {
 
   it("discloses the visit counts and the email list on the page", () => {
     expect(html).toMatch(/id="privacy"/);
-    expect(html.match(/<section id="privacy"[\s\S]*?<\/section>/)?.[0]).toMatch(/href="\/privacy"/);
+    const privacy = html.slice(html.indexOf('id="privacy"'));
+    expect(privacy.slice(0, privacy.indexOf("</section>"))).toMatch(/href="\/privacy"/);
     expect(text).toMatch(/PostHog/);
     expect(text).toMatch(/no cookies/i);
     expect(text).toMatch(/Buttondown/);
@@ -124,7 +135,7 @@ describe("the landing page", () => {
     expect(srcs.length).toBeGreaterThan(0);
     for (const s of srcs) {
       expect(s).toMatch(
-        /^\/images\/(takes|preview)-(dark|light)\.jpg$|^\/images\/(ipad|iphone)-[a-z0-9-]+-dark\.jpg$|^\/images\/app-icon-256\.png$/,
+        /^\/images\/(ipad|iphone|folder-picker)-[a-z0-9-]+-dark\.jpg$|^\/images\/app-icon-256\.png$/,
       );
       expect(existsSync(path.join(ROOT, "public", s))).toBe(true);
     }
@@ -134,46 +145,30 @@ describe("the landing page", () => {
     for (const img of html.match(/<img[^>]*>/g) ?? []) expect(img).toMatch(/alt="[^"]*"/);
   });
 
-  // showrecorder.app's hero: an iPad whose meters lead, and an iPhone standing at its foot, beside it rather than
-  // over it. Both are the app's own App Store frames of the fixture Show (docs/app-store/screenshots).
-  describe("the hero's device pair", () => {
-    const hero = html.match(/<section class="hero">[\s\S]*?<\/section>/)?.[0] ?? "";
-    const devices = hero.match(/<div class="devices">[\s\S]*?<\/div>/)?.[0] ?? "";
-    const imgIn = (kind: string) =>
-      devices.match(new RegExp(`<picture class="device device--${kind}">[\\s\\S]*?(<img[^>]*>)`))?.[1] ?? "";
+  // The hero's collage (the triptych deal): its first set is an iPad whose meters lead, and an iPhone beside it. The
+  // pictures are the app's own App Store frames of the fixture Show (docs/app-store/screenshots); the collage is one
+  // image to a screen reader, with a label that names each screen.
+  describe("the hero's collage", () => {
+    const collage = hero.match(/<div class="ly-collage[\s\S]*?<div class="span-3 start-10/)?.[0] ?? "";
+    const firstSet = collage.match(/<div class="ly-collage__set is-on">[\s\S]*?(?=<div class="ly-collage__set")/)?.[0] ?? "";
+    const srcs = (part: string) => [...part.matchAll(/<img[^>]*src="([^"]+)"/g)].map((m) => m[1]);
 
-    it("shows an iPad, then an iPhone, in the hero", () => {
-      expect(devices).not.toBe("");
-      expect(devices.indexOf("device--ipad")).toBeGreaterThan(-1);
-      expect(devices.indexOf("device--phone")).toBeGreaterThan(devices.indexOf("device--ipad"));
+    it("shows an iPad, then an iPhone, first", () => {
+      const [ipad, phone] = srcs(firstSet);
+      expect(ipad).toMatch(/^\/images\/ipad-/);
+      expect(phone).toMatch(/^\/images\/iphone-/);
     });
 
-    it("gives each device alt text that names it, and its width and height", () => {
-      const ipad = imgIn("ipad");
-      const phone = imgIn("phone");
-      expect(ipad).toMatch(/alt="[^"]*iPad[^"]*"/);
-      expect(phone).toMatch(/alt="[^"]*iPhone[^"]*"/);
-      for (const img of [ipad, phone]) {
-        expect(img).toMatch(/width="\d+"/);
-        expect(img).toMatch(/height="\d+"/);
-        expect(img).toMatch(/loading="eager"/);
-      }
-    });
-
-    it("sizes each image to its frame's shape: 3:4 for the 13-inch iPad, 1320:2868 for the iPhone", () => {
-      const size = (img: string) => [Number(img.match(/width="(\d+)"/)?.[1]), Number(img.match(/height="(\d+)"/)?.[1])];
-      const [iw, ih] = size(imgIn("ipad"));
-      const [pw, ph] = size(imgIn("phone"));
-      expect(ih / iw).toBeCloseTo(2752 / 2064, 2);
-      expect(ph / pw).toBeCloseTo(2868 / 1320, 2);
+    it("is one image with a label naming the iPad and the iPhone, and its pieces are decoration", () => {
+      expect(collage).toMatch(/role="img"/);
+      expect(collage).toMatch(/aria-label="[^"]*iPad[^"]*iPhone[^"]*"/);
+      for (const img of collage.match(/<img[^>]*>/g) ?? []) expect(img).toMatch(/alt=""/);
+      expect(collage.match(/<div class="ly-collage__set"[^>]*aria-hidden="true"/g)?.length).toBe(2);
     });
 
     it("uses image files that exist", () => {
-      for (const img of [imgIn("ipad"), imgIn("phone")]) {
-        const src = img.match(/src="([^"]+)"/)?.[1] ?? "";
-        expect(src).toMatch(/^\/images\/.+\.jpg$/);
-        expect(existsSync(path.join(ROOT, "public", src))).toBe(true);
-      }
+      expect(srcs(collage).length).toBeGreaterThanOrEqual(7);
+      for (const src of srcs(collage)) expect(existsSync(path.join(ROOT, "public", src))).toBe(true);
     });
   });
 

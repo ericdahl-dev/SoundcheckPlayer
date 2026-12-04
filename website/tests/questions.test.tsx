@@ -50,14 +50,16 @@ describe("the Questions block", () => {
   });
 
   it("keeps the page's formats and its hand-set list", () => {
-    expect(words).toMatch(/WAV, AIFF, Apple Lossless, AAC, FLAC and MP3/);
+    expect(words).toMatch(/WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3/);
     expect(words).toMatch(/hand-set list/);
   });
 
   it("states no price, no App Store, and no mixer or plan beyond the page", () => {
     expect(words).not.toMatch(/\$\d|price|pricing|subscription|free/i);
     expect(words).not.toMatch(/App Store/);
-    expect(words).not.toMatch(/X32|M32|WING|planned|coming|soon/i);
+    expect(words).not.toMatch(/WING|planned|coming|soon/i);
+    // The X32 and M32 switch is in Debug and TestFlight builds only (X32SwitchAvailability): named only as the beta's.
+    for (const sentence of words.split(/(?<=[.?])\s+/).filter((s) => /X32|M32/.test(s))) expect(sentence).toMatch(/In the beta/);
   });
 
   it("says which real hardware it has been run on, and never that it was run on an iPad", () => {

@@ -45,7 +45,11 @@ describe("the support page", () => {
     expect(tested).toMatch(/iPad[^.]*not been confirmed/);
     for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
     // Switching exists for the X Air Mixers only. No other mixer is named, and nothing is promised.
-    expect(page.text).not.toMatch(/X32|M32|WING|Yamaha|Allen|Soundcraft|PreSonus|Mackie|Zoom/i);
+    expect(page.text).not.toMatch(/WING|Yamaha|Allen|Soundcraft|PreSonus|Mackie|Zoom/i);
+    // The X32 and M32 appear only in the footer's trademark line and as the beta build's (X32SwitchAvailability).
+    for (const sentence of page.text.split(/(?<=[.?)])\s+/).filter((s) => /X32|M32/.test(s))) {
+      expect(sentence).toMatch(/trademarks of their owners|in testing|in the beta/);
+    }
     expect(page.text).not.toMatch(/works with (any|every|all)|all mixers|any mixer|fully tested|guarantee/i);
     expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version/i);
   });
@@ -133,7 +137,7 @@ describe("the support page", () => {
   });
 
   it("has the header, and privacy and support in the footer", () => {
-    expect(page.html).toMatch(/<a[^>]*href="https:\/\/testflight\.apple\.com\/join\/4UMkNjRH"[^>]*>Get the beta<\/a>/);
+    expect(page.html).toMatch(/<a[^>]*href="https:\/\/testflight\.apple\.com\/join\/4UMkNjRH"[^>]*>Get the beta<svg/);
     expect(page.footer).toMatch(/href="\/privacy"[^>]*>Privacy</);
     expect(page.footer).toMatch(/href="\/support"[^>]*>Support</);
   });

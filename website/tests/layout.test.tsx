@@ -1,35 +1,61 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
+import RootLayout, { KIT_CSS } from "@/app/layout";
 import Home from "@/app/page";
 
-// The header and the hero title sit where showrecorder.app's do (#100): its layout values, copied from its
-// website/app/globals.css and home.css. A change here should be a change there first.
-const css = readFileSync(path.resolve(__dirname, "../app/globals.css"), "utf8");
-const html = renderToStaticMarkup(<Home />);
+// The site is built on the taste kit (public/assets, copied unchanged from the design-taste-frontend skill): its
+// tokens, grid, nav, buttons, footer and motion. These tests hold the page to the kit's frame: the files it loads
+// exist, the page declares itself, the hero enters, and every section sits in one .wrap.
+const ROOT = path.resolve(__dirname, "..");
+const html = renderToStaticMarkup(
+  <RootLayout>
+    <Home />
+  </RootLayout>,
+);
+const css = readFileSync(path.resolve(ROOT, "app/globals.css"), "utf8");
+const main = html.match(/<main[\s\S]*?<\/main>/)?.[0] ?? "";
 
-describe("the layout matches showrecorder.app", () => {
-  it("uses its content width and side padding (16, 24 and 32 px)", () => {
-    expect(css).toContain("max-width: calc(1120px + 2 * var(--gutter));");
-    expect(css).toMatch(/--gutter: 16px;[\s\S]*--gutter: 24px;[\s\S]*--gutter: 32px;/);
+describe("the page is built on the taste kit", () => {
+  it("loads the kit's stylesheets and scripts, and every one is in public/", () => {
+    expect(KIT_CSS.length).toBeGreaterThanOrEqual(5);
+    for (const href of KIT_CSS) {
+      expect(html).toContain(`href="${href}"`);
+      expect(existsSync(path.join(ROOT, "public", href))).toBe(true);
+    }
+    for (const src of ["/assets/system.js", "/assets/motion/motion.js", "/assets/layout/layout.js"]) {
+      expect(existsSync(path.join(ROOT, "public", src))).toBe(true);
+    }
   });
 
-  it("has its 64 px header, sticky from 768 px", () => {
-    expect(css).toContain("--header-h: 64px;");
-    expect(css).toMatch(/@media \(min-width: 768px\) \{\s*\.site-header \{\s*position: sticky;/);
+  it("declares a software page, its radius and its buttons on <html>", () => {
+    expect(html).toMatch(/<html lang="en" data-type="software" data-radius="soft"[^>]*data-buttons="arrow"/);
   });
 
-  it("uses its type scale", () => {
-    expect(css).toContain("--text-display-s: clamp(2.25rem, 2.6vw + 1.2rem, 3.75rem);");
-    expect(css).toContain("--text-section: clamp(2rem, 2.5vw + 1rem, 3.25rem);");
-    expect(css).toContain("--text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.3125rem);");
-    expect(css).toMatch(/body \{[^}]*font-size: 17px;/);
+  it("serves its one typeface from this site, so no font request goes to another company", () => {
+    expect(html).toMatch(/url\(&quot;\/fonts\/instrument-sans-latin\.woff2&quot;\)|url\("\/fonts\/instrument-sans-latin\.woff2"\)/);
+    expect(existsSync(path.join(ROOT, "public/fonts/instrument-sans-latin.woff2"))).toBe(true);
+    expect(html).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
   });
 
-  it("starts the hero with the title, and the line under it is not a heading", () => {
-    const hero = html.slice(html.indexOf('class="hero-copy"'));
-    expect(hero.indexOf("<h1")).toBeLessThan(hero.indexOf('class="eyebrow"'));
-    expect(html).toMatch(/<p class="eyebrow">/);
+  it("enters the hero once on load, from a class set before the first paint", () => {
+    expect(html).toMatch(/<section class="hero hero--triptych"[^>]*data-enter/);
+    expect(html).toMatch(/classList\.add\('m-enter','mo-js'\)/);
+  });
+
+  it("has one h1, and each section of the page is one .wrap with its heading", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
+    const sections = main.split(/<section /).slice(1);
+    expect(sections.length).toBeGreaterThanOrEqual(7);
+    for (const section of sections) expect(section).toMatch(/^[^>]*>\s*<div class="wrap/);
+  });
+
+  it("keeps a skip link to the main content, the first thing a keyboard reaches", () => {
+    expect(html).toMatch(/<a class="skip-link" href="#main"/);
+    expect(main).toMatch(/<main[^>]*id="main"/);
+  });
+
+  it("shows where keyboard focus is on links, buttons and the email field", () => {
+    expect(css + readFileSync(path.join(ROOT, "public/assets/system.css"), "utf8")).toMatch(/:focus-visible/);
   });
 });
