@@ -18,7 +18,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/questions.ts",
       "lib/screenshots.ts",
     ],
-    fingerprint: "73e9f585b4001792",
+    fingerprint: "4fc4e01ec14a6de7",
   },
   "/privacy": {
     lastModified: "2026-12-03",
@@ -28,12 +28,12 @@ export const PAGE_DATES: Record<string, PageDate> = {
   "/support": {
     lastModified: "2026-12-03",
     sources: ["app/support/page.tsx", "components/ChatButton.tsx", "lib/faq.ts"],
-    fingerprint: "85eba52c0c053ffa",
+    fingerprint: "9513b3318ce5473f",
   },
   "/virtual-soundcheck": {
     lastModified: "2026-12-03",
     sources: ["app/virtual-soundcheck/page.tsx", "components/GuideStep.tsx", "lib/virtualSoundcheck.ts"],
-    fingerprint: "b5429910e63ded7b",
+    fingerprint: "c3b83e21be5b9920",
   },
 };
 

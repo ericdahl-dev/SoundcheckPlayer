@@ -51,11 +51,11 @@ describe("the virtual soundcheck guide", () => {
 
   // A tester on an iPhone thought he could "only select one" file (2026-12-03). The grayed-out files and the Open
   // button are from his report, not a device check, so those words are about the iPhone and iPad picker only. Which
-  // folders load is from the app's code (#143): one Show or one Take, chosen alone, gives "No Stems in ...".
+  // folders open is from the app's code (#143, #149, #150): ShowRecorder's folder, one Show or one Take.
   it("says which folder to choose and how the picker works on an iPhone or iPad, in the step and its HowTo data", () => {
     const sentences = [
-      "For ShowRecorder on an iPhone, choose On My iPhone › ShowRecorder, or its Drive folder. Choose the whole folder, not one Show or one Take inside it.",
-      'On an iPhone or iPad, go to the folder in the picker, then tap "Open" at the top. Files look grayed out in the picker; that\'s normal, because you choose a folder, not a file.',
+      "For ShowRecorder on an iPhone, choose On My iPhone › ShowRecorder, its Drive folder, one Show or one Take.",
+      'On an iPhone or iPad, go to the folder in the picker, then tap "Open". The files look gray; you don\'t pick them.',
     ];
     const step = STEPS.find((s) => s.name === "Choose the folder.");
     for (const sentence of sentences) {
@@ -63,18 +63,19 @@ describe("the virtual soundcheck guide", () => {
       expect(page.text).toContain(sentence);
       expect(howTo.step[1].text).toContain(sentence);
     }
-    // The first wording could send readers into a Take's folder, which the app does not load.
-    expect(step?.text).not.toMatch(/open the folder in the picker|plays the whole folder/);
+    // A Show or a Take opens now, so the step no longer steers away from one.
+    expect(step?.text).not.toMatch(/not one Show|whole folder|open the folder in the picker|plays the whole folder/);
   });
 
-  // A step can carry a screenshot, shown under its words. Only "Choose the folder." has one: the picker inside a
-  // folder of Stems, files grayed out and Open at the top (a tester's report, #143). No other step shows an empty frame.
+  // A step can carry a screenshot, shown under its words. Only "Choose the folder." has one: the picker open in a
+  // folder of Stems, files gray and Open at the top (a tester's report, #143). Its title is cut short in the picture,
+  // so the alt text doesn't name the folder. No other step shows an empty frame.
   it("shows a step's screenshot under its text, and nothing where a step has none", () => {
     expect(STEPS.filter((step) => step.shot).map((step) => step.name)).toEqual(["Choose the folder."]);
     const steps = page.main.match(/<ol class="steps">[\s\S]*?<\/ol>/)?.[0] ?? "";
     expect(steps.match(/<img/g)).toHaveLength(1);
     expect(steps).toMatch(
-      /<img[^>]*src="\/images\/folder-picker-stems-dark\.jpg"[^>]*width="600"[^>]*height="1220"[^>]*alt="The iPhone folder picker inside the folder Saturday Show Stems: its files, 01 Kick to 10 Click, are grayed out, and the Open button is at the top right\."/,
+      /<img[^>]*src="\/images\/folder-picker-stems-dark\.jpg"[^>]*width="600"[^>]*height="1220"[^>]*alt="The iPhone folder picker open in a folder of Stems: its files, 01 Kick to 10 Click, look gray, and Open is at the top right\."/,
     );
     const shot = { dark: "/images/example-dark.jpg", width: 506, height: 1100, alt: "An example." };
     const withShot = renderToStaticMarkup(<GuideStep step={{ name: "Name.", text: "Text.", shot }} />);
