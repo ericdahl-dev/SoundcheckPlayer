@@ -1,5 +1,6 @@
 #if canImport(MixerLink)
 import Foundation
+import HandSet
 import MixerLink
 import Observation
 
@@ -34,12 +35,15 @@ public final class StartFlow {
     }
 
     /// Reads the Mixer for `stems` (each Stem's USB Channels), then plays or asks to switch first. With no Mixer set
-    /// up, plays at once with the USB returns to set by hand (#9).
-    public func play(_ folder: URL, stems: [[Int]], start: @escaping @MainActor () -> Void) async {
+    /// up, plays at once with the USB returns to set by hand (#9). `outputs` and `previewMixing` as the Mixer sheet gets
+    /// them, so the notice lists what the sheet does (#125); `outputs` nil while the interface isn't known.
+    public func play(_ folder: URL, stems: [[Int]], outputs: Int? = nil, previewMixing: Bool = false,
+                     start: @escaping @MainActor () -> Void) async {
         step = .reading(folder)
         switch await session.plan(usbChannels: Set(stems.flatMap { $0 })) {
         case .notSetUp:
-            begin(folder, notice: session.handSetReturns(stems: stems)?.note, byHand: true, start)
+            let byHand = session.handSetReturns(stems: stems, outputs: outputs, previewMixing: previewMixing)
+            begin(folder, notice: byHand?.note, byHand: true, start)
         case .nothingToSwitch:
             begin(folder, notice: nil, start)
         case .unreachable:
@@ -52,7 +56,8 @@ public final class StartFlow {
             begin(folder, notice: SwitchSession.otherMixerNote(other) + " Playing without switching inputs.", start)
         case .blocksNotOffered:
             // An X32 or M32 where this build doesn't switch (#104): say so, with the returns to set by hand.
-            begin(folder, notice: HandSetReturns(stems: stems).note(why: SwitchWording.blocksNotOffered), start)
+            let byHand = HandSetReturns(stems: stems, outputs: outputs, previewMixing: previewMixing)
+            begin(folder, notice: byHand.note(why: SwitchWording.blocksNotOffered), start)
         }
     }
 

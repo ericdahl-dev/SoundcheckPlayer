@@ -1,4 +1,5 @@
 #if canImport(MixerLink)
+import HandSet
 import MixerLink
 import Observation
 
@@ -80,9 +81,9 @@ public final class SwitchSession {
     }
 
     /// Without a Mixer set up, the USB returns to set by hand for `stems` (each Stem's USB Channels), pairs as pairs
-    /// (#9). Nil when a Mixer is set up, as `plan` switches them. Sends nothing.
-    public func handSetReturns(stems: [[Int]]) -> HandSetReturns? {
-        host == nil ? HandSetReturns(stems: stems) : nil
+    /// (#9), by the Mixer sheet's rule (#125). Nil when a Mixer is set up, as `plan` switches them. Sends nothing.
+    public func handSetReturns(stems: [[Int]], outputs: Int? = nil, previewMixing: Bool = false) -> HandSetReturns? {
+        host == nil ? HandSetReturns(stems: stems, outputs: outputs, previewMixing: previewMixing) : nil
     }
 
     /// Saves `pending`, then switches. Only after the operator agreed. A switch while a restore is pending merges into
