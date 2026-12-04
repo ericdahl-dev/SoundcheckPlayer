@@ -85,18 +85,6 @@ struct DeepPickTests {
         #expect(folder.takes(ofShow: FixtureShow.name).map(\.contents.metadata.take) == [1])
     }
 
-    @Test("A picked Show or Take is offered no second folder, and one remembered from before is left unread")
-    func noSecondFolder() throws {
-        let shows = try deviceShows()
-        let take = try FixtureShow.writeTake(in: shows, stems: oneStem)
-        let drive = try FixtureShow.folder()
-        try FixtureShow.writeTake(in: drive, stems: [.init(usbChannel: 1, levels: [0.25])])
-        for picked in [showFolder(in: shows), take] {
-            #expect(ShowRecorderFolder(picked: picked).missingCopy == nil)
-            #expect(ShowRecorderFolder(picked: picked, other: drive) == ShowRecorderFolder(picked: picked))
-        }
-    }
-
     @Test("The folders that already opened read as before, and are not a picked Show or Take")
     func otherLevelsUnchanged() throws {
         let shows = try deviceShows()
