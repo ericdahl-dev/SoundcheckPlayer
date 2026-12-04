@@ -56,7 +56,7 @@ export const STEPS: Step[] = [
   },
   {
     name: "Set up the Mixer.",
-    text: 'In Settings, under the Mixer\'s heading ("X-Air mixer (XR18, MR18)", or "Mixer (X-Air; X32 and M32 in testing)" in a beta build), use "Find mixers", "Use the XR18\'s own Wi-Fi (192.168.1.1)", or type the Mixer\'s address. The iPhone or Mac must be on the Mixer\'s network.',
+    text: 'In Settings, under the Mixer\'s heading ("X-Air mixer (XR18, MR18)", or "Mixer (XR18, MR18; X32 and M32 in testing)" in a beta build), use "Find mixers", "On the XR18\'s own Wi-Fi? Use 192.168.1.1", or type the Mixer\'s address. The iPhone or Mac must be on the Mixer\'s network.',
   },
   {
     name: "Connect to the Mixer's USB port.",
@@ -64,7 +64,7 @@ export const STEPS: Step[] = [
   },
   {
     name: "Press Play.",
-    text: 'The app names the channels it will play on and asks to switch them to USB: "Those channels will play the Stems instead of their inputs until you restore them." Choose "Switch and play", "Play without switching" or "Cancel".',
+    text: 'The app names the channels it will play on and asks to switch them to USB: "Those channels will play the Stems instead of their inputs until you press Restore. Restore shows whenever playback is paused or stopped." Choose "Switch and play", "Play without switching" or "Cancel".',
   },
   {
     name: "Mix.",
@@ -72,7 +72,7 @@ export const STEPS: Step[] = [
   },
   {
     name: "Restore.",
-    text: "When you stop, a banner says which channels are still playing from USB. Restore puts them back the way they were. If the app was closed in between, Restore is offered again the next time it opens. SoundcheckPlayer never changes preamp gain.",
+    text: "When you stop, a banner says which channels are still on USB. Restore puts them back the way they were. If the app was closed in between, Restore is offered again the next time it opens. SoundcheckPlayer never changes preamp gain.",
   },
 ];
 
