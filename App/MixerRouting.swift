@@ -60,7 +60,7 @@ final class MixerRouting {
     static let switchesX32 = X32SwitchAvailability.isAvailableInThisBuild
 
     /// The heading over the Mixer's address. It names the X32 and M32 only where their switch is offered.
-    static let addressHeading = switchesX32 ? "Mixer (X-Air; X32 and M32 in testing)" : "X-Air mixer (XR18, MR18)"
+    static let addressHeading = switchesX32 ? "Mixer (XR18, MR18; X32 and M32 in testing)" : "X-Air mixer (XR18, MR18)"
 
     /// The Mixer at `host`. Where the X32 switch isn't offered, it is asked the X-Air's way on the X-Air's port only,
     /// exactly as before. Where it is offered, whichever family answers there is used. An X32 switch still waiting
