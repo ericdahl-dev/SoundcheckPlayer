@@ -9,6 +9,12 @@ import TakeFile
 public enum PickedAlone: Equatable, Sendable {
     case show(URL, copy: DestinationKind)
     case take(URL, copy: DestinationKind)
+
+    public var copy: DestinationKind {
+        switch self {
+        case .show(_, let copy), .take(_, let copy): copy
+        }
+    }
 }
 
 /// ShowRecorder's Shows in the folder the operator chose (#3, #5), with each Copy found where ShowRecorder writes it. The
@@ -20,9 +26,11 @@ public struct ShowRecorderFolder: Equatable, Sendable {
     public var device: URL?
     /// The folder of the Drive's Show folders, or nil when the folder has none.
     public var drive: URL?
-    /// The Show or Take the operator picked itself, when the folder holds no Shows. It has no second folder (#46): the
-    /// other Copy of one Show or Take can't be matched from a folder of Shows by this rule yet.
+    /// The Show or Take the operator picked itself, when the folder holds no Shows.
     public var alone: PickedAlone?
+    /// The second folder (#46), when it is one Show's folder or one Take's: the Copy the first folder lacks, whatever
+    /// its place says. A second folder that holds Shows is in `device` or `drive`.
+    public var otherAlone: PickedAlone?
 
     public init(device: URL?, drive: URL?) {
         self.device = device
@@ -45,22 +53,27 @@ public struct ShowRecorderFolder: Equatable, Sendable {
     }
 
     /// The Copies in `folder`, with the one it lacks read from `other`, the optional second folder (#46). On an iPhone,
-    /// On My iPhone › ShowRecorder and the Drive are separate places, so each Copy needs its own folder.
+    /// On My iPhone › ShowRecorder and the Drive are separate places, so each Copy needs its own folder. The second
+    /// folder is read at any level the first is (#143): ShowRecorder's folder, its "Shows" folder, a Drive folder, one
+    /// Show or one Take.
     public init(picked folder: URL, other: URL?) {
         self.init(picked: folder)
-        guard let other else { return }
-        switch missingCopy {
-        case .drive: drive = other
+        guard let other, let missing = missingCopy else { return }
+        let second = ShowRecorderFolder(picked: other)
+        switch (second.alone, missing) {
+        case (.show(let show, _), _): otherAlone = .show(show, copy: missing)
+        case (.take(let take, _), _): otherAlone = .take(take, copy: missing)
+        // Show folders right in it, or in its "Shows" folder; a folder with neither is taken as it is, as before.
+        case (nil, .drive): drive = second.drive ?? second.device ?? other
         // The Device copy is in its "Shows" folder, whether the operator chose that or ShowRecorder's folder holding it.
-        case .device: device = ShowRecorderFolder(picked: other).device ?? other
-        case nil: break
+        case (nil, .device): device = second.device ?? other
         }
     }
 
     /// The Copy a second folder would add: the one this folder lacks. Nil when it holds both, or no ShowRecorder Copy
-    /// at all, such as a folder of Stems from a DAW.
+    /// at all, such as a folder of Stems from a DAW. A picked Show or Take lacks the Copy it isn't (#143).
     public var missingCopy: DestinationKind? {
-        switch (device, drive) {
+        switch (place(of: .device), place(of: .drive)) {
         case (.some, nil): .drive
         case (nil, .some): .device
         default: nil
@@ -69,20 +82,35 @@ public struct ShowRecorderFolder: Equatable, Sendable {
 
     /// The Shows, read from both Copies. A Show or Take picked itself gives its one Show, or none when it can't play.
     public func shows() -> [ShowSummary] {
-        if let alone { return Self.summary(of: alone).map { [$0] } ?? [] }
+        if alone != nil { return aloneSummary().map { [$0] } ?? [] }
         guard device != nil || drive != nil else { return [] }
         return ShowList.read(device: device ?? Self.nowhere, drive: drive)
     }
 
     /// The Takes of the Show named `name`, each from the Copy best to play (ShowKit's rule: one without Gaps first).
+    /// A picked Take gives that Take only, from whichever Copy is best.
     public func takes(ofShow name: String) -> [ShowTake] {
-        if let alone { return Self.summary(of: alone)?.name == name ? Self.takes(of: alone) : [] }
-        let deviceShow = (device ?? Self.nowhere).appending(path: name, directoryHint: .isDirectory)
-        let driveShow = drive?.appending(path: name, directoryHint: .isDirectory)
+        var only: Int?
+        if let alone {
+            guard aloneShowName == name else { return [] }
+            if case .take(let folder, _) = alone {
+                guard let take = try? TakeMetadata.read(fromTakeFolder: folder) else { return [] }
+                only = take.take
+            }
+        }
+        let deviceTakes = found(.device, show: name)
+        let driveTakes = found(.drive, show: name)
         // The Takes each Copy holds whole: a Device Take kept only as stand-ins (Drive only) isn't a Copy.
-        let onDevice = Set(ShowList.takeMetadata(in: deviceShow).filter { $0.take.standIns == nil }.map(\.take.take))
-        let onDrive = Set(driveShow.map { ShowList.takeMetadata(in: $0).map(\.take.take) } ?? [])
-        return ShowList.takes(deviceShow: deviceShow, driveShow: driveShow).map { take in
+        let onDevice = Set(deviceTakes.filter { $0.take.standIns == nil }.map(\.take.take))
+        let onDrive = Set(driveTakes.map(\.take.take))
+        let contents: [TakeContents]
+        if isTake(.device) || isTake(.drive) {
+            // ShowKit chooses between two Show folders. One Take's folder has no Show folder the app may read.
+            contents = Self.best(device: deviceTakes, drive: driveTakes)
+        } else {
+            contents = ShowList.takes(deviceShow: showFolder(.device, show: name) ?? Self.nowhere, driveShow: showFolder(.drive, show: name))
+        }
+        return contents.filter { only == nil || $0.metadata.take == only }.map { take in
             let other = take.copy == .device ? onDrive : onDevice
             return ShowTake(contents: take, otherCopyHere: other.contains(take.metadata.take))
         }
@@ -91,7 +119,8 @@ public struct ShowRecorderFolder: Equatable, Sendable {
     /// The Takes to list at once when the operator picked one Show or one Take (#143): a Show's Takes, or the one Take.
     /// Empty when it has none that play. Nil for a folder of Shows, which lists its Shows first.
     public func aloneTakes() -> [ShowTake]? {
-        alone.map(Self.takes(of:))
+        guard alone != nil else { return nil }
+        return aloneShowName.map(takes(ofShow:)) ?? []
     }
 
     /// What the list says when the folder gives nothing to play, or nil when it does. `name` is the folder's name, and
@@ -105,11 +134,74 @@ public struct ShowRecorderFolder: Equatable, Sendable {
             guard let metadata = try? TakeMetadata.read(fromTakeFolder: folder) else {
                 return "\(name) is a ShowRecorder Take, but its Take.json can't be read."
             }
-            guard copy == .device, metadata.standIns != nil else { return nil }
+            // With its Drive copy in the second folder, the Take plays from there.
+            guard aloneTakes()?.isEmpty == true, copy == .device, metadata.standIns != nil else { return nil }
             return "\(name) was recorded Drive only, so its Stems are on the Drive. Choose the Take there."
         case nil:
             return shows().isEmpty ? "No Stems or Shows in \(name). Choose your folder of Stems, or ShowRecorder's folder." : nil
         }
+    }
+
+    /// Where one Copy is: a folder of Show folders, one Show's folder or one Take's folder.
+    private enum Place {
+        case shows(URL)
+        case show(URL)
+        case take(URL)
+    }
+
+    private func place(of kind: DestinationKind) -> Place? {
+        for case let picked? in [alone, otherAlone] where picked.copy == kind {
+            switch picked {
+            case .show(let folder, _): return .show(folder)
+            case .take(let folder, _): return .take(folder)
+            }
+        }
+        return (kind == .device ? device : drive).map(Place.shows)
+    }
+
+    private func isTake(_ kind: DestinationKind) -> Bool {
+        if case .take = place(of: kind) { true } else { false }
+    }
+
+    /// The folder of the Show named `name` in one Copy, or nil when that Copy is one Take, another Show or not here. A
+    /// picked Show matches by its folder's name, as in the Show list, or by the Show its Takes name, so a renamed
+    /// folder still matches.
+    private func showFolder(_ kind: DestinationKind, show name: String) -> URL? {
+        switch place(of: kind) {
+        case .shows(let parent):
+            parent.appending(path: name, directoryHint: .isDirectory)
+        case .show(let folder):
+            folder.lastPathComponent == name || ShowList.takeMetadata(in: folder).contains { $0.take.show == name } ? folder : nil
+        case .take, nil:
+            nil
+        }
+    }
+
+    /// The Takes of the Show named `name` that one Copy has here, read only from inside the folders picked. A picked
+    /// Take counts when its `Take.json` names the Show.
+    private func found(_ kind: DestinationKind, show name: String) -> [(folder: URL, take: TakeMetadata)] {
+        if case .take(let folder) = place(of: kind) {
+            guard let take = try? TakeMetadata.read(fromTakeFolder: folder), take.show == name else { return [] }
+            return [(folder, take)]
+        }
+        return showFolder(kind, show: name).map { ShowList.takeMetadata(in: $0) } ?? []
+    }
+
+    /// Each Take from the Copy best to play, by the rule of ShowKit's `ShowList.takes(deviceShow:driveShow:)`: a
+    /// complete or Repaired Copy over one with Gaps, the Device's when both stand the same, and never a Device Take
+    /// that holds only stand-ins. In Take order.
+    private static func best(device: [(folder: URL, take: TakeMetadata)], drive: [(folder: URL, take: TakeMetadata)]) -> [TakeContents] {
+        let order: [CopyOutcome] = [.complete, .repaired, .hasGaps, .repairFailed]
+        func rank(_ outcome: CopyOutcome) -> Int { order.firstIndex(of: outcome) ?? order.count }
+        var best: [Int: TakeContents] = [:]
+        for (kind, found) in [(DestinationKind.device, device), (.drive, drive)] {
+            for (folder, take) in found where !(kind == .device && take.standIns != nil) {
+                let contents = TakeContents(metadata: take, folder: folder, copy: kind, outcome: take.outcome(ofCopy: kind))
+                if let held = best[take.take], rank(held.outcome) <= rank(contents.outcome) { continue }
+                best[take.take] = contents
+            }
+        }
+        return best.values.sorted { $0.metadata.take < $1.metadata.take }
     }
 
     /// Stands for a missing Device copy: ShowKit's reads always take a Device folder, and find nothing here.
@@ -134,48 +226,49 @@ public struct ShowRecorderFolder: Equatable, Sendable {
         return .show(folder, copy: isDeviceShows(above) ? .device : .drive)
     }
 
-    /// The Takes of a Show or Take picked itself, read from that folder only. A Device Take that holds only stand-ins
-    /// (Drive only) isn't a whole Copy, as in ShowKit's rule, so it gives none.
-    private static func takes(of alone: PickedAlone) -> [ShowTake] {
+    /// The name of the Show picked itself, or of the picked Take's Show. A Show is named after its folder, as in the
+    /// Show list. A Take's Show is named from its `Take.json`, since the Show's folder can't be read; nil when that
+    /// can't be read either.
+    private var aloneShowName: String? {
         switch alone {
-        case .show(let folder, let copy):
-            return ShowList.takes(deviceShow: copy == .device ? folder : nowhere, driveShow: copy == .drive ? folder : nil)
-                .map { ShowTake(contents: $0, otherCopyHere: false) }
-        case .take(let folder, let copy):
-            guard let metadata = try? TakeMetadata.read(fromTakeFolder: folder), !(copy == .device && metadata.standIns != nil)
-            else { return [] }
-            let contents = TakeContents(metadata: metadata, folder: folder, copy: copy, outcome: metadata.outcome(ofCopy: copy))
-            return [ShowTake(contents: contents, otherCopyHere: false)]
+        case .show(let folder, _): folder.lastPathComponent
+        case .take(let folder, _): (try? TakeMetadata.read(fromTakeFolder: folder))?.show
+        case nil: nil
         }
     }
 
-    /// The Show of a Show or Take picked itself, in the Show list's terms. A Show is named after its folder, as in the
-    /// Show list. A Take's Show is named from its `Take.json`, since the Show's folder can't be read; with no Take that
-    /// plays there is no Show to list.
-    private static func summary(of alone: PickedAlone) -> ShowSummary? {
-        let takes = takes(of: alone).map(\.contents)
-        let name: String, showFolder: URL, copy: DestinationKind
+    /// The Show of a Show or Take picked itself, in the Show list's terms. With no Take that plays, a picked Take has
+    /// no Show to list.
+    private func aloneSummary() -> ShowSummary? {
+        guard let alone, let name = aloneShowName else { return nil }
+        let takes = takes(ofShow: name).map(\.contents)
+        let showFolder: URL
+        var file: ShowFile?
         switch alone {
-        case .show(let folder, let kind):
-            (name, showFolder, copy) = (folder.lastPathComponent, folder, kind)
-        case .take(let folder, let kind):
-            guard let take = takes.first else { return nil }
-            (name, showFolder, copy) = (take.metadata.show, folder.deletingLastPathComponent(), kind)
+        case .show(let folder, _):
+            showFolder = folder
+            file = ShowFile.read(from: folder)
+        case .take(let folder, _):
+            guard !takes.isEmpty else { return nil }
+            showFolder = folder.deletingLastPathComponent()  // named, never read
         }
         let spans = takes.map { take in
             let seconds = Double(TakeTransport.open(take).lengthFrames) / Double(max(take.sampleRate, 1))
             return (start: take.metadata.startedAt, end: take.metadata.startedAt.addingTimeInterval(seconds))
         }
-        let file = alone == .show(showFolder, copy: copy) ? ShowFile.read(from: showFolder) : nil
         let first = spans.map(\.start).min()
         let start = file?.startedAt ?? first ?? .distantPast
         let order: [CopyOutcome] = [.complete, .repaired, .hasGaps, .repairFailed]
-        let outcome = takes.map(\.outcome).max { (order.firstIndex(of: $0) ?? 0) < (order.firstIndex(of: $1) ?? 0) } ?? .complete
+        func outcome(of kind: DestinationKind) -> CopyOutcome? {
+            guard place(of: kind) != nil else { return nil }
+            return takes.filter { $0.copy == kind }.map(\.outcome)
+                .max { (order.firstIndex(of: $0) ?? 0) < (order.firstIndex(of: $1) ?? 0) } ?? .complete
+        }
         return ShowSummary(
             name: name, folder: showFolder, startedAt: start, takeCount: takes.count,
             duration: spans.map(\.end).max().map { $0.timeIntervalSince(first ?? start) } ?? 0,
-            deviceCopy: copy == .device ? outcome : nil, driveCopy: copy == .drive ? outcome : nil,
-            driveCopyWritten: file?.driveCopyWritten, driveConnected: copy == .drive)
+            deviceCopy: outcome(of: .device), driveCopy: outcome(of: .drive),
+            driveCopyWritten: file?.driveCopyWritten, driveConnected: place(of: .drive) != nil)
     }
 
     private static func isFolder(_ url: URL) -> Bool {
