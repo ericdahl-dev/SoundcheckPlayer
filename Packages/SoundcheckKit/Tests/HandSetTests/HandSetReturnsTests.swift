@@ -1,6 +1,6 @@
 import Testing
 
-@testable import MixerSwitch
+import HandSet
 
 @Suite("Without Mixer Link: the USB returns to set by hand (#9)")
 struct HandSetReturnsTests {
@@ -13,6 +13,11 @@ struct HandSetReturnsTests {
     func stereoPair() {
         #expect(HandSetReturns(stems: [[17, 18], [1], [5, 6]]).lines
             == ["Channel 1", "Channels 5-6, a stereo pair", "Channels 17-18, a stereo pair"])
+    }
+
+    @Test("Two channels not side by side are listed as two, not as a stereo pair (#125)")
+    func notSideBySide() {
+        #expect(HandSetReturns(stems: [[1, 3]]).lines == ["Channels 1 and 3"])
     }
 
     @Test("A channel two Stems share is listed once, and a Stem with no channel adds nothing")

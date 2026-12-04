@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "Playback", targets: ["Playback"]),
         .library(name: "StemFolder", targets: ["StemFolder"]),
         .library(name: "MixerSwitch", targets: ["MixerSwitch"]),
+        .library(name: "HandSet", targets: ["HandSet"]),
         .library(name: "ShowTakes", targets: ["ShowTakes"]),
         .library(name: "PlayerLayout", targets: ["PlayerLayout"]),
     ],
@@ -31,9 +32,13 @@ let package = Package(
         // Switching the Mixer's inputs to USB and back, confirmed by reading the Mixer again (#8; UX review,
         // 2026-12-02: a Restore that never reached the Mixer used to look done).
         // MixerLink needs Apple's Network framework, so on Linux these build empty and their tests run in macOS CI.
-        .target(name: "MixerSwitch", dependencies: [.product(name: "MixerLink", package: "ShowKit", condition: .when(platforms: apple))]),
+        .target(name: "MixerSwitch", dependencies: ["HandSet", .product(name: "MixerLink", package: "ShowKit", condition: .when(platforms: apple))]),
         .testTarget(name: "MixerSwitchTests",
                     dependencies: ["MixerSwitch", .product(name: "MixerLink", package: "ShowKit", condition: .when(platforms: apple))]),
+        // Which USB returns the operator sets by hand with no Mixer Link (#9): one rule for the start notice and the
+        // Mixer sheet, so the two always agree (#125). Pure, so it builds and is tested anywhere.
+        .target(name: "HandSet"),
+        .testTarget(name: "HandSetTests", dependencies: ["HandSet", "PlayerLayout"]),
         // ShowRecorder's Takes as PlaybackItems (#5): which Copy plays, its Stems on their USB returns, and the Gaps that
         // play as silence, said in plain words.
         .target(name: "ShowTakes", dependencies: [
@@ -49,7 +54,7 @@ let package = Package(
         // How the player screen lays out Stem names on its meters (#53), on top of ShowKit's `MeterLaneLayout` and
         // `SourceNameLines`, and what its header, chips and transport show (#67). Pure, so each choice is tested without
         // a screen. Meters needs SwiftUI, so Apple platforms only.
-        .target(name: "PlayerLayout", dependencies: ["Playback", .product(name: "Meters", package: "ShowKit", condition: .when(platforms: apple))]),
+        .target(name: "PlayerLayout", dependencies: ["HandSet", "Playback", .product(name: "Meters", package: "ShowKit", condition: .when(platforms: apple))]),
         .testTarget(name: "PlayerLayoutTests",
                     dependencies: ["PlayerLayout", .product(name: "Meters", package: "ShowKit", condition: .when(platforms: apple))]),
         // Fixtures are read from disk by path (#filePath), not bundled.
