@@ -31,8 +31,14 @@ public enum SwitchWording {
     public static let ownSpeaker =
         "This device isn't connected to the mixer over USB, so nothing on the mixer was switched."
 
-    /// A switch refused because an earlier one, still pending, can't take it in (`SwitchResult.restoreFirst`).
+    /// A switch refused because an earlier one, still pending, can't take it in (`InputSwitchResult.restoreFirst`).
     public static let restoreFirst = "Inputs are still switched from before. Restore them first."
+
+    /// A switch held back because a Restore is still pending on the Mixer at `host`, another address than the one
+    /// set up now (#64).
+    public static func otherMixerNote(_ host: String) -> String {
+        "Inputs on the mixer at \(host) are still switched. Restore them first."
+    }
 
     /// Every input `routing` lists, whatever it was to be set to: "Channels 1-4 and the aux return", "Channel 7". An
     /// X32's or M32's block is named by its 8 inputs. `summary` alone names only the inputs going on USB, so what a
@@ -52,26 +58,27 @@ public enum SwitchWording {
 
     /// Why the last Restore didn't go through, for the Restore banner: the inputs that didn't go back, by name (#134),
     /// or the Mixer at `host` that didn't answer. Nil when it went through. A Restore is never refused (#64).
-    public static func restoreProblem(_ result: SwitchResult?, host: String) -> String? {
+    /// `unreachable` reads the same whatever reason the module gives (#121).
+    public static func restoreProblem(_ result: InputSwitchResult?, host: String) -> String? {
         switch result {
         case .notConfirmed(let off): "\(inputs(off)) didn't go back. Check the mixer, then press Restore again."
         case .unreachable: "Couldn't reach the mixer at \(host). Join its network, then press Restore again."
         case .trimsNotConfirmed(let off): "\(trims(off)) didn't go back. Check the mixer, then press Restore again."
-        case .confirmed, .otherMixerPending, .restoreFirst, .blocksOnly, nil: nil
+        case .confirmed, .otherMixerPending, .restoreFirst, .blocksOnly, .noTrims, nil: nil
         }
     }
 
     /// How the Mixer sheet's last change went, when it didn't go through: the inputs that didn't switch, to USB or
     /// back to their preamps (#134), and the rest. Nil when it did.
-    @MainActor  // `SwitchSession.otherMixerNote` is the session's
-    public static func inputsProblem(_ result: SwitchResult?, host: String) -> String? {
+    public static func inputsProblem(_ result: InputSwitchResult?, host: String) -> String? {
         switch result {
         case .notConfirmed(let off): "\(inputs(off)) didn't switch. Check them on the mixer."
         case .trimsNotConfirmed(let off): "\(trims(off)) didn't change. Check them on the mixer."
         case .unreachable: "Couldn't reach the mixer at \(host). Join its network, then try again."
-        case .otherMixerPending(let other): SwitchSession.otherMixerNote(other)
+        case .otherMixerPending(let other): otherMixerNote(other)
         case .restoreFirst: restoreFirst
         case .blocksOnly: blocksOnly
+        case .noTrims: noTrims
         case .confirmed, nil: nil
         }
     }
@@ -79,5 +86,8 @@ public enum SwitchWording {
     /// The Mixer sheet on an X32 or M32, in place of its inputs: no switch per input, and no USB trims.
     public static let blocksOnly = "This mixer switches its inputs in blocks of 8, when you press Play. "
         + "They can't be set one by one here, and it has no USB trims to set."
+
+    /// "Set all USB trims to 0 dB" on a Mixer that has none (`InputSwitchResult.noTrims`, #121): nothing was changed.
+    public static let noTrims = "This mixer has no USB trims to set."
 }
 #endif

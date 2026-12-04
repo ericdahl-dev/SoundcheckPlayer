@@ -8,22 +8,23 @@ import StemFolder
 /// only where `X32SwitchAvailability` offers it, an X32 or M32 by blocks of 8 (#104): not yet confirmed on a real X32
 /// or M32, checked against fakes and the simulator scene only.
 ///
-/// Nothing is sent before the operator agrees. The switch itself, saved and confirmed, is MixerSwitch's SwitchSession
-/// (#34); this keeps the address, Find Mixers and the wording.
+/// Nothing is sent before the operator agrees. The switch itself, saved and confirmed, is ShowKit's Input Switch
+/// module (#121); this keeps the address, Find Mixers and the wording.
 @MainActor
 @Observable
 final class MixerRouting {
-    /// What a switch changed, kept until it's restored. Same stored form as before MixerSwitch.
-    typealias Pending = PendingSwitch
+    /// What a switch changed, kept until it's restored: the module's Restore record, in the stored form the app has
+    /// always saved.
+    typealias Pending = InputSwitchRecord
 
     var address: String {
         didSet {
             UserDefaults.standard.set(address, forKey: Self.addressKey)
-            session.host = address.isEmpty ? nil : address
+            inputSwitch.host = address.isEmpty ? nil : address
         }
     }
-    var pending: Pending? { session.pending }
-    private let session: SwitchSession
+    var pending: Pending? { inputSwitch.pending }
+    private let inputSwitch: InputSwitch
     /// Play on a Take or a folder of Stems, through this session's Mixer (#32).
     let flow: StartFlow
     private(set) var found: [FoundMixer] = []
@@ -32,17 +33,17 @@ final class MixerRouting {
     private(set) var message: String?
     /// How the last Find mixers went, kept apart from switch results.
     private(set) var searchMessage: String?
-    /// Why the last restore didn't go through, shown on the restore banner until it does. From the session, which
+    /// Why the last restore didn't go through, shown on the restore banner until it does. From the module, which
     /// clears it on a new switch (#36).
     var restoreProblem: String? {
         guard let pending else { return nil }
-        return SwitchWording.restoreProblem(session.restoreProblem, host: pending.host)
+        return SwitchWording.restoreProblem(inputSwitch.restoreProblem, host: pending.host)
     }
     private(set) var isRestoring = false
 
     /// The restore banner's line: what's still on USB, or, after only Mixer sheet changes to AD or the trims (#76),
     /// that they were changed. "On USB", not "playing from USB": the banner shows while nothing plays (UX-10).
-    static func pendingLine(_ pending: PendingSwitch) -> String {
+    static func pendingLine(_ pending: Pending) -> String {
         let summary = pending.change.summary
         guard summary != "Nothing" else { return "Inputs or USB trims were changed on the mixer." }
         return "\(summary) \(ChannelWording.isPlural(summary) ? "are" : "is") still on USB."
@@ -62,25 +63,18 @@ final class MixerRouting {
     /// The heading over the Mixer's address. It names the X32 and M32 only where their switch is offered.
     static let addressHeading = switchesX32 ? "Mixer (XR18, MR18; X32 and M32 in testing)" : "X-Air mixer (XR18, MR18)"
 
-    /// The Mixer at `host`. Where the X32 switch isn't offered, it is asked the X-Air's way on the X-Air's port only,
-    /// exactly as before. Where it is offered, whichever family answers there is used. An X32 switch still waiting
-    /// for its Restore is also asked that way in any build, so an update can't leave it without one.
-    private static func mixer(at host: String) -> any USBReturnControl {
-        let endpoint = MixerEndpoint(host: host, port: xAirPort)
-        if switchesX32 || DefaultsStore().load()?.change.inputBlocks != nil { return DetectingMixerDriver(endpoint: endpoint) }
-        return XAirDriver(endpoint: endpoint)
-    }
-
     init() {
         // Mixer Link stays off until a Mixer is set up (#32); an address saved before then is kept.
         let address = UserDefaults.standard.string(forKey: Self.addressKey) ?? ""
         self.address = address
-        let session = SwitchSession(host: address.isEmpty ? nil : address, store: DefaultsStore()) { host in
-            Self.mixer(at: host)
-        }
-        session.switchesBlocks = Self.switchesX32
-        self.session = session
-        flow = StartFlow(session: session)
+        // The module finds the Mixer at the address and talks to it with the Mixer Link's drivers. Which families it
+        // asks is its rule now (#121), the one this file had: where the X32 switch isn't offered, only an X-Air, on
+        // the X-Air's port; where it is, whichever family answers. An X32 switch still waiting for its Restore is
+        // asked of whichever family answers in any build, so an update can't leave it without one.
+        let inputSwitch = InputSwitch(host: address.isEmpty ? nil : address, store: PendingRestoreStore(), port: Self.xAirPort)
+        inputSwitch.switchesBlocks = Self.switchesX32
+        self.inputSwitch = inputSwitch
+        flow = StartFlow(inputSwitch: inputSwitch)
     }
 
     /// The Mixer sheet's inputs (#76), as last read; empty until read, or when the Mixer didn't answer.
@@ -102,25 +96,30 @@ final class MixerRouting {
         guard !address.isEmpty else { inputs = []; return }
         isBusyWithInputs = true
         defer { isBusyWithInputs = false }
-        // Where the X32 switch is offered, see which family answers before anything is asked the X-Air's way. No
-        // answer is read as an X-Air, as before.
-        var isX32 = false
-        if Self.switchesX32 {
-            let answering = DetectingMixerDriver(endpoint: MixerEndpoint(host: address, port: Self.xAirPort))
-            _ = try? await answering.identify()
-            isX32 = answering.family == .x32
+        func unreachable() {
+            inputs = []
+            inputsNote = "Couldn't reach the mixer at \(address). Join its network, then open this again."
         }
-        switchesInBlocks = isX32
-        if isX32 {
+        // The module says what the Mixer at the address can do (#121), before anything is asked the X-Air's way.
+        guard case .success(let capabilities)? = await inputSwitch.capabilities() else {
+            switchesInBlocks = false
+            return unreachable()
+        }
+        // An X32 or M32 is said to switch in blocks only where this build offers that. Elsewhere it is asked only
+        // while its switch from an earlier build waits for a Restore, and the sheet reads as it did then.
+        switchesInBlocks = capabilities.switching == .perBlock && Self.switchesX32
+        if switchesInBlocks {
             inputs = []
             inputsNote = SwitchWording.blocksOnly
             return
         }
+        // Names, AD gain and each input's source and trim are read the X-Air's way: the module has no call for them.
         let mixer = XAirDriver(endpoint: MixerEndpoint(host: address, port: Self.xAirPort))
-        guard let sources = try? await mixer.usbReturns(), let trims = try? await mixer.usbTrims() else {
-            inputs = []
-            inputsNote = "Couldn't reach the mixer at \(address). Join its network, then open this again."
-            return
+        guard capabilities.switching == .perInput, let sources = try? await mixer.usbReturns() else { return unreachable() }
+        var trims = USBReturnTrims()
+        if capabilities.hasTrims {
+            guard let answered = try? await mixer.usbTrims() else { return unreachable() }
+            trims = answered
         }
         let names = (try? await mixer.sources(usbChannelCount: 18)) ?? []
         func name(_ routedFrom: String) -> String? {
@@ -147,14 +146,18 @@ final class MixerRouting {
 
     /// "All to USB" and "All to AD".
     func setAllSources(toUSB: Bool) async {
-        await changeInputs(MixerSwitch.allInputs(onUSB: toUSB))
+        guard !isBusyWithInputs else { return }
+        isBusyWithInputs = true
+        let result = await inputSwitch.setAllSources(onUSB: toUSB)
+        isBusyWithInputs = false
+        await finishInputs(result)
     }
 
     /// "Set all USB trims to 0 dB": only the USB trims, saved for Restore.
     func setAllUSBTrimsToZero() async {
         guard !isBusyWithInputs else { return }
         isBusyWithInputs = true
-        let result = await session.setAllUSBTrimsToZero()
+        let result = await inputSwitch.setAllUSBTrimsToZero()
         isBusyWithInputs = false
         await finishInputs(result)
     }
@@ -162,14 +165,15 @@ final class MixerRouting {
     private func changeInputs(_ wanted: USBReturnRouting) async {
         guard !isBusyWithInputs else { return }
         isBusyWithInputs = true
-        let result = await session.setSources(wanted)
+        let result = await inputSwitch.setSources(wanted)
         isBusyWithInputs = false
         await finishInputs(result)
     }
 
-    private func finishInputs(_ result: SwitchResult?) async {
+    private func finishInputs(_ result: InputSwitchResult?) async {
         inputsNote = SwitchWording.inputsProblem(result, host: address)
-        if result != .unreachable { await readInputs() }
+        if case .unreachable = result { return }
+        await readInputs()
     }
 
     /// Puts back what the last switch changed, exactly as it was read.
@@ -178,8 +182,8 @@ final class MixerRouting {
         isRestoring = true
         defer { isRestoring = false }
         message = nil
-        // Not confirmed or unreachable: the session keeps the offer, with the reason in `restoreProblem`.
-        if await session.restore() == .confirmed {
+        // Not confirmed or unreachable: the module keeps the offer, with the reason in `restoreProblem`.
+        if await inputSwitch.restore() == .confirmed {
             let summary = pending.change.summary
             let plural = ChannelWording.isPlural(summary)
             message = summary == "Nothing" || !pending.trimChange.isEmpty
@@ -190,7 +194,7 @@ final class MixerRouting {
 
     /// Forgets a pending restore without sending anything (the operator put the inputs back themselves).
     func forgetPending() {
-        session.forget()
+        inputSwitch.forget()
     }
 
     func findMixers() async {
@@ -220,19 +224,4 @@ struct MixerInput: Identifiable, Equatable {
     let trimDb: Double?
     /// Shown only: never written.
     let adGainDb: Double?
-}
-
-/// The pending switch in UserDefaults, under the same key and JSON form as before #34.
-private struct DefaultsStore: PendingSwitchStore {
-    private static let key = "pendingRestore"
-
-    func load() -> PendingSwitch? {
-        UserDefaults.standard.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(PendingSwitch.self, from: $0) }
-    }
-
-    func save(_ pending: PendingSwitch) {
-        if let data = try? JSONEncoder().encode(pending) { UserDefaults.standard.set(data, forKey: Self.key) }
-    }
-
-    func clear() { UserDefaults.standard.removeObject(forKey: Self.key) }
 }
