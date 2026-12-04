@@ -120,6 +120,8 @@ struct PlayerScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         #else
         .navigationBarBackButtonHidden()
+        // The output can be checked and changed from the player too, not only from the list (UX-28).
+        .toolbar { OutputMenu(outputs: player.outputs) }
         #endif
         // A Folder of Stems' channels load after the screen appears: the idle grid is sized again when they do, so its
         // lanes and channel numbers show before Play (UX-12).
