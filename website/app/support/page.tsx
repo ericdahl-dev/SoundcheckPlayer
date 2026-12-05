@@ -3,9 +3,9 @@ import { metadata as siteMetadata } from "@/app/layout";
 import { ChatButton } from "@/components/ChatButton";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { FAQ, type FaqEntry } from "@/lib/faq";
+import { type FaqEntry, supportFaq } from "@/lib/faq";
 import { pageMetadata } from "@/lib/pageMetadata";
-import { CONTACT_EMAIL, SITE_NAME, SUPPORT_CONTACT_URL } from "@/lib/site";
+import { CONTACT_EMAIL, SITE_NAME, SUPPORT_CONTACT_URL, TESTFLIGHT_URL, betaCta } from "@/lib/site";
 import { jsonLdText, supportFaqJsonLd } from "@/lib/structuredData";
 
 // /support: the app's support address. A short FAQ (lib/faq.ts, only what is true today) and one contact, which
@@ -33,6 +33,14 @@ function Paragraph({ text, link }: { text: string; link?: FaqEntry["link"] }) {
 }
 
 export default function SupportPage() {
+  return <SupportView />;
+}
+
+// The page for a given TestFlight link (TESTFLIGHT_URL by default), so the tests can see it with none. "How do I get
+// it?" carries the one way to get the beta: the TestFlight link while there is one, so the sign-up line under the
+// questions shows only while there isn't.
+export function SupportView({ testflightUrl = TESTFLIGHT_URL }: { testflightUrl?: string | null }) {
+  const faq = supportFaq(testflightUrl);
   return (
     <>
       {/* For search engines: the questions below as FAQPage data, built from the same list (lib/faq.ts). */}
@@ -49,7 +57,7 @@ export default function SupportPage() {
             </p>
 
             <h2 id="questions">Common questions</h2>
-            {FAQ.map((entry) => (
+            {faq.map((entry) => (
               <div key={entry.id} className="faq-entry">
                 <h3 id={entry.id}>{entry.question}</h3>
                 {entry.answer.map((paragraph) => (
@@ -57,9 +65,11 @@ export default function SupportPage() {
                 ))}
               </div>
             ))}
-            <p>
-              The sign-up for the beta is <a href="/#beta">on the home page</a>.
-            </p>
+            {!betaCta(testflightUrl).testflight && (
+              <p>
+                The sign-up for the beta is <a href="/#beta">on the home page</a>.
+              </p>
+            )}
           </div>
         </section>
 

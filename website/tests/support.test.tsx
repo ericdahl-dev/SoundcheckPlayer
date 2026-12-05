@@ -1,4 +1,4 @@
-import SupportPage, { metadata } from "@/app/support/page";
+import SupportPage, { SupportView, metadata } from "@/app/support/page";
 import { FAQ, supportFaq } from "@/lib/faq";
 import { bubbleVisible } from "@/lib/chat";
 import { CONTACT_EMAIL, SUPPORT_CONTACT_URL } from "@/lib/site";
@@ -95,6 +95,15 @@ describe("the support page", () => {
     const fallback = supportFaq(null).find((e) => e.id === "get");
     expect(fallback?.answer.join(" ")).toMatch(/Leave your email on the home page/);
     expect(fallback?.link).toEqual({ text: "Leave your email on the home page", href: "/#beta" });
+  });
+
+  // With the public beta open, the page points one way: the answer's TestFlight link, not also a sign-up line.
+  it("says where to get the beta once: no sign-up line while there is a TestFlight link", () => {
+    expect(page.text).not.toMatch(/The sign-up for the beta is on the home page/);
+    expect(page.hrefs.filter((h) => h === "/#beta")).toHaveLength(0);
+    const signupOnly = renderPage(<SupportView testflightUrl={null} />);
+    expect(signupOnly.text).toMatch(/The sign-up for the beta is on the home page\./);
+    expect(signupOnly.main).not.toContain("testflight.apple.com");
   });
 
   it("lists CAF with the other formats, as the guide and the home page do", () => {

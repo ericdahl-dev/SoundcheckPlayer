@@ -9,7 +9,7 @@
 // - No price: none is decided.
 // - Keep it in step with the home page (app/page.tsx) and /llms.txt (lib/llms.ts).
 
-import { TESTFLIGHT_URL, betaCta } from "@/lib/site";
+import { AUDIO_FORMATS, TESTFLIGHT_URL, betaCta } from "@/lib/site";
 
 // `link`, when set, is a link the page draws around those exact words of the answer; the text stays the same.
 export type FaqEntry = { id: string; question: string; answer: string[]; link?: { text: string; href: string } };
@@ -33,7 +33,7 @@ export function supportFaq(testflightUrl: string | null = TESTFLIGHT_URL): FaqEn
       id: "formats",
       question: "Which audio files can it play?",
       answer: [
-        "A Take recorded with ShowRecorder, or a Folder of Stems, such as a multitrack export from a DAW, in WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3, at any common sample rate.",
+        `A Take recorded with ShowRecorder, or a Folder of Stems, such as a multitrack export from a DAW, in ${AUDIO_FORMATS}, at any common sample rate.`,
         "If the files are at a different sample rate from the Mixer, SoundcheckPlayer converts them as it plays. It does not change the Mixer's sample rate.",
       ],
     },
