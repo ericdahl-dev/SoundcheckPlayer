@@ -1,5 +1,6 @@
 import { Arrow } from "@/components/SiteHeader";
 import { type Campaign, SITE_NAME, TESTFLIGHT_URL, betaCta, showRecorderLink } from "@/lib/site";
+import { GUIDE_PAGES } from "@/lib/guideLinks";
 
 // The close and the footer as one last screen, the kit's footer.closing (close-word and footer-dark, dealt):
 // row 1 asks for Get the beta once more, then the name set across the page; row 2 the links and the legal lines. `campaign` tags its showrecorder.app link with the page it is
@@ -60,11 +61,18 @@ export function SiteFooter({ campaign, home = false }: { campaign: Campaign; hom
                 </ul>
               </div>
               <div className="footer__col">
+                <h3>Guides</h3>
+                <ul className="footer-links">
+                  {GUIDE_PAGES.map((g) => (
+                    <li key={g.href}>
+                      <a href={g.href}>{g.footer}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="footer__col">
                 <h3>Help</h3>
                 <ul className="footer-links">
-                  <li>
-                    <a href="/virtual-soundcheck">Virtual soundcheck guide</a>
-                  </li>
                   <li>
                     <a href="/support">Support</a>
                   </li>
@@ -78,7 +86,7 @@ export function SiteFooter({ campaign, home = false }: { campaign: Campaign; hom
           <div className="footer__legal">
             <p className="legal">
               {SITE_NAME} is not affiliated with or endorsed by Behringer, Midas or Music Tribe. X Air, XR18, MR18,
-              X32 and M32 are trademarks of their owners and are named only to describe compatibility.
+              X32, M32 and WING are trademarks of their owners and are named only to describe compatibility.
             </p>
             <p className="legal">Copyright 2026 Eric Dahl</p>
           </div>

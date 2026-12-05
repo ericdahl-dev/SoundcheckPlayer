@@ -1,4 +1,5 @@
 import { SITE_NAME, betaCta } from "@/lib/site";
+import { GUIDE_PAGES } from "@/lib/guideLinks";
 
 const Chev = () => (
   <svg className="chev" viewBox="0 0 12 12" aria-hidden="true">
@@ -17,7 +18,8 @@ export const Arrow = () => (
 export type Current = "home" | "guide" | "support" | "privacy";
 
 // The header on every page: the kit's fixed nav bar (nav-mega, dealt). The name, four words, and Get the beta. "App"
-// opens a panel of the home page's sections and the guide; a click on it goes to the first of them. On the home page
+// opens a panel of the home page's sections and the guide; a click on it goes to the first of them. "Guides" opens a
+// panel of every guide page (GUIDE_PAGES), by Mixer and the others; a click on it goes to the main guide. On the home page
 // the links are #ids; on another page they lead back to the home page's sections. Get the beta goes to TestFlight
 // (or the sign-up, while there is no public link) and is counted as join_beta_clicked.
 export function SiteHeader({ current = "home" }: { current?: Current }) {
@@ -64,7 +66,7 @@ export function SiteHeader({ current = "home" }: { current?: Current }) {
                     Other Mixers<span>A list to set by hand</span>
                   </a>
                   <a href="/virtual-soundcheck">
-                    The guide<span>Step by step with an XR18</span>
+                    The guide<span>Step by step, for USB Mixers</span>
                   </a>
                 </div>
                 <a className="menu-card span-3 start-10" href="/virtual-soundcheck">
@@ -90,8 +92,30 @@ export function SiteHeader({ current = "home" }: { current?: Current }) {
           </div>
           <div className="nav__item">
             <a className="nav__link" href="/virtual-soundcheck" aria-current={current === "guide" ? "page" : undefined}>
-              Guide
+              Guides <Chev />
             </a>
+            <div className="nav__menu">
+              <div className="wrap grid">
+                <div className="menu-col span-3">
+                  <p className="t-label">By Mixer</p>
+                  {GUIDE_PAGES.filter((g) => g.group === "mixer").map((g) => (
+                    <a key={g.href} href={g.href}>
+                      {g.text}
+                      <span>{g.menu}</span>
+                    </a>
+                  ))}
+                </div>
+                <div className="menu-col span-3">
+                  <p className="t-label">Guides</p>
+                  {GUIDE_PAGES.filter((g) => g.group === "guide").map((g) => (
+                    <a key={g.href} href={g.href}>
+                      {g.text}
+                      <span>{g.menu}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
           <div className="nav__item">
             <a className="nav__link" href="/support" aria-current={current === "support" ? "page" : undefined}>

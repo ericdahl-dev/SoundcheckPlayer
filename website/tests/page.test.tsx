@@ -19,6 +19,13 @@ const text = html
   .replace(/&amp;/g, "&")
   .replace(/\s+/g, " ");
 const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+// The page's own words, without the header's and footer's menus (which list every guide by Mixer).
+const mainText = (html.match(/<main[\s\S]*?<\/main>/)?.[0] ?? "")
+  .replace(/<script[\s\S]*?<\/script>/g, " ")
+  .replace(/<[^>]+>/g, " ")
+  .replace(/&#x27;|&apos;/g, "'")
+  .replace(/&amp;/g, "&")
+  .replace(/\s+/g, " ");
 
 describe("the landing page", () => {
   it("says what the app is in the heading", () => {
@@ -68,7 +75,7 @@ describe("the landing page", () => {
     expect(text).toMatch(/1-12 on USB/);
     expect(text).toMatch(/mini player/i);
     expect(text).toMatch(/Gaps/);
-    for (const sentence of text.split(/(?<=[.?])\s+/).filter((s) => /X32|M32/.test(s) && !/trademarks/.test(s))) {
+    for (const sentence of mainText.split(/(?<=[.?])\s+/).filter((s) => /X32|M32/.test(s) && !/trademarks/.test(s))) {
       // Only an iPhone or iPad beta switches one: a Mac can't tell it is a TestFlight build (TestFlightBuild.isThisBuild).
       expect(sentence).toMatch(/iPhone and iPad beta|in testing/);
     }

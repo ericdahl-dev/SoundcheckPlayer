@@ -133,11 +133,11 @@ describe("the virtual soundcheck guide", () => {
     for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
     // Other Mixers appear only as links to their own guides (Eric, 2026-12-05: the WING guide, hand-set list only).
     expect(page.text).not.toMatch(/Allen|Soundcraft|PreSonus|Mackie/i);
-    for (const sentence of page.text.split(/(?<=[.?])\s+/).filter((s) => /WING/.test(s))) {
+    for (const sentence of page.mainText.split(/(?<=[.?])\s+/).filter((s) => /WING/.test(s))) {
       expect(sentence).toMatch(/WING: the hand-set list/);
     }
     // The X32 and M32 appear only in the footer's trademark line and as the beta build's (X32SwitchAvailability).
-    for (const sentence of page.text.split(/(?<=[.?)])\s+/).filter((s) => /X32|M32/.test(s))) {
+    for (const sentence of page.mainText.split(/(?<=[.?)])\s+/).filter((s) => /X32|M32/.test(s))) {
       expect(sentence).toMatch(/trademarks of their owners|in testing|in the iPhone and iPad beta/);
     }
     expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version/i);
