@@ -9,7 +9,7 @@ export type PageDate = { lastModified: string; sources: string[]; fingerprint: s
 
 export const PAGE_DATES: Record<string, PageDate> = {
   "/": {
-    lastModified: "2026-12-04",
+    lastModified: "2026-12-05",
     sources: [
       "app/page.tsx",
       "components/BetaSignup.tsx",
@@ -18,7 +18,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/questions.ts",
       "lib/screenshots.ts",
     ],
-    fingerprint: "714c49203068fd3a",
+    fingerprint: "6ff85a9cbd2153ef",
   },
   "/privacy": {
     lastModified: "2026-12-03",
@@ -57,7 +57,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/screenshots.ts",
       "lib/virtualSoundcheck.ts",
     ],
-    fingerprint: "f0f063a36d470689",
+    fingerprint: "2f320a5ac699f3b1",
   },
   "/virtual-soundcheck/x32": {
     lastModified: "2026-12-05",
@@ -72,7 +72,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/screenshots.ts",
       "lib/virtualSoundcheck.ts",
     ],
-    fingerprint: "4360f262e90b4575",
+    fingerprint: "78726613de677a39",
   },
 };
 

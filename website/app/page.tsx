@@ -189,7 +189,7 @@ export default function Home() {
                   </li>
                   <li>
                     <span className="rows__name">X32 and M32</span>
-                    <p>In the beta: switched in blocks of 8 inputs. Not yet run on a real desk.</p>
+                    <p>In the iPhone and iPad beta: switched in blocks of 8 inputs. Not yet run on a real desk.</p>
                   </li>
                   <li>
                     <span className="rows__name">Other Mixers</span>

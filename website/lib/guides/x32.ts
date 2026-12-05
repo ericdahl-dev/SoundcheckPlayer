@@ -8,8 +8,9 @@ import { CHOOSE_FOLDER_STEP, MIX_STEP, PICK_STEP } from "@/lib/virtualSoundcheck
 // - Today the app shows the hand-set list for these desks, and you switch the card blocks on the desk yourself.
 // - Switching an X32 or M32 is in the iPhone and iPad beta only: X32SwitchAvailability is Debug and TestFlight (#104),
 //   and TestFlightBuild.isThisBuild reads the receipt on iOS only (false on a Mac), so a Mac beta shows the hand-set
-//   list. Every mention of the beta says "iPhone and iPad". It has been checked against fakes and the simulator scene, never a real desk. Every mention says so. Nothing on this page has
-//   been run on a real X32 or M32, so nothing here is called tested.
+//   list. Every mention of the beta says "iPhone and iPad". It has been checked against fakes and the simulator
+//   scene, never a real desk, and every mention says so. Nothing on this page has been run on a real X32 or M32, so
+//   nothing here is called tested.
 // - App words are quoted from the app: App/PlayerScreen.swift ("Set these to USB on the mixer"),
 //   App/MixerRouting.swift (`addressHeading`), Packages/SoundcheckKit/Sources/MixerSwitch/SwitchWording.swift
 //   (`detail` for a block switch).
@@ -99,7 +100,7 @@ export const X32_GUIDE: Guide = {
       heading: "Switching in the iPhone and iPad beta",
       paragraphs: [
         'In the iPhone and iPad beta, SoundcheckPlayer can switch an X32 or M32 itself. In Settings, the Mixer\'s heading reads "Mixer (XR18, MR18; X32 and M32 in testing)". Type the desk\'s address there, and when you press Play the app asks first: "This mixer switches its inputs in blocks of 8. Every channel named here switches, also the ones nothing plays on, and takes USB instead of its input until you press Restore." Restore puts the blocks back.',
-        "This switching has not been run on a real X32 or M32 yet, only against a simulated desk. Until it has, the hand-set list is the sure way. On a Mac, the beta shows the hand-set list, the same as the App Store app.",
+        "This switching has not been run on a real X32 or M32 yet, only against a simulated desk. Until it has, the hand-set list is the sure way. On a Mac, the beta shows the hand-set list.",
       ],
     },
     {
