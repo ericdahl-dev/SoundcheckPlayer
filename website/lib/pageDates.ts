@@ -31,15 +31,33 @@ export const PAGE_DATES: Record<string, PageDate> = {
     fingerprint: "d76548c193be6943",
   },
   "/virtual-soundcheck": {
-    lastModified: "2026-12-04",
+    lastModified: "2026-12-05",
     sources: [
       "app/virtual-soundcheck/page.tsx",
+      "components/GuidePage.tsx",
       "components/GuideStep.tsx",
+      "components/Rich.tsx",
       "components/Screenshot.tsx",
+      "lib/guide.ts",
       "lib/screenshots.ts",
       "lib/virtualSoundcheck.ts",
     ],
-    fingerprint: "c2a08dbf4da58fb5",
+    fingerprint: "b3ea6b8608ccb787",
+  },
+  "/virtual-soundcheck/xr18": {
+    lastModified: "2026-12-05",
+    sources: [
+      "app/virtual-soundcheck/xr18/page.tsx",
+      "components/GuidePage.tsx",
+      "components/GuideStep.tsx",
+      "components/Rich.tsx",
+      "components/Screenshot.tsx",
+      "lib/guide.ts",
+      "lib/guides/xr18.ts",
+      "lib/screenshots.ts",
+      "lib/virtualSoundcheck.ts",
+    ],
+    fingerprint: "00993b9bc38d7018",
   },
 };
 

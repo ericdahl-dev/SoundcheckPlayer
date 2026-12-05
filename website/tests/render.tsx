@@ -12,6 +12,8 @@ export function renderPage(page: React.ReactElement) {
     .replace(/<[^>]+>/g, " ")
     .replace(/&#x27;|&apos;/g, "'")
     .replace(/&quot;/g, '"')
+    .replace(/&gt;/g, ">")
+    .replace(/&lt;/g, "<")
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ");
   const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));

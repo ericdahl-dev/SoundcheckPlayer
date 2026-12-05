@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import type { Metadata } from "next";
+import sitemap from "@/app/sitemap";
+import { type Guide, guideFaqJsonLd, guideHowToJsonLd, plain } from "@/lib/guide";
+import { llmsTxt } from "@/lib/llms";
+import { PAGE_DATES } from "@/lib/pageDates";
+import { expectNoInventedClaims, renderPage } from "./render";
+
+// The checks every guide under /virtual-soundcheck shares (lib/guides/*.ts, drawn by components/GuidePage.tsx). Each
+// guide's own test file calls this, then checks its own facts.
+export function describeGuide(
+  { guide, page: element, metadata, campaign }: { guide: Guide; page: React.ReactElement; metadata: Metadata; campaign: string },
+) {
+  const page = renderPage(element);
+  const blocks = [...page.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) =>
+    JSON.parse(m[1]),
+  );
+  const howTo = blocks.find((block) => block["@type"] === "HowTo");
+  const faqPage = blocks.find((block) => block["@type"] === "FAQPage");
+
+  describe(`the guide at ${guide.path}`, () => {
+    it("renders one H1, its title, which says virtual soundcheck", () => {
+      expect(page.html.match(/<h1/g)).toHaveLength(1);
+      expect(page.main).toContain(`>${guide.title}</h1>`);
+      expect(guide.title).toMatch(/virtual soundcheck/);
+    });
+
+    it("has its own title, description and canonical address", () => {
+      expect(metadata.title).toBe(`${guide.title} - SoundcheckPlayer`);
+      expect(String(metadata.description).length).toBeLessThanOrEqual(155);
+      expect(String(metadata.description).length).toBeGreaterThan(70);
+      expect(String(metadata.title).length).toBeLessThanOrEqual(70);
+      expect(metadata.alternates?.canonical).toBe(guide.path);
+      expect(metadata.openGraph).toMatchObject({ url: guide.path });
+    });
+
+    it("marks up the steps as a HowTo whose text is the text on the page", () => {
+      expect(howTo).toEqual(guideHowToJsonLd(guide.howTo.title, guide.howTo.steps));
+      expect(howTo.name).toBe(guide.howTo.title);
+      guide.howTo.steps.forEach((step, i) => {
+        expect(howTo.step[i]).toMatchObject({ position: i + 1, name: step.name, text: plain(step.text) });
+        expect(page.text).toContain(step.name);
+        expect(page.text).toContain(plain(step.text));
+      });
+      expect(page.main.match(/<li class="step"/g)).toHaveLength(guide.howTo.steps.length);
+    });
+
+    it("marks up the questions as an FAQPage whose words are the words on the page", () => {
+      expect(faqPage).toEqual(guideFaqJsonLd(guide.faq));
+      expect(guide.faq.length).toBeGreaterThanOrEqual(4);
+      guide.faq.forEach((entry, i) => {
+        expect(faqPage.mainEntity[i].name).toBe(entry.question);
+        expect(page.text).toContain(entry.question);
+        expect(page.text).toContain(plain(entry.answer));
+      });
+      expect(guide.faq.at(-1)?.id).toBe("get");
+      expect(page.hrefs).toContain("https://testflight.apple.com/join/4UMkNjRH");
+    });
+
+    it("escapes the structured data so no text can close its script tag", () => {
+      for (const m of page.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+        expect(m[1]).not.toContain("<");
+      }
+    });
+
+    it("lists its sources, each a link, and links back to the main guide", () => {
+      expect(guide.sources.length).toBeGreaterThan(0);
+      for (const source of guide.sources) {
+        expect(source.href).toMatch(/^https:\/\//);
+        expect(page.hrefs).toContain(source.href);
+      }
+      expect(page.main).toMatch(/href="\/virtual-soundcheck"/);
+    });
+
+    it("tags every link to showrecorder.app with this page's campaign, and prints no bare address", () => {
+      const sr = page.hrefs.filter((h) => h.includes("showrecorder.app"));
+      expect(sr.length).toBeGreaterThan(0);
+      for (const h of sr) expect(h).toMatch(new RegExp(`\\?utm_source=soundcheckplayer&utm_campaign=${campaign}$`));
+      expect(page.hrefs.some((h) => h.includes("apps.apple.com"))).toBe(false);
+      expect(page.text).not.toMatch(/https?:\/\//);
+      // Every [words](href) became a link: none is left as text.
+      expect(page.text).not.toMatch(/\]\(/);
+    });
+
+    it("carries the trademark notes", () => {
+      expect(page.text).toMatch(/"virtual soundcheck" is used here only to describe playing a recording back through a Mixer\./);
+      expect(page.text).toMatch(/SoundcheckPlayer is not affiliated with Yamaha\./);
+    });
+
+    it("claims nothing that was not checked, and promises nothing", () => {
+      expectNoInventedClaims(page.text);
+      expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version|soon\b/i);
+      expect(page.text).not.toMatch(/works with (any|every|all)|all mixers|fully tested|guarantee/i);
+      // Tested hardware (Eric, 2026-12-03): the XR18, from an iPhone and from a Mac, and nothing else. A sentence
+      // that says "tested" or "run on" about anything else says it was not.
+      for (const sentence of page.text.split(/(?<=[.?])\s+/)) {
+        if (!/\btested\b|\bbeen run\b|\brun on\b/i.test(sentence)) continue;
+        if (/MR18|iPad|X32|M32|WING/.test(sentence)) expect(sentence).toMatch(/\bnot\b|\bno\b|\bnobody\b/i);
+      }
+      // The iPad is never called tested at all, even in the negative: "not confirmed" (as on /support).
+      for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
+    });
+
+    it('writes "virtual soundcheck" in lowercase, with no em dashes or exclamation points', () => {
+      expect(page.main).not.toMatch(/Virtual soundcheck|Virtual Soundcheck|VIRTUAL SOUNDCHECK/);
+      expect(page.html).not.toMatch(/—/);
+      expect(page.text).not.toMatch(/!/);
+    });
+
+    it("is in the sitemap, has a page date, and is listed in llms.txt", () => {
+      expect(sitemap().map((entry) => entry.url)).toContain(`https://soundcheckplayer.app${guide.path}`);
+      expect(PAGE_DATES[guide.path]).toBeDefined();
+      expect(llmsTxt()).toContain(`](https://soundcheckplayer.app${guide.path})`);
+    });
+  });
+
+  return page;
+}

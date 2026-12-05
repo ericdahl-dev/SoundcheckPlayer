@@ -133,6 +133,9 @@ jobs:
           # /privacy and /support are the app's privacy policy and support addresses: nginx serves privacy.html and support.html.
           curl -fsS http://localhost:8350/privacy | grep -q 'It collects nothing'
           curl -fsS http://localhost:8350/support | grep -q 'Common questions'
+          # The guides: /virtual-soundcheck is a page and also the folder of the guides by Mixer, so both must answer.
+          curl -fsS http://localhost:8350/virtual-soundcheck | grep -q 'How to do one with any Mixer'
+          curl -fsS http://localhost:8350/virtual-soundcheck/xr18 | grep -q 'XR18 and MR18 virtual soundcheck'
           curl -fsSI http://localhost:8350/ | grep -qi 'content-security-policy'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8350/nope)" = 404
           curl -s http://localhost:8350/nope | grep -q 'Page not found'
