@@ -50,6 +50,7 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
     `- [XR18 and MR18 virtual soundcheck from iPhone or Mac](${page("virtual-soundcheck/xr18")}): the steps on a Behringer XR18 or Midas MR18, which the app switches to USB and back. Tested on a real XR18; the MR18 has not been run on real hardware.`,
     `- [X32 and M32 virtual soundcheck from iPhone or Mac](${page("virtual-soundcheck/x32")}): the steps on a Behringer X32 or Midas M32 with a USB card. The app shows a hand-set list of the channels to put on the card; switching them for you is in the iPhone and iPad beta and has not been run on a real desk.`,
     `- [WING virtual soundcheck from an iPhone or Mac](${page("virtual-soundcheck/wing")}): the steps on a Behringer WING with the hand-set list: the app shows the channels to play on, and you patch their ALT inputs to USB Audio on the WING. SoundcheckPlayer does not switch a WING and has not been run on one.`,
+    `- [A virtual soundcheck on an iPhone, without a laptop](${page("virtual-soundcheck/iphone")}): playing a show's Stems into the mixer from an iPhone, what you need, Preview, and what a phone can't do that a laptop with a DAW can. Tested from an iPhone and a Mac on a real XR18; the iPad has not been confirmed on real hardware.`,
     `- [Privacy](${page("privacy")}): what the app does with your information (it collects none and uses only the local network, for the mixer), how the site counts visits (PostHog, no cookies) and where the beta list is kept (Buttondown).`,
     "",
     "## Optional",

@@ -154,6 +154,8 @@ describe("the virtual soundcheck guide", () => {
     expect(page.main).toMatch(/<h2 id="guides">Guides by Mixer<\/h2>/);
     expect(page.hrefs).toContain("/virtual-soundcheck/xr18");
     for (const guide of GUIDES_BY_MIXER) expect(page.hrefs).toContain(guide.href);
+    // The iPhone guide is not a Mixer's, so it is linked from the laptop comparison instead.
+    expect(page.hrefs).toContain("/virtual-soundcheck/iphone");
     // The anchors other sites link to still exist.
     for (const id of ["what", "how", "source", "compare", "questions"]) expect(page.main).toContain(`id="${id}"`);
   });
