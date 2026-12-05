@@ -1,4 +1,4 @@
-import { TESTFLIGHT_URL } from "@/lib/site";
+import { AUDIO_FORMATS, TESTFLIGHT_URL } from "@/lib/site";
 
 // The Questions block on the page: what people ask about the app, answered in a few plain sentences. The page
 // (app/page.tsx) shows these exact strings and /llms.txt (lib/llms.ts) repeats them, so structured data built from
@@ -49,7 +49,7 @@ export function questions(testflightUrl: string | null = TESTFLIGHT_URL): Questi
     {
       // From the folders section; the formats are StemFolderScan.audioExtensions.
       q: "Do I need ShowRecorder to use SoundcheckPlayer?",
-      a: "No. A multitrack export from your DAW works too. Pick a Folder of Stems in WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3, at any common sample rate, and set which channel each Stem plays on.",
+      a: `No. A multitrack export from your DAW works too. Pick a Folder of Stems in ${AUDIO_FORMATS}, at any common sample rate, and set which channel each Stem plays on.`,
     },
     {
       // From the "Get the beta" section, and the systems project.yml targets.

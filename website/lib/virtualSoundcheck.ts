@@ -1,5 +1,5 @@
 import { GUIDE_SHOTS, type Shot } from "@/lib/screenshots";
-import { TESTFLIGHT_URL, betaCta } from "@/lib/site";
+import { AUDIO_FORMATS, TESTFLIGHT_URL, betaCta } from "@/lib/site";
 
 // The words of /virtual-soundcheck, a guide for a live-sound engineer. The page renders from this file, and its
 // structured data (HowTo and FAQPage) is built from the same strings, so the two never say different things.
@@ -85,8 +85,7 @@ export const OTHER_MIXERS =
 // The formats. Sources: Packages/SoundcheckKit/Sources/StemFolder/StemFolderScan.swift (`audioExtensions`),
 // Packages/SoundcheckKit/Tests/PlaybackTests/StemFormatTests.swift and AudioFileStemReaderTests.swift (`commonRates`;
 // MP3 stops at 48 kHz), Packages/SoundcheckKit/Sources/Playback/AudioFileStemReader.swift (converted as it plays).
-export const FORMATS =
-  "WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3, mono or stereo, at 44.1, 48, 88.2 or 96 kHz (MP3 at 44.1 or 48 kHz)";
+export const FORMATS = `${AUDIO_FORMATS}, mono or stereo, at 44.1, 48, 88.2 or 96 kHz (MP3 at 44.1 or 48 kHz)`;
 
 export type ComparisonRow = { topic: string; laptop: string; phone: string };
 

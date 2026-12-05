@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SITE_BETA_LIST, SITE_CHAT, SITE_VISITS } from "@/lib/privacy";
 import { questions } from "@/lib/questions";
 import { GUIDE_SHOTS, SHOTS } from "@/lib/screenshots";
-import { betaCta, showRecorderLink } from "@/lib/site";
+import { AUDIO_FORMATS, betaCta, showRecorderLink } from "@/lib/site";
 import { jsonLdText, softwareApplicationJsonLd } from "@/lib/structuredData";
 
 const cta = betaCta();
@@ -151,7 +151,7 @@ export default function Home() {
               <article className="card card--row card--open span-4 m-nolift">
                 <h3>A Folder of Stems from your DAW</h3>
                 <p>
-                  WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3, at any common sample rate. A file named &quot;01 Kick&quot; plays on channel 1, and you can set any
+                  {AUDIO_FORMATS}, at any common sample rate. A file named &quot;01 Kick&quot; plays on channel 1, and you can set any
                   file&apos;s channel.
                 </p>
                 <div className="panel panel--shot">

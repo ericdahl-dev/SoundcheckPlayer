@@ -36,7 +36,8 @@ changes.
   hand-set list, preview, Takes with Markers and a Folder of Stems; no pricing and no App Store link; "Get the beta"
   and the Buttondown form tagged `soundcheckplayer`; every showrecorder.app link tagged; privacy and support in the
   footer; no exclamation points, em dashes or Cambridge-MT Stem names; and only the checked screenshots.
-- `tests/site.test.ts` checks the tagged showrecorder.app links, where "Get the beta" goes, the one support contact,
+- `tests/site.test.tsx` checks the tagged showrecorder.app links, where "Get the beta" goes, the one support contact,
+  that every page and llms.txt read the formats from the one list (`AUDIO_FORMATS` in `lib/site.ts`),
   that the sitemap lists every page, and that each page's last-edit date is real, not in the future and not stale:
   the test fails when a page's sources changed since its date was set (`lib/pageDates.ts`).
 - `tests/metadata.test.ts` checks the title and description lengths, the canonical address, and that the share

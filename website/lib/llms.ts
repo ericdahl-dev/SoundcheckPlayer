@@ -1,5 +1,5 @@
 import { SUMMARY, questions } from "@/lib/questions";
-import { SITE_NAME, SITE_URL, TESTFLIGHT_URL, showRecorderLink } from "@/lib/site";
+import { AUDIO_FORMATS, SITE_NAME, SITE_URL, TESTFLIGHT_URL, showRecorderLink } from "@/lib/site";
 
 // The text of /llms.txt: what an AI assistant may say about SoundcheckPlayer.
 //
@@ -33,7 +33,7 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
     "- Run on real hardware so far: an XR18, from an iPhone and from a Mac. The MR18 and the iPad have not been run on real hardware.",
     "- Price: none has been announced.",
     "- Plays a ShowRecorder Take: pick a Take from a Show recorded with ShowRecorder. Its Markers come along, so you can jump to the song you want to work on.",
-    "- Plays a Folder of Stems from a DAW: a multitrack export in WAV, AIFF, Apple Lossless, AAC, FLAC and MP3, at any common sample rate. You set which channel each Stem plays on.",
+    `- Plays a Folder of Stems from a DAW: a multitrack export in ${AUDIO_FORMATS}, at any common sample rate. You set which channel each Stem plays on.`,
     `- X Air mixers (XR18 and MR18): ${SITE_NAME} switches the channels it plays on to USB before it plays, and Restore puts them back the way they were when you are done.`,
     "- Other mixers: the app shows a hand-set list of the channels to set to USB on the mixer. You switch them yourself, then play.",
     "- Preview: mixes every Stem to stereo on the phone speaker, with no mixer, so you can learn the songs and find your Markers before the gig.",

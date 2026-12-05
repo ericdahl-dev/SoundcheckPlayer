@@ -1,5 +1,5 @@
-import SupportPage, { metadata } from "@/app/support/page";
-import { FAQ } from "@/lib/faq";
+import SupportPage, { SupportView, metadata } from "@/app/support/page";
+import { FAQ, supportFaq } from "@/lib/faq";
 import { bubbleVisible } from "@/lib/chat";
 import { CONTACT_EMAIL, SUPPORT_CONTACT_URL } from "@/lib/site";
 import { supportFaqJsonLd } from "@/lib/structuredData";
@@ -27,7 +27,7 @@ describe("the support page", () => {
   });
 
   it("answers the questions that have answers today", () => {
-    expect(page.text).toMatch(/WAV, AIFF, Apple Lossless, AAC, FLAC and MP3/);
+    expect(page.text).toMatch(/WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3/);
     expect(page.text).toMatch(/X Air/);
     expect(page.text).toMatch(/XR18 (and|or) MR18/);
     expect(page.text).toMatch(/asks before/i);
@@ -78,6 +78,37 @@ describe("the support page", () => {
     const data = supportFaqJsonLd().mainEntity.find((item) => item.name === "I can only select one file");
     expect(data?.acceptedAnswer.text).toBe(answer);
     expect(page.html).toContain('"name":"I can only select one file"');
+  });
+
+  // The public beta is open (TESTFLIGHT_URL in lib/site.ts), so "How do I get it?" sends people to TestFlight, not
+  // to an email sign-up for a beta that has already opened. With no link it falls back to the sign-up.
+  it("answers How do I get it? with the public TestFlight link, linked in the answer itself", () => {
+    const entry = FAQ.find((e) => e.id === "get");
+    const answer = entry?.answer.join(" ") ?? "";
+    expect(answer).toContain("Join the public beta on TestFlight.");
+    expect(answer).not.toMatch(/when the public beta opens|Leave your email/);
+    expect(entry?.link).toEqual({ text: "Join the public beta on TestFlight", href: "https://testflight.apple.com/join/4UMkNjRH" });
+    const block = page.main.match(/<h3 id="get">[\s\S]*?<\/div>/)?.[0] ?? "";
+    expect(block).toMatch(/<a href="https:\/\/testflight\.apple\.com\/join\/4UMkNjRH"[^>]*>Join the public beta on TestFlight<\/a>\./);
+    const data = supportFaqJsonLd().mainEntity.find((item) => item.name === "How do I get it?");
+    expect(data?.acceptedAnswer.text).toBe(answer);
+    const fallback = supportFaq(null).find((e) => e.id === "get");
+    expect(fallback?.answer.join(" ")).toMatch(/Leave your email on the home page/);
+    expect(fallback?.link).toEqual({ text: "Leave your email on the home page", href: "/#beta" });
+  });
+
+  // With the public beta open, the page points one way: the answer's TestFlight link, not also a sign-up line.
+  it("says where to get the beta once: no sign-up line while there is a TestFlight link", () => {
+    expect(page.text).not.toMatch(/The sign-up for the beta is on the home page/);
+    expect(page.hrefs.filter((h) => h === "/#beta")).toHaveLength(0);
+    const signupOnly = renderPage(<SupportView testflightUrl={null} />);
+    expect(signupOnly.text).toMatch(/The sign-up for the beta is on the home page\./);
+    expect(signupOnly.main).not.toContain("testflight.apple.com");
+  });
+
+  it("lists CAF with the other formats, as the guide and the home page do", () => {
+    const formats = FAQ.find((e) => e.id === "formats")?.answer.join(" ") ?? "";
+    expect(formats).toContain("WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3");
   });
 
   it("gives the system versions the app is built for (project.yml)", () => {

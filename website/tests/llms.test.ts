@@ -37,7 +37,7 @@ describe("llms.txt", () => {
     expect(body).toMatch(/switches .*to USB/);
     expect(body).toMatch(/Restore/);
     expect(body).toMatch(/hand-set list/);
-    expect(body).toMatch(/WAV, AIFF, Apple Lossless, AAC, FLAC and MP3/);
+    expect(body).toMatch(/WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3/);
     expect(body).toMatch(/Folder of Stems/);
     expect(body).toMatch(/Markers/);
     expect(body).toMatch(/phone speaker/);

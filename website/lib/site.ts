@@ -17,6 +17,10 @@ export function betaCta(testflightUrl: string | null = TESTFLIGHT_URL): { href: 
   return testflightUrl ? { href: testflightUrl, testflight: true } : { href: "#beta", testflight: false };
 }
 
+// The audio files SoundcheckPlayer plays (Packages/SoundcheckKit/Sources/StemFolder/StemFolderScan.swift,
+// `audioExtensions`). The home page, /support, the guide and /llms.txt all read this one list, so they can't drift.
+export const AUDIO_FORMATS = "WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3";
+
 // Every link to showrecorder.app is tagged, so PostHog (Owned Sites) shows the visits this site sent.
 const SHOWRECORDER_URL = "https://showrecorder.app";
 
