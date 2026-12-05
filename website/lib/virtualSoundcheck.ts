@@ -94,6 +94,11 @@ export const GUIDES_BY_MIXER: { href: string; text: string; note: string }[] = [
     text: "XR18 and MR18",
     note: "the app switches the channels to USB and back. Tested on a real XR18.",
   },
+  {
+    href: "/virtual-soundcheck/x32",
+    text: "X32 and M32",
+    note: "the hand-set list of channels to put on the card, and switching in the beta, not yet run on a real desk.",
+  },
 ];
 
 // The formats. Sources: Packages/SoundcheckKit/Sources/StemFolder/StemFolderScan.swift (`audioExtensions`),
