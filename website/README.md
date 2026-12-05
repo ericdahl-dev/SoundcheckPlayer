@@ -50,6 +50,9 @@ changes.
   and a Mac is called tested (not the MR18 or the iPad), that the contact comes from `SUPPORT_CONTACT_URL`, and that the questions are marked up as FAQPage structured data, word for word what the page shows.
 - `tests/layout.test.tsx` checks that the width, header, type scale and hero order are showrecorder.app's (#100), so
   the two sites' headers and titles line up.
+- `tests/guideChecks.tsx` holds the checks every guide by Mixer shares (HowTo and FAQPage data word for word, tagged
+  links, sources, the trademark notes, nothing called tested but the XR18 from an iPhone and a Mac, sitemap, page date
+  and llms.txt); `tests/xr18Guide.test.tsx` and the other guide tests call it, then check their own facts.
 - `tests/virtualSoundcheck.test.tsx` renders `/virtual-soundcheck` and checks that its HowTo and FAQPage structured
   data say exactly what the page says, the trademark note, the tagged showrecorder.app links, the canonical address and
   that "virtual soundcheck" is always lowercase.
@@ -68,7 +71,8 @@ changes.
 | The landing page | `app/page.tsx` |
 | `/privacy`: the app, then this website. The words shared with the home page, and the effective date | `app/privacy/page.tsx`, `lib/privacy.ts` |
 | `/support`: the FAQ and the contact | `app/support/page.tsx`, `lib/faq.ts` |
-| `/virtual-soundcheck`: the steps, the comparison, the FAQ and their structured data, with a source for each fact. A step shows a screenshot under its words when it has a `shot` | `app/virtual-soundcheck/page.tsx`, `lib/virtualSoundcheck.ts`, `components/GuideStep.tsx` |
+| `/virtual-soundcheck`: the guide for any Mixer. The steps, the guides by Mixer (`GUIDES_BY_MIXER`), the comparison, the FAQ and their structured data, with a source for each fact. A step shows a screenshot under its words when it has a `shot` | `app/virtual-soundcheck/page.tsx`, `lib/virtualSoundcheck.ts`, `components/GuideStep.tsx` |
+| The guides by Mixer (`/virtual-soundcheck/xr18`, ...): one data file each, drawn by one component, with HowTo and FAQPage data from the same strings. Links in their text are written `[words](href)`. Add a guide: its data file, a thin `page.tsx`, a `Campaign`, the sitemap, `PAGE_DATES`, llms.txt's Pages, `GUIDES_BY_MIXER` and a test that calls `describeGuide` (`tests/guideChecks.tsx`) | `lib/guides/*.ts`, `lib/guide.ts`, `components/GuidePage.tsx`, `app/virtual-soundcheck/*/page.tsx` |
 | The support contact, one constant (`SUPPORT_CONTACT_URL`, a mailto: for `CONTACT_EMAIL`) | `lib/site.ts` |
 | Support chat (Chatwoot at chatwoot.ericdahl.dev, inbox "SoundcheckPlayer Website"), loaded only when pressed | `lib/chat.ts`, `components/ChatBubble.tsx`, `components/ChatButton.tsx` |
 | Header and footer on every page | `components/SiteHeader.tsx`, `components/SiteFooter.tsx` |

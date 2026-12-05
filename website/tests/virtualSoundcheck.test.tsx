@@ -1,8 +1,11 @@
 import VirtualSoundcheckPage, { metadata } from "@/app/virtual-soundcheck/page";
 import sitemap from "@/app/sitemap";
 import { llmsTxt } from "@/lib/llms";
+import { plain } from "@/lib/guide";
 import {
   COMPARISON,
+  GUIDES_BY_MIXER,
+  HOWTO_TITLE,
   STEPS,
   faqJsonLd,
   howToJsonLd,
@@ -42,9 +45,9 @@ describe("the virtual soundcheck guide", () => {
     expect(howTo).toEqual(howToJsonLd());
     expect(howTo.step).toHaveLength(STEPS.length);
     STEPS.forEach((step, i) => {
-      expect(howTo.step[i]).toMatchObject({ "@type": "HowToStep", position: i + 1, name: step.name, text: step.text });
+      expect(howTo.step[i]).toMatchObject({ "@type": "HowToStep", position: i + 1, name: step.name, text: plain(step.text) });
       expect(page.text).toContain(step.name);
-      expect(page.text).toContain(step.text);
+      expect(page.text).toContain(plain(step.text));
     });
     expect(page.main.match(/<li class="step"/g)).toHaveLength(STEPS.length);
   });
@@ -134,6 +137,21 @@ describe("the virtual soundcheck guide", () => {
       expect(sentence).toMatch(/trademarks of their owners|in testing|in the beta/);
     }
     expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version/i);
+  });
+
+  // Eric, 2026-12-05: /virtual-soundcheck is the guide for any Mixer, and the XR18 steps moved to their own page.
+  it("is the guide for any Mixer: the hand-set list, the switch on an XR18 or MR18, and a list of guides by Mixer", () => {
+    expect(HOWTO_TITLE).toBe("How to do one with any Mixer");
+    const all = STEPS.map((s) => plain(s.text)).join(" ");
+    expect(all).toContain('"Set these to USB on the mixer"');
+    expect(all).toMatch(/hand-set list/);
+    expect(all).toMatch(/On an XR18 or MR18/);
+    expect(all).toMatch(/set the channels back to their inputs yourself/);
+    expect(page.main).toMatch(/<h2 id="guides">Guides by Mixer<\/h2>/);
+    expect(page.hrefs).toContain("/virtual-soundcheck/xr18");
+    for (const guide of GUIDES_BY_MIXER) expect(page.hrefs).toContain(guide.href);
+    // The anchors other sites link to still exist.
+    for (const id of ["what", "how", "source", "compare", "questions"]) expect(page.main).toContain(`id="${id}"`);
   });
 
   it("compares a laptop with a phone fairly, in an accessible table", () => {

@@ -1,7 +1,9 @@
-import { GUIDE_SHOTS, type Shot } from "@/lib/screenshots";
+import { type QuestionEntry, type Step, plain } from "@/lib/guide";
+import { GUIDE_SHOTS } from "@/lib/screenshots";
 import { AUDIO_FORMATS, TESTFLIGHT_URL, betaCta } from "@/lib/site";
 
-// The words of /virtual-soundcheck, a guide for a live-sound engineer. The page renders from this file, and its
+// The words of /virtual-soundcheck, the guide for any Mixer, for a live-sound engineer. The steps for one Mixer family
+// are on their own pages (lib/guides/*.ts), listed under GUIDES_BY_MIXER. The page renders from this file, and its
 // structured data (HowTo and FAQPage) is built from the same strings, so the two never say different things.
 //
 // Rules for this file:
@@ -10,20 +12,20 @@ import { AUDIO_FORMATS, TESTFLIGHT_URL, betaCta } from "@/lib/site";
 // - Every fact has a source in the app's code or docs, noted next to it. Say nothing that is not built today.
 // - Real-hardware testing so far (Eric, 2026-12-03): the XR18 only, from an iPhone and from a Mac. The MR18 is
 //   supported (the same X Air driver) but has not been run, and neither has an iPad, so nothing says either was tested.
-// - Switching exists for the X Air Mixers only. Name no other mixer model and promise nothing.
+// - Switching exists for the X Air Mixers (and, in the beta only, the X32 and M32). Name another Mixer only to link its
+//   guide, and promise nothing.
 // - No price, no App Store link, no ratings or quotes, no em dashes, no exclamation points.
 // - Capitalize the glossary words (GLOSSARY.md): Stem, Take, Show, Marker, Mixer, Folder of Stems.
 
 export const PAGE_PATH = "/virtual-soundcheck";
 export const PAGE_TITLE = "How to do a virtual soundcheck";
-export const HOWTO_TITLE = "How to do one with an XR18 or MR18";
+export const HOWTO_TITLE = "How to do one with any Mixer";
 
-// A step may carry a screenshot (`shot`, an entry of SHOTS or GUIDE_SHOTS in lib/screenshots.ts), which the page shows under its
-// words (components/GuideStep.tsx).
-export type Step = { name: string; text: string; shot?: Shot };
+export type { QuestionEntry, Step };
 
-// The HowTo. Sources, step by step:
-// 2. App/ContentView.swift, the empty library screen and `showRecorderHint` (lines 60-113).
+// The steps every guide shares: the multitrack, the folder and the Take. The guides by Mixer (lib/guides/*.ts) use
+// them too. Sources:
+// Choose the folder: App/ContentView.swift, the empty library screen and `showRecorderHint` (lines 60-113).
 //    The picker chooses a folder (`.fileImporter(allowedContentTypes: [.folder])`). That files look grayed out and
 //    that "Open" is at the top come from a tester's report on an iPhone (2026-12-03), not from a device check, so
 //    those words are about the iPhone and iPad only and say nothing of the Mac's panel.
@@ -31,56 +33,68 @@ export type Step = { name: string; text: string; shot?: Shot };
 //    folder that holds Show folders lists the Shows; one Show's folder lists its Takes; one Take's folder lists that
 //    Take (ShowTakes/ShowRecorderFolder.swift). A folder of audio files, or a folder of such folders, loads as Folders
 //    of Stems (StemFolder/StemFolderScan.swift).
-// 3. Packages/SoundcheckKit/Sources/StemFolder/ChannelRules.swift (numbered files, then the lowest open channels,
+// Pick: Packages/SoundcheckKit/Sources/StemFolder/ChannelRules.swift (numbered files, then the lowest open channels,
 //    stereo takes two), App/ChannelMappingScreen.swift ("Edit channels", "Don't play", nothing plugged in),
 //    docs/adr/0001-soundcheckplayer-json.md.
-// 4. App/ContentView.swift `MixerAddressSections`, App/MixerRouting.swift (`xr18WiFi`, `findMixers`).
-// 6. App/ContentView.swift `StartDialog`.
-// 7. docs/app-store/listing.md, claims table (#75, #68): Marker jumps, drag, 10-second skips with no Markers.
-// 8. App/ContentView.swift `RestoreBanner`, App/MixerRouting.swift (`pendingLine`, `restore`; the pending switch is
-//    saved, so Restore is offered at the next launch), App/MixerInputsSections.swift ("AD gain is shown only, never
-//    changed").
+// Mix: docs/app-store/listing.md, claims table (#75, #68): Marker jumps, drag, 10-second skips with no Markers.
+export const CHOOSE_FOLDER_STEP: Step = {
+  name: "Choose the folder.",
+  text: 'Open SoundcheckPlayer. The first screen asks "Where are your Stems?" Tap "Choose folder". For ShowRecorder on an iPhone, choose On My iPhone › ShowRecorder, its Drive folder, one Show or one Take. For a DAW export, choose the folder it exported to, or a folder of such folders. On an iPhone or iPad, go to the folder in the picker, then tap "Open". The files look gray; you don\'t pick them.',
+  shot: GUIDE_SHOTS.folderPicker,
+};
+
+export const PICK_STEP: Step = {
+  name: "Pick a Take or a Folder of Stems.",
+  text: 'In a folder, a file whose name starts with a number, like "01 Kick", plays on that channel, and the other files fill the lowest open channels. A stereo file takes two channels. "Edit channels" lets you move a file or leave it out, with nothing plugged in. Your choice is saved in a small SoundcheckPlayer.json file in that folder.',
+};
+
+export const MIX_STEP: Step = {
+  name: "Mix.",
+  text: "Work on EQ, dynamics, effects and monitor mixes while the show plays. Jump from Marker to Marker in a ShowRecorder Take, drag the playhead, or skip 10 seconds back and forward when there are no Markers.",
+};
+
+// The HowTo for any Mixer. Sources, beyond the shared steps:
+// Put the channels on USB: App/ContentView.swift `MixerAddressSections` (the address), App/MixerRouting.swift (X Air
+//    switching), App/PlayerScreen.swift ("Set these to USB on the mixer", "No mixer is set up, so nothing was
+//    switched."), Packages/SoundcheckKit/Sources/PlayerLayout/MixerSheet.swift (the hand-set list).
+// Press Play: Packages/SoundcheckKit/Sources/PlayerLayout/PlayerChips.swift ("won't play", past the outputs).
+// Put the inputs back: App/ContentView.swift `RestoreBanner`, App/MixerInputsSections.swift ("AD gain is shown only,
+//    never changed"). With no Mixer set up the app sends nothing, so it has nothing to put back.
 export const STEPS: Step[] = [
   {
     name: "Get your multitrack.",
     text: "Record the show with ShowRecorder, or export one Stem per channel from your DAW. Both are covered below, under Where the multitrack comes from.",
   },
-  {
-    name: "Choose the folder.",
-    text: 'Open SoundcheckPlayer. The first screen asks "Where are your Stems?" Tap "Choose folder". For ShowRecorder on an iPhone, choose On My iPhone › ShowRecorder, its Drive folder, one Show or one Take. For a DAW export, choose the folder it exported to, or a folder of such folders. On an iPhone or iPad, go to the folder in the picker, then tap "Open". The files look gray; you don\'t pick them.',
-    shot: GUIDE_SHOTS.folderPicker,
-  },
-  {
-    name: "Pick a Take or a Folder of Stems.",
-    text: 'In a folder, a file whose name starts with a number, like "01 Kick", plays on that channel, and the other files fill the lowest open channels. A stereo file takes two channels. "Edit channels" lets you move a file or leave it out, with nothing plugged in. Your choice is saved in a small SoundcheckPlayer.json file in that folder.',
-  },
-  {
-    name: "Set up the Mixer.",
-    text: 'In Settings, under the Mixer\'s heading ("X-Air mixer (XR18, MR18)", or "Mixer (XR18, MR18; X32 and M32 in testing)" in a beta build), use "Find mixers", "On the XR18\'s own Wi-Fi? Use 192.168.1.1", or type the Mixer\'s address. The iPhone or Mac must be on the Mixer\'s network.',
-  },
+  CHOOSE_FOLDER_STEP,
+  PICK_STEP,
   {
     name: "Connect to the Mixer's USB port.",
-    text: "Plug the iPhone or Mac into the Mixer's USB port.",
+    text: "Plug the iPhone or Mac into the Mixer's USB port, or the USB port of its audio card. Each Stem goes out on its own USB channel.",
+  },
+  {
+    name: "Put the channels on USB.",
+    text: 'On an XR18 or MR18, set the Mixer\'s address in Settings, and the app switches the channels for you when you press Play, after it asks: see the [XR18 and MR18 guide](/virtual-soundcheck/xr18). On another Mixer, leave the address empty. The app then switches nothing and shows the hand-set list, the channels under "Set these to USB on the mixer". Set those channels to their USB returns on the Mixer yourself.',
   },
   {
     name: "Press Play.",
-    text: 'The app names the channels it will play on and asks to switch them to USB: "Those channels will play the Stems instead of their inputs until you press Restore. Restore shows whenever playback is paused or stopped." Choose "Switch and play", "Play without switching" or "Cancel".',
+    text: "The Stems play, each on its own channel. If the interface has fewer outputs than the Stems need, the app says which channels won't play.",
   },
+  MIX_STEP,
   {
-    name: "Mix.",
-    text: "Work on EQ, dynamics, effects and monitor mixes while the show plays. Jump from Marker to Marker in a ShowRecorder Take, drag the playhead, or skip 10 seconds back and forward when there are no Markers.",
-  },
-  {
-    name: "Restore.",
-    text: "When you stop, a banner says which channels are still on USB. Restore puts them back the way they were. If the app was closed in between, Restore is offered again the next time it opens. SoundcheckPlayer never changes preamp gain.",
+    name: "Put the inputs back.",
+    text: "On an XR18 or MR18, Restore puts the channels back the way they were. SoundcheckPlayer never changes preamp gain. On another Mixer, set the channels back to their inputs yourself.",
   },
 ];
 
-// Other Mixers. Sources: Packages/SoundcheckKit/Sources/MixerSwitch/HandSetReturns.swift, App/PlayerScreen.swift
-// ("Set these to USB on the mixer"), Packages/SoundcheckKit/Sources/PlayerLayout/MixerSheet.swift and PlayerChips.swift
-// ("won't play"), Packages/SoundcheckKit/Sources/StemFolder/ChannelWording.swift.
-export const OTHER_MIXERS =
-  'Another Mixer or audio interface: with no Mixer set up, the app switches nothing and lists the channels to set to USB yourself, under "Set these to USB on the mixer". If the interface has fewer outputs than the Stems need, it says which channels won\'t play.';
+// The guides for one Mixer family, listed on this page under "Guides by Mixer". Each is its own page under
+// /virtual-soundcheck, with its data in lib/guides/*.ts.
+export const GUIDES_BY_MIXER: { href: string; text: string; note: string }[] = [
+  {
+    href: "/virtual-soundcheck/xr18",
+    text: "XR18 and MR18",
+    note: "the app switches the channels to USB and back. Tested on a real XR18.",
+  },
+];
 
 // The formats. Sources: Packages/SoundcheckKit/Sources/StemFolder/StemFolderScan.swift (`audioExtensions`),
 // Packages/SoundcheckKit/Tests/PlaybackTests/StemFormatTests.swift and AudioFileStemReaderTests.swift (`commonRates`;
@@ -125,8 +139,6 @@ export const COMPARISON: ComparisonRow[] = [
   },
 ];
 
-export type QuestionEntry = { id: string; question: string; answer: string; link?: { text: string; href: string } };
-
 // The FAQ. Sources: as for the steps above; the requirements are project.yml's deployment targets; "does not record"
 // is CLAUDE.md and the spec (issue #1); "Get the beta" follows betaCta() in lib/site.ts.
 export function virtualSoundcheckFaq(testflightUrl: string | null = TESTFLIGHT_URL): QuestionEntry[] {
@@ -145,7 +157,8 @@ export function virtualSoundcheckFaq(testflightUrl: string | null = TESTFLIGHT_U
       id: "xr18",
       question: "How do I do a virtual soundcheck on an XR18?",
       answer:
-        "Record every channel, or export Stems from a DAW. In SoundcheckPlayer, choose the folder and a Take, set the XR18's address in Settings, connect to its USB port and press Play. The app asks, then switches those channels to USB, and Restore puts them back when you are done.",
+        "Record every channel, or export Stems from a DAW. In SoundcheckPlayer, choose the folder and a Take, set the XR18's address in Settings, connect to its USB port and press Play. The app asks, then switches those channels to USB, and Restore puts them back when you are done. The XR18 and MR18 guide has every step.",
+      link: { text: "The XR18 and MR18 guide", href: "/virtual-soundcheck/xr18" },
     },
     {
       id: "laptop",
@@ -188,7 +201,7 @@ export function howToJsonLd() {
     "@context": "https://schema.org",
     "@type": "HowTo",
     name: HOWTO_TITLE,
-    step: STEPS.map((step, i) => ({ "@type": "HowToStep", position: i + 1, name: step.name, text: step.text })),
+    step: STEPS.map((step, i) => ({ "@type": "HowToStep", position: i + 1, name: step.name, text: plain(step.text) })),
   };
 }
 

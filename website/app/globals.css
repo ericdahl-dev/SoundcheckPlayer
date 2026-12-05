@@ -589,3 +589,28 @@ footer.closing.site-footer {
   :root main > :is(.hero, .section--hero) > :is(.wrap, .container) { height: auto; }
   :root :is(.hero, .section--hero) > .wrap > .hero-text { height: auto; }
 }
+
+/* The guides by Mixer (components/GuidePage.tsx). Scoped to .guide-body so the other text pages look as before: a
+   lead at lead size, room between paragraphs, and lists with bullets (the kit resets every list). */
+.guide-body .t-lead {
+  font-size: var(--t-lead);
+  line-height: 1.45;
+}
+.guide-body > p + p,
+.guide-body > p + ul,
+.guide-body > ul + p {
+  margin-top: var(--s-4);
+}
+.guide-body > ul {
+  list-style: disc;
+  padding-left: 1.25em;
+}
+.guide-body > ul > li + li {
+  margin-top: var(--s-2);
+}
+.guide-body > ul > li::marker {
+  color: var(--p-muted);
+}
+.guide-body h1 {
+  margin: var(--s-3) 0 var(--s-5);
+}
