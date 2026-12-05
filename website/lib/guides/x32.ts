@@ -6,8 +6,9 @@ import { CHOOSE_FOLDER_STEP, MIX_STEP, PICK_STEP } from "@/lib/virtualSoundcheck
 //
 // Rules for this file:
 // - Today the app shows the hand-set list for these desks, and you switch the card blocks on the desk yourself.
-// - Switching an X32 or M32 is in the beta only: X32SwitchAvailability is Debug and TestFlight (#104). It has been
-//   checked against fakes and the simulator scene, never a real desk. Every mention says so. Nothing on this page has
+// - Switching an X32 or M32 is in the iPhone and iPad beta only: X32SwitchAvailability is Debug and TestFlight (#104),
+//   and TestFlightBuild.isThisBuild reads the receipt on iOS only (false on a Mac), so a Mac beta shows the hand-set
+//   list. Every mention of the beta says "iPhone and iPad". It has been checked against fakes and the simulator scene, never a real desk. Every mention says so. Nothing on this page has
 //   been run on a real X32 or M32, so nothing here is called tested.
 // - App words are quoted from the app: App/PlayerScreen.swift ("Set these to USB on the mixer"),
 //   App/MixerRouting.swift (`addressHeading`), Packages/SoundcheckKit/Sources/MixerSwitch/SwitchWording.swift
@@ -25,7 +26,7 @@ export const X32_GUIDE: Guide = {
     "Play a show's Stems into a Behringer X32 or Midas M32 through its USB card. SoundcheckPlayer lists the channels to put on the card. Step by step.",
   lead: "SoundcheckPlayer plays a multitrack into an X32 or M32 through the desk's USB card, each Stem on its own channel. It shows a hand-set list of the channels to put on the card, and you set them on the desk.",
   intro: [
-    "Switching those channels for you is in the beta, and it has not been run on a real X32 or M32 yet, only against a simulated desk. SoundcheckPlayer has been tested on a real XR18, from an iPhone and from a Mac.",
+    "Switching those channels for you is in the iPhone and iPad beta, and it has not been run on a real X32 or M32 yet, only against a simulated desk. SoundcheckPlayer has been tested on a real XR18, from an iPhone and from a Mac.",
     "For any other Mixer, see [How to do a virtual soundcheck](/virtual-soundcheck).",
   ],
   before: [
@@ -50,7 +51,7 @@ export const X32_GUIDE: Guide = {
     },
   ],
   // Sources, step by step: as in lib/virtualSoundcheck.ts for the shared steps, and
-  // Card count: X32 manual (Setup > Card, 32/32, 8/8, 2/2); the DN32-USB is 32 x 32 (Klark Teknik's document).
+  // Card count: X32 manual (Setup > Card, 32/32, 8/8, 2/2); the DN32-USB is 32 x 32 (the M32 manual).
   // Which channels: App/PlayerScreen.swift (the hand-set list), PlayerChips.swift ("won't play").
   // Card blocks and trim: X32 manual (ROUTING home, card blocks; gain becomes a digital trim of plus or minus 12 dB,
   //    preamp gain at Setup > Preamps). The M32 manual has the same routing tab; it doesn't state the trim.
@@ -95,10 +96,10 @@ export const X32_GUIDE: Guide = {
   after: [
     {
       id: "beta",
-      heading: "Switching in the beta",
+      heading: "Switching in the iPhone and iPad beta",
       paragraphs: [
-        'In the beta, SoundcheckPlayer can switch an X32 or M32 itself. In Settings, the Mixer\'s heading reads "Mixer (XR18, MR18; X32 and M32 in testing)". Type the desk\'s address there, and when you press Play the app asks first: "This mixer switches its inputs in blocks of 8. Every channel named here switches, also the ones nothing plays on, and takes USB instead of its input until you press Restore." Restore puts the blocks back.',
-        "This switching has not been run on a real X32 or M32 yet, only against a simulated desk. Until it has, the hand-set list is the sure way.",
+        'In the iPhone and iPad beta, SoundcheckPlayer can switch an X32 or M32 itself. In Settings, the Mixer\'s heading reads "Mixer (XR18, MR18; X32 and M32 in testing)". Type the desk\'s address there, and when you press Play the app asks first: "This mixer switches its inputs in blocks of 8. Every channel named here switches, also the ones nothing plays on, and takes USB instead of its input until you press Restore." Restore puts the blocks back.',
+        "This switching has not been run on a real X32 or M32 yet, only against a simulated desk. Until it has, the hand-set list is the sure way. On a Mac, the beta shows the hand-set list, the same as the App Store app.",
       ],
     },
     {
@@ -114,13 +115,13 @@ export const X32_GUIDE: Guide = {
       id: "switch",
       question: "Does SoundcheckPlayer switch an X32 to USB?",
       answer:
-        "In the beta it can, in blocks of 8 inputs, after it asks, and Restore puts them back. That has not been run on a real desk yet. Without it, the app shows the hand-set list of channels to put on the card yourself.",
+        "In the iPhone and iPad beta it can, in blocks of 8 inputs, after it asks, and Restore puts them back. That has not been run on a real desk yet. Without it, the app shows the hand-set list of channels to put on the card yourself.",
     },
     {
       id: "m32",
       question: "Does it work with an M32?",
       answer:
-        "The M32 shares the X32's routing, and SoundcheckPlayer treats the two the same: the hand-set list, and switching in the beta. It has not been run on a real M32 or X32 yet.",
+        "The M32 shares the X32's routing, and SoundcheckPlayer treats the two the same: the hand-set list, and switching in the iPhone and iPad beta. It has not been run on a real M32 or X32 yet.",
     },
     {
       id: "card",
@@ -138,7 +139,7 @@ export const X32_GUIDE: Guide = {
       id: "settings",
       question: "Will it change my desk's settings?",
       answer:
-        "Not with the hand-set list: the app sends nothing to the desk, and you switch the blocks yourself. With switching in the beta, it changes only the blocks it names, after it asks, and Restore puts them back.",
+        "Not with the hand-set list: the app sends nothing to the desk, and you switch the blocks yourself. With switching in the iPhone and iPad beta, it changes only the blocks it names, after it asks, and Restore puts them back. That switching has not been run on a real desk yet.",
     },
     getItEntry(),
   ],
@@ -161,7 +162,7 @@ export const X32_GUIDE: Guide = {
     {
       text: "Midas M32 User Manual",
       href: "https://cdn-media.empowertribe.com/5a30d52258104865a4392b99550ee1f9/M32_M_EN.pdf",
-      covers: "the M32's routing tabs and card blocks.",
+      covers: "the M32's routing tabs and card blocks, and that the DN32-USB card is 32 x 32.",
     },
     {
       text: "Midas M32 LIVE Quick Start Guide",
@@ -171,7 +172,7 @@ export const X32_GUIDE: Guide = {
     {
       text: "SoundcheckPlayer's source code",
       href: "https://github.com/ericdahl-dev/SoundcheckPlayer",
-      covers: "the app's wording, the hand-set list, and the switching that is in the beta.",
+      covers: "the app's wording, the hand-set list, and the switching that is in the iPhone and iPad beta.",
     },
   ],
   smallPrint: [

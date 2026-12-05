@@ -6,7 +6,9 @@ import { describeGuide } from "./guideChecks";
 
 // /virtual-soundcheck/x32 (Eric, 2026-12-05: publish now). Today the app shows a hand-set list of the channels to put
 // on the desk's card. Switching an X32 or M32 is in the beta only (X32SwitchAvailability: Debug and TestFlight builds,
-// #104) and has not been run on a real desk, only against fakes and the simulator scene.
+// #104) and has not been run on a real desk, only against fakes and the simulator scene. A TestFlight build is told
+// apart by its receipt, on iOS only (TestFlightBuild.isThisBuild is false on a Mac), so the beta switches an X32 only
+// on an iPhone or iPad.
 
 const page = describeGuide({ guide: X32_GUIDE, page: <X32Page />, metadata, campaign: "virtual-soundcheck-x32" });
 const sentences = page.text.split(/(?<=[.?:])\s+/);
@@ -16,7 +18,7 @@ describe("the X32 and M32 guide's facts", () => {
     expect(X32_GUIDE.path).toBe("/virtual-soundcheck/x32");
     expect(X32_GUIDE.title).toMatch(/X32 and M32/);
     expect(GUIDES_BY_MIXER.map((g) => g.href)).toContain("/virtual-soundcheck/x32");
-    expect(GUIDES_BY_MIXER.find((g) => g.href === "/virtual-soundcheck/x32")?.note).toMatch(/in the beta/);
+    expect(GUIDES_BY_MIXER.find((g) => g.href === "/virtual-soundcheck/x32")?.note).toMatch(/in the iPhone and iPad beta/);
   });
 
   it("leads with the hand-set list, set on the desk by hand", () => {
@@ -32,7 +34,7 @@ describe("the X32 and M32 guide's facts", () => {
     // Each statement about switching, not the questions that ask about it (their answers are statements too).
     const statements = sentences.filter((s) => !s.endsWith("?"));
     for (const sentence of statements.filter((s) => /switch(es|ing)? (an X32|it|the desk)|can switch/i.test(s))) {
-      expect(sentence, sentence).toMatch(/in the beta|not been run|hand-set|nothing|yourself|blocks of 8/i);
+      expect(sentence, sentence).toMatch(/in the iPhone and iPad beta|not been run|hand-set|nothing|yourself|blocks of 8/i);
     }
     // The app's own words for the X32 question (SwitchWording.detail) and the beta's Settings heading.
     expect(page.text).toContain(
@@ -40,6 +42,24 @@ describe("the X32 and M32 guide's facts", () => {
     );
     expect(page.text).toContain('"Mixer (XR18, MR18; X32 and M32 in testing)"');
     expect(page.text).not.toMatch(/X32[^.]*has been (tested|run)|M32[^.]*has been (tested|run)/);
+  });
+
+  it("says the switching beta is the iPhone and iPad beta, never the Mac's, every time the beta comes up", () => {
+    // The page's guide body: from the H1 on, so the header's "Get the beta" button is left out.
+    const body = page.text.slice(page.text.indexOf(X32_GUIDE.title));
+    const beta = body.split(/(?<=[.?:])\s+/).filter((s) => /\bbeta\b/i.test(s) && /switch|X32|M32/i.test(s));
+    expect(beta.length).toBeGreaterThan(3);
+    for (const sentence of beta) expect(sentence, sentence).toMatch(/iPhone and iPad beta/);
+    expect(X32_GUIDE.after?.find((a) => a.id === "beta")?.heading).toMatch(/iPhone and iPad beta/);
+    expect(page.text).toMatch(/On a Mac, the beta shows the hand-set list/);
+  });
+
+  it("says in the settings answer that switching has not been run on a real desk", () => {
+    expect(X32_GUIDE.faq.find((q) => q.id === "settings")?.answer).toMatch(/not been run on a real desk/);
+  });
+
+  it("credits the DN32-USB's 32 x 32 to a listed source", () => {
+    expect(X32_GUIDE.sources.find((s) => s.href.includes("M32_M_EN.pdf"))?.covers).toMatch(/DN32-USB/);
   });
 
   it("says the desk needs a USB card, and that an iPhone with the card is not documented or confirmed", () => {
