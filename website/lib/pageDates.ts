@@ -26,9 +26,9 @@ export const PAGE_DATES: Record<string, PageDate> = {
     fingerprint: "f5fb58e22e924264",
   },
   "/support": {
-    lastModified: "2026-12-03",
+    lastModified: "2026-12-05",
     sources: ["app/support/page.tsx", "components/ChatButton.tsx", "lib/faq.ts"],
-    fingerprint: "ed7a349d470ea8d2",
+    fingerprint: "1aa175b49c6a014e",
   },
   "/virtual-soundcheck": {
     lastModified: "2026-12-04",

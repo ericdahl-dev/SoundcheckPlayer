@@ -3,7 +3,7 @@ import { metadata as siteMetadata } from "@/app/layout";
 import { ChatButton } from "@/components/ChatButton";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { FAQ } from "@/lib/faq";
+import { FAQ, type FaqEntry } from "@/lib/faq";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { CONTACT_EMAIL, SITE_NAME, SUPPORT_CONTACT_URL } from "@/lib/site";
 import { jsonLdText, supportFaqJsonLd } from "@/lib/structuredData";
@@ -18,6 +18,19 @@ export const metadata: Metadata = pageMetadata(siteMetadata, {
     "Answers about SoundcheckPlayer: the audio files it plays, switching an X Air Mixer to USB and Restore, the hand-set list and Preview. And how to get help.",
   path: "/support",
 });
+
+// A paragraph of an answer, with the entry's link (if any) around the words it names. The text stays the same.
+function Paragraph({ text, link }: { text: string; link?: FaqEntry["link"] }) {
+  const at = link ? text.indexOf(link.text) : -1;
+  if (!link || at < 0) return <p>{text}</p>;
+  return (
+    <p>
+      {text.slice(0, at)}
+      <a href={link.href}>{link.text}</a>
+      {text.slice(at + link.text.length)}
+    </p>
+  );
+}
 
 export default function SupportPage() {
   return (
@@ -40,7 +53,7 @@ export default function SupportPage() {
               <div key={entry.id} className="faq-entry">
                 <h3 id={entry.id}>{entry.question}</h3>
                 {entry.answer.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
+                  <Paragraph key={paragraph} text={paragraph} link={entry.link} />
                 ))}
               </div>
             ))}
