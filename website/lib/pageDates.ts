@@ -87,7 +87,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/screenshots.ts",
       "lib/virtualSoundcheck.ts",
     ],
-    fingerprint: "1d931a4a16b81253",
+    fingerprint: "57e4bab46d6e75fe",
   },
 };
 

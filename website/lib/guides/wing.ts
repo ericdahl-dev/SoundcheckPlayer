@@ -58,7 +58,7 @@ export const WING_GUIDE: Guide = {
   // USB AUDIO and the clock: WING manual and Remote Protocols (2 x 2 up to 48 x 48; 48 kHz is the clock Behringer's
   //    spec tables list, and 44.1 kHz over USB is not confirmed). The app converts files to the interface's rate
   //    (Packages/SoundcheckKit/Sources/Playback/AudioFileStemReader.swift).
-  // Disk mode: WING Quick Start Guide (WING OS and WING DATA turn the port into a USB disk, with a red tag).
+  // Disk mode: WING Quick Start Guide (WING OS and WING DATA turn the port into a USB disk; the manual has the screen show OS or DATA).
   // ALT: WING manual (ROUTING > CHANNELS, MAIN and ALT; INPUT SELECT).
   howTo: {
     id: "how",
@@ -77,7 +77,7 @@ export const WING_GUIDE: Guide = {
       },
       {
         name: "Connect to the WING's USB port.",
-        text: "Plug the iPhone or Mac into the WING's rear USB port. If a red OS or DATA tag shows at the top of the WING's screen, the port is a USB disk: eject it to get USB audio back.",
+        text: "Plug the iPhone or Mac into the WING's rear USB port. If the WING's screen shows OS or DATA, the port is in disk mode, a USB disk: eject it to get USB audio back.",
       },
       {
         name: "See which channels to patch.",

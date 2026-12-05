@@ -11,6 +11,11 @@ import { describeGuide } from "./guideChecks";
 const page = describeGuide({ guide: WING_GUIDE, page: <WingPage />, metadata, campaign: "virtual-soundcheck-wing" });
 
 describe("the WING guide's facts", () => {
+  it("says the screen shows OS or DATA in disk mode, and no color the WING's documents don't give", () => {
+    expect(page.text).toMatch(/OS or DATA/);
+    expect(page.text).not.toMatch(/\bred\b/i);
+  });
+
   it("lives at /virtual-soundcheck/wing and is listed on the main guide as the hand-set list only", () => {
     expect(WING_GUIDE.path).toBe("/virtual-soundcheck/wing");
     expect(WING_GUIDE.title).toMatch(/WING/);
