@@ -84,7 +84,7 @@ changes.
 | Title, description, theme color | `app/layout.tsx` |
 | Share image (1200 x 630) and its alt text. `sh website/scripts/og-image.sh` makes it from `scripts/og-image/template.html` | `public/og-image-vsc.png`, `lib/metadata.ts` |
 | Styles and tokens (Dark first, light when the system is light) | `app/globals.css` |
-| `/llms.txt`, the facts for AI assistants (only what the page says) | `lib/llms.ts`, `app/llms.txt/route.ts`, `tests/llms.test.ts` |
+| `/llms.txt`, the facts for AI assistants (only what the page says), and `/llms-full.txt`, every page's words on one page (the guides' steps, questions and sources, built from their data files) | `lib/llms.ts`, `app/llms.txt/route.ts`, `app/llms-full.txt/route.ts`, `tests/llms.test.ts`, `tests/llmsFull.test.ts` |
 | Site URL, TestFlight link, tagged showrecorder.app links | `lib/site.ts` |
 | Beta sign-up (Buttondown) | `lib/signup.ts`, `components/BetaSignup.tsx` |
 | Visit counts (PostHog) | `lib/analytics.ts` |

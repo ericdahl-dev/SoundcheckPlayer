@@ -1,7 +1,24 @@
+import { FAQ } from "@/lib/faq";
+import { type Guide, type QuestionEntry, type Step, parts } from "@/lib/guide";
+import { IPHONE_GUIDE } from "@/lib/guides/iphone";
+import { WING_GUIDE } from "@/lib/guides/wing";
+import { X32_GUIDE } from "@/lib/guides/x32";
+import { XR18_GUIDE } from "@/lib/guides/xr18";
 import { SUMMARY, questions } from "@/lib/questions";
 import { AUDIO_FORMATS, SITE_NAME, SITE_URL, TESTFLIGHT_URL, showRecorderLink } from "@/lib/site";
+import {
+  COMPARISON,
+  FORMATS,
+  GUIDES_BY_MIXER,
+  HOWTO_TITLE,
+  PAGE_PATH,
+  PAGE_TITLE,
+  STEPS,
+  virtualSoundcheckFaq,
+} from "@/lib/virtualSoundcheck";
 
-// The text of /llms.txt: what an AI assistant may say about SoundcheckPlayer.
+// The text of /llms.txt (a short map) and /llms-full.txt (every page's words on one page): what an AI assistant may say
+// about SoundcheckPlayer.
 //
 // Rules for this file:
 // - Say only what the landing page (app/page.tsx) says, and for /support and /privacy what those pages say. When a
@@ -14,7 +31,9 @@ import { AUDIO_FORMATS, SITE_NAME, SITE_URL, TESTFLIGHT_URL, showRecorderLink } 
 const page = (anchor = "") => `${SITE_URL}/${anchor}`;
 const showRecorder = showRecorderLink("/", "llms");
 
-export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
+// The facts both files open with. `campaign` tags the showrecorder.app link with the file it is in.
+function facts(testflightUrl: string | null, campaign: "llms" | "llms-full"): string[] {
+  const showRecorder = showRecorderLink("/", campaign);
   const getIt = testflightUrl
     ? `The public beta is on TestFlight: ${testflightUrl}`
     : `Leave your email at ${page("#beta")} to get the TestFlight invite when the public beta opens.`;
@@ -38,6 +57,14 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
     "- Other mixers: the app shows a hand-set list of the channels to set to USB on the mixer. You switch them yourself, then play.",
     "- Preview: mixes every Stem to stereo on the phone speaker, with no mixer, so you can learn the songs and find your Markers before the gig.",
     "",
+  ];
+}
+
+const TRADEMARKS = `${SITE_NAME} is not affiliated with or endorsed by Behringer, Midas or Music Tribe. X Air, XR18 and MR18 are trademarks of their owners and are named only to describe compatibility.`;
+
+export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
+  return [
+    ...facts(testflightUrl, "llms"),
     "## Questions",
     "",
     ...questions(testflightUrl).flatMap((f) => [`### ${f.q}`, "", f.a, ""]),
@@ -55,9 +82,108 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
     "",
     "## Optional",
     "",
+    `- [Everything on one page](${page("llms-full.txt")}): every page of this site in full, the guides' steps, questions and sources included.`,
     `- [ShowRecorder](${showRecorder}): the multitrack recorder for iPhone and iPad, from the same maker, that records the Takes ${SITE_NAME} plays.`,
     "",
-    `${SITE_NAME} is not affiliated with or endorsed by Behringer, Midas or Music Tribe. X Air, XR18 and MR18 are trademarks of their owners and are named only to describe compatibility.`,
+    TRADEMARKS,
+    "",
+  ].join("\n");
+}
+
+// Plain ASCII: nginx serves .txt files with no character set. The guides' only other character is the picker's "›".
+export function ascii(text: string): string {
+  return text.replace(/\u203a/g, ">");
+}
+
+// A link for llms-full.txt: this site's paths made absolute, and a showrecorder.app link tagged llms-full.
+function fullHref(href: string): string {
+  if (href.startsWith("/")) return `${SITE_URL}${href}`;
+  const sr = href.match(/^https:\/\/showrecorder\.app(\/[^?]*)/);
+  return sr ? showRecorderLink(sr[1], "llms-full") : href;
+}
+
+// A guide's text for llms-full.txt: ASCII, each [words](href) kept as "words (absolute address)".
+export function fullText(text: string): string {
+  return ascii(parts(text).map((part) => (part.href ? `${part.text} (${fullHref(part.href)})` : part.text)).join(""));
+}
+
+function fullSteps(steps: Step[]): string[] {
+  return [...steps.map((step, i) => `${i + 1}. ${step.name} ${fullText(step.text)}`), ""];
+}
+
+function fullQuestions(entries: QuestionEntry[]): string[] {
+  return entries.flatMap((entry) => [`#### ${entry.question}`, "", fullText(entry.answer), ""]);
+}
+
+function fullGuide(guide: Guide): string[] {
+  return [
+    `## ${guide.title}`,
+    "",
+    `${SITE_URL}${guide.path}`,
+    "",
+    fullText(guide.lead),
+    "",
+    ...guide.intro.flatMap((p) => [fullText(p), ""]),
+    ...[...guide.before, ...guide.after].flatMap((s) => [
+      `### ${s.heading}`,
+      "",
+      ...s.paragraphs.flatMap((p) => [fullText(p), ""]),
+      ...(s.bullets ? [...s.bullets.map((b) => `- ${fullText(b)}`), ""] : []),
+    ]),
+    `### ${guide.howTo.title}`,
+    "",
+    ...fullSteps(guide.howTo.steps),
+    "### Questions",
+    "",
+    ...fullQuestions(guide.faq),
+    "### Sources",
+    "",
+    ...guide.sources.map((s) => `- ${s.text}: ${fullHref(s.href)} (${s.covers})`),
+    "",
+    ...guide.smallPrint.map((p) => fullText(p)),
+    "",
+  ];
+}
+
+// /llms-full.txt: the facts, the home page's and /support's questions, then the main guide and every guide by Mixer
+// in full, as the pages show them.
+export function llmsFullTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
+  return [
+    ...facts(testflightUrl, "llms-full"),
+    "## Questions",
+    "",
+    ...questions(testflightUrl).flatMap((f) => [`### ${f.q}`, "", f.a, ""]),
+    "## Support: common questions",
+    "",
+    `${page("support")}`,
+    "",
+    ...FAQ.flatMap((entry) => [`### ${entry.question}`, "", ...entry.answer.flatMap((p) => [ascii(p), ""])]),
+    `## ${PAGE_TITLE}`,
+    "",
+    `${SITE_URL}${PAGE_PATH}`,
+    "",
+    `### ${HOWTO_TITLE}`,
+    "",
+    ...fullSteps(STEPS),
+    "### Guides by mixer",
+    "",
+    ...GUIDES_BY_MIXER.map((g) => `- ${g.text} (${fullHref(g.href)}): ${g.note}`),
+    "",
+    "### Where the multitrack comes from",
+    "",
+    `Record it with ShowRecorder (${showRecorderLink("/", "llms-full")}), which records every channel the mixer sends over USB, each to its own file, on an iPhone or iPad. Or export one file per channel from a DAW. ${SITE_NAME} plays ${FORMATS}. Files are converted to the interface's rate as they play. Start a file's name with its channel number, like "01 Kick", and it plays on that channel.`,
+    "",
+    `### A laptop with a DAW, or a phone with ${SITE_NAME}`,
+    "",
+    ...COMPARISON.map((row) => `- ${row.topic}: laptop with a DAW: ${row.laptop} Phone with ${SITE_NAME}: ${row.phone}`),
+    "",
+    "### Questions",
+    "",
+    ...fullQuestions(virtualSoundcheckFaq(testflightUrl)),
+    `"virtual soundcheck" is used here only to describe playing a recording back through a mixer. ${SITE_NAME} is not affiliated with Yamaha.`,
+    "",
+    ...[XR18_GUIDE, X32_GUIDE, WING_GUIDE, IPHONE_GUIDE].flatMap(fullGuide),
+    `${SITE_NAME} is not affiliated with or endorsed by Behringer, Midas, Klark Teknik or Music Tribe. X Air, XR18, MR18, X32, M32 and WING are trademarks of their owners and are named only to describe compatibility.`,
     "",
   ].join("\n");
 }
