@@ -99,6 +99,11 @@ export const GUIDES_BY_MIXER: { href: string; text: string; note: string }[] = [
     text: "X32 and M32",
     note: "the hand-set list of channels to put on the card, and switching in the iPhone and iPad beta, not yet run on a real desk.",
   },
+  {
+    href: "/virtual-soundcheck/wing",
+    text: "WING",
+    note: "the hand-set list of channels to patch to USB Audio on the WING.",
+  },
 ];
 
 // The formats. Sources: Packages/SoundcheckKit/Sources/StemFolder/StemFolderScan.swift (`audioExtensions`),

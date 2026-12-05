@@ -42,7 +42,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/screenshots.ts",
       "lib/virtualSoundcheck.ts",
     ],
-    fingerprint: "0adcd6eaf75dc335",
+    fingerprint: "dbb46ad7f10460b7",
   },
   "/virtual-soundcheck/xr18": {
     lastModified: "2026-12-05",
@@ -57,7 +57,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/screenshots.ts",
       "lib/virtualSoundcheck.ts",
     ],
-    fingerprint: "2f320a5ac699f3b1",
+    fingerprint: "1e7bdbd3bc98af22",
   },
   "/virtual-soundcheck/x32": {
     lastModified: "2026-12-05",
@@ -72,7 +72,22 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/screenshots.ts",
       "lib/virtualSoundcheck.ts",
     ],
-    fingerprint: "78726613de677a39",
+    fingerprint: "9c256c753965db92",
+  },
+  "/virtual-soundcheck/wing": {
+    lastModified: "2026-12-05",
+    sources: [
+      "app/virtual-soundcheck/wing/page.tsx",
+      "components/GuidePage.tsx",
+      "components/GuideStep.tsx",
+      "components/Rich.tsx",
+      "components/Screenshot.tsx",
+      "lib/guide.ts",
+      "lib/guides/wing.ts",
+      "lib/screenshots.ts",
+      "lib/virtualSoundcheck.ts",
+    ],
+    fingerprint: "1d931a4a16b81253",
   },
 };
 
