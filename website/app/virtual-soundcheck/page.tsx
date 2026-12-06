@@ -117,7 +117,10 @@ export default function VirtualSoundcheckPage() {
           <section aria-labelledby="compare">
             <div className="wrap doc-body">
               <h2 id="compare">A laptop with a DAW, or a phone with {SITE_NAME}</h2>
-              <p>A laptop with a DAW can do much more. {SITE_NAME} does one job: it plays.</p>
+              <p>
+                A laptop with a DAW can do much more. {SITE_NAME} does one job: it plays. How to do it from a phone is in{" "}
+                <a href="/virtual-soundcheck/iphone">a virtual soundcheck on an iPhone, without a laptop</a>.
+              </p>
               <div className="table-scroll" role="region" aria-labelledby="compare-caption" tabIndex={0}>
                 <table className="compare">
                   <caption id="compare-caption">A laptop with a DAW compared with a phone with {SITE_NAME}</caption>

@@ -138,6 +138,7 @@ jobs:
           curl -fsS http://localhost:8350/virtual-soundcheck/xr18 | grep -q 'XR18 and MR18 virtual soundcheck'
           curl -fsS http://localhost:8350/virtual-soundcheck/x32 | grep -q 'X32 and M32 virtual soundcheck'
           curl -fsS http://localhost:8350/virtual-soundcheck/wing | grep -q 'WING virtual soundcheck from an iPhone'
+          curl -fsS http://localhost:8350/virtual-soundcheck/iphone | grep -q 'without a laptop'
           curl -fsSI http://localhost:8350/ | grep -qi 'content-security-policy'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8350/nope)" = 404
           curl -s http://localhost:8350/nope | grep -q 'Page not found'
