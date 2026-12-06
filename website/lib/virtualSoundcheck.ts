@@ -12,7 +12,7 @@ import { AUDIO_FORMATS, TESTFLIGHT_URL, betaCta } from "@/lib/site";
 // - Every fact has a source in the app's code or docs, noted next to it. Say nothing that is not built today.
 // - Real-hardware testing so far (Eric, 2026-12-03): the XR18 only, from an iPhone and from a Mac. The MR18 is
 //   supported (the same X Air driver) but has not been run, and neither has an iPad, so nothing says either was tested.
-// - Switching exists for the X Air Mixers (and, in the beta only, the X32 and M32). Name another Mixer only to link its
+// - Switching exists for the X Air Mixers (and, in the iPhone and iPad beta only, the X32 and M32). Name another Mixer only to link its
 //   guide, and promise nothing.
 // - No price, no App Store link, no ratings or quotes, no em dashes, no exclamation points.
 // - Capitalize the glossary words (GLOSSARY.md): Stem, Take, Show, Marker, Mixer, Folder of Stems.
@@ -93,6 +93,11 @@ export const GUIDES_BY_MIXER: { href: string; text: string; note: string }[] = [
     href: "/virtual-soundcheck/xr18",
     text: "XR18 and MR18",
     note: "the app switches the channels to USB and back. Tested on a real XR18.",
+  },
+  {
+    href: "/virtual-soundcheck/x32",
+    text: "X32 and M32",
+    note: "the hand-set list of channels to put on the card, and switching in the iPhone and iPad beta, not yet run on a real desk.",
   },
 ];
 

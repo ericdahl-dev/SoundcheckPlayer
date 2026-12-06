@@ -60,7 +60,7 @@ export const XR18_GUIDE: Guide = {
       PICK_STEP,
       {
         name: "Set up the Mixer.",
-        text: 'In Settings, under the Mixer\'s heading ("X-Air mixer (XR18, MR18)", or "Mixer (XR18, MR18; X32 and M32 in testing)" in a beta build), use "Find mixers", "On the XR18\'s own Wi-Fi? Use 192.168.1.1", or type the Mixer\'s address. The iPhone or Mac must be on the Mixer\'s network.',
+        text: 'In Settings, under the Mixer\'s heading ("X-Air mixer (XR18, MR18)", or "Mixer (XR18, MR18; X32 and M32 in testing)" in an iPhone or iPad beta build), use "Find mixers", "On the XR18\'s own Wi-Fi? Use 192.168.1.1", or type the Mixer\'s address. The iPhone or Mac must be on the Mixer\'s network.',
       },
       {
         name: "Connect to the Mixer's USB port.",

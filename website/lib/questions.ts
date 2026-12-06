@@ -6,7 +6,7 @@ import { AUDIO_FORMATS, TESTFLIGHT_URL } from "@/lib/site";
 //
 // Rules for this file:
 // - Every sentence restates something the page already says, or a fact noted beside it. No new claims: no mixer the
-//   page doesn't name (the X32 and M32 only as the beta's, as the page says), and nothing about what comes later.
+//   page doesn't name (the X32 and M32 only as the iPhone and iPad beta's, as the page says), and nothing about what comes later.
 // - Real hardware (Eric, 2026-12-03): the app has been run on an XR18 only, from an iPhone and from a Mac. The MR18
 //   is supported but has not been run, and neither has an iPad, so no answer says the app was run on either.
 // - Requirements are what project.yml targets: iOS 26 (iPadOS 26 on an iPad) and macOS 26.
@@ -44,7 +44,7 @@ export function questions(testflightUrl: string | null = TESTFLIGHT_URL): Questi
       // From the Mixer section. X32 and M32: switched by blocks of 8 in Debug and TestFlight builds only
       // (X32SwitchAvailability, #104), checked against fakes and the mixer simulator, never a real desk.
       q: "Which Mixers does it work with?",
-      a: "On an XR18 or MR18, SoundcheckPlayer switches the channels to USB for you. In the beta it switches an X32 or M32 too, in blocks of 8 inputs, not yet run on a real desk. On other Mixers, the app shows a hand-set list of the channels to set to USB yourself.",
+      a: "On an XR18 or MR18, SoundcheckPlayer switches the channels to USB for you. In the iPhone and iPad beta it switches an X32 or M32 too, in blocks of 8 inputs. That has not been run on a real desk yet. On other Mixers, the app shows a hand-set list of the channels to set to USB yourself.",
     },
     {
       // From the folders section; the formats are StemFolderScan.audioExtensions.

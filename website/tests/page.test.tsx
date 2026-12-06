@@ -69,7 +69,8 @@ describe("the landing page", () => {
     expect(text).toMatch(/mini player/i);
     expect(text).toMatch(/Gaps/);
     for (const sentence of text.split(/(?<=[.?])\s+/).filter((s) => /X32|M32/.test(s) && !/trademarks/.test(s))) {
-      expect(sentence).toMatch(/beta|testing/i);
+      // Only an iPhone or iPad beta switches one: a Mac can't tell it is a TestFlight build (TestFlightBuild.isThisBuild).
+      expect(sentence).toMatch(/iPhone and iPad beta|in testing/);
     }
     expect(text).toMatch(/Folder of Stems/);
     expect(text).toMatch(/DAW/);
