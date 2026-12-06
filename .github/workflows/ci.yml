@@ -13,8 +13,40 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Which parts changed, as ShowRecorder's CI sorts them: the app is anything outside website/, docs/, design/,
+  # .claude/, .gitignore and Markdown files; the site is website/. A change to this workflow runs both. A website-only
+  # pull request builds no app, and the one required check, "Test and build", still reports.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+      site: ${{ steps.diff.outputs.site }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: diff
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "No usable base; running everything."
+            echo "app=true" >> "$GITHUB_OUTPUT"; echo "site=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          files=$(git diff --name-only "$BASE"...HEAD)
+          printf '%s\n' "$files"
+          app=false; site=false
+          if printf '%s\n' "$files" | grep -qvE '^website/|^docs/|^design/|^\.claude/|^\.gitignore$|\.md$|^$'; then app=true; fi
+          if printf '%s\n' "$files" | grep -qE '^website/|^\.github/workflows/ci\.yml$'; then site=true; fi
+          echo "app=$app" >> "$GITHUB_OUTPUT"; echo "site=$site" >> "$GITHUB_OUTPUT"
+          echo "app=$app site=$site"
+
   package-tests:
     name: Package tests
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     # Standard GitHub-hosted runner, free for public repositories.
     runs-on: macos-26
     timeout-minutes: 20
@@ -27,6 +59,8 @@ jobs:
   # The package also builds on Linux, where the Apple-only targets compile empty.
   package-tests-linux:
     name: Package tests (Linux)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     container: swift:6.2
     timeout-minutes: 20
@@ -38,6 +72,8 @@ jobs:
 
   build:
     name: App (${{ matrix.platform }})
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     # Standard GitHub-hosted runner: free for public repositories. Never -large/-xlarge (always billed).
     runs-on: macos-26
     timeout-minutes: 30
@@ -69,10 +105,11 @@ jobs:
           xcodebuild -project SoundcheckPlayer.xcodeproj -scheme SoundcheckPlayer -destination "$destination" \
             -derivedDataPath build/dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGNING_REQUIRED=NO build
 
-  # soundcheckplayer.app (website/). The job always runs, so its check always reports, but it builds only when
-  # website/ or this workflow changed.
+  # soundcheckplayer.app (website/): runs only when website/ or this workflow changed.
   website:
     name: Website
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -80,51 +117,27 @@ jobs:
         working-directory: website
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Did website/ change?
-        id: changes
-        working-directory: .
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            site=true
-          elif git diff --name-only "$BASE"...HEAD | grep -qE '^website/|^\.github/workflows/ci\.yml$'; then
-            site=true
-          else
-            site=false
-          fi
-          echo "site=$site" >> "$GITHUB_OUTPUT"
-          echo "site=$site"
 
       - uses: actions/setup-node@v4
-        if: steps.changes.outputs.site == 'true'
         with:
           node-version-file: website/.nvmrc
 
       - name: Install
-        if: steps.changes.outputs.site == 'true'
         run: |
           corepack enable
           yarn install --immutable
 
       - name: Lint
-        if: steps.changes.outputs.site == 'true'
         run: yarn lint
 
       - name: Tests
-        if: steps.changes.outputs.site == 'true'
         run: yarn test:run
 
       - name: Build (static export)
-        if: steps.changes.outputs.site == 'true'
         run: yarn build
 
       # The image Coolify deploys, run once: catches a broken Dockerfile or nginx.conf before it reaches main.
       - name: Docker image
-        if: steps.changes.outputs.site == 'true'
         run: |
           docker build -t soundcheckplayer-site:ci .
           docker run -d --name site -p 8350:80 soundcheckplayer-site:ci
@@ -149,3 +162,26 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8350/favicon.ico)" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: www.soundcheckplayer.app' http://localhost:8350/)" = 301
           docker rm -f site
+
+  # The one required check on main. It passes when every job that ran passed and the rest were skipped (a
+  # website-only change skips the app jobs; an app-only change skips the site). It runs even if a job failed, so the
+  # check always reports, but a canceled run is not a pass.
+  gate:
+    name: Test and build
+    needs: [changes, package-tests, package-tests-linux, build, website]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          PACKAGE: ${{ needs.package-tests.result }}
+          LINUX: ${{ needs.package-tests-linux.result }}
+          BUILD: ${{ needs.build.result }}
+          SITE: ${{ needs.website.result }}
+        run: |
+          echo "changes=$CHANGES package=$PACKAGE linux=$LINUX build=$BUILD website=$SITE"
+          [ "$CHANGES" = success ] || exit 1
+          for r in "$PACKAGE" "$LINUX" "$BUILD" "$SITE"; do
+            case "$r" in success|skipped) ;; *) exit 1 ;; esac
+          done
