@@ -8,8 +8,8 @@ The name is SoundcheckPlayer (Eric, 2026-12-01, on a lawyer friend's advice): "V
 
 - Use American spelling everywhere: code comments, docs, commit messages, PRs and issues.
 - Commits carry AI credit: an `Assisted-by: Claude Code:<model>` or `Co-Authored-By: Claude …` trailer.
-- Open pull requests with `gh pr merge --auto --squash`. Prefer small PRs that build on each other.
-- Website batches (Eric, 2026-12-05): several PRs of website work land as one GitHub stack (`gh stack`), without auto-merge. Run the Reality Checker once on the top of the stack (after a fix, only on what changed), show Eric a preview of anything visual, then land it all with `gh stack merge --yes --squash`: every merge to `main` deploys the site, so one landing means about one deploy. Before the first one, check that stacked PRs are enabled on the repo (`gh stack submit --auto` exits 9 if not) and that the required spelling check runs on stacked PRs that don't target `main`.
+- A single pull request: after its Reality Checker pass, `gh pr merge --auto --squash`.
+- Small stacked PRs (GitHub stacks since 2026-12-05): split work into small PRs that build on each other as one GitHub stack (`gh stack`), without auto-merge. Run the Reality Checker once on the top of the stack (after a fix, only on what changed), show Eric a preview of anything visual, then land the whole stack with `gh stack merge --yes --squash`. Every merge to `main` deploys the site, so one landing means about one deploy. Before the first one, check that stacked PRs are enabled on the repo (`gh stack submit --auto` exits 9 if not) and that required checks run on stacked PRs that don't target `main`; tell Eric if either fails.
 - Every change gets a Reality Checker review before it merges (Eric, 2026-12-05).
 - Never push a release tag unless Eric asks for it in the conversation.
 - Never print or commit a secret. This repo is public, and so are its Actions logs.
