@@ -94,7 +94,8 @@ export function describeGuide(
       // Tested hardware (Eric, 2026-12-03): the XR18, from an iPhone and from a Mac, and nothing else. A sentence
       // that says "tested" or "run on" about anything else says it was not.
       for (const sentence of page.text.split(/(?<=[.?])\s+/)) {
-        if (!/\btested\b|\bbeen run\b|\brun on\b/i.test(sentence)) continue;
+        // A question claims nothing; its answer, a statement, is checked.
+        if (sentence.endsWith("?") || !/\btested\b|\bbeen run\b|\brun on\b/i.test(sentence)) continue;
         if (/MR18|iPad|X32|M32|WING/.test(sentence)) expect(sentence).toMatch(/\bnot\b|\bno\b|\bnobody\b/i);
       }
       // The iPad is never called tested at all, even in the negative: "not confirmed" (as on /support).
