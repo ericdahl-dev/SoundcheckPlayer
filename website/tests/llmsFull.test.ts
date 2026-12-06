@@ -8,7 +8,7 @@ import { ascii, fullText, llmsFullTxt, llmsTxt } from "@/lib/llms";
 import { SUMMARY, questions } from "@/lib/questions";
 import { STEPS, virtualSoundcheckFaq } from "@/lib/virtualSoundcheck";
 
-// /llms-full.txt: every page's words on one plain-text page, as showrecorder.app has (#704 there). It says only what
+// /llms-full.txt: the facts, the questions and every guide on one plain-text page, as showrecorder.app has (#704 there). It says only what
 // the pages say, so these checks take the words from the pages' own data.
 
 const body = llmsFullTxt();
@@ -21,6 +21,18 @@ describe("llms-full.txt", () => {
     expect(res.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
     expect(await res.text()).toBe(body);
     expect(llmsTxt()).toContain("](https://soundcheckplayer.app/llms-full.txt)");
+  });
+
+  // It carries the facts, the Questions, /support's questions and the guides, not every page (no /privacy, and not the
+  // home page's other sections), so llms.txt says exactly that.
+  it("is described in llms.txt as what it carries, not as every page", () => {
+    const line = llmsTxt().split("\n").find((l) => l.includes("/llms-full.txt)"));
+    expect(line).toMatch(/the facts, the home page's and Support's questions, and every guide in full/);
+    expect(line).not.toMatch(/every page/i);
+  });
+
+  it("names every Mixer in llms.txt's trademark line, as the footer does", () => {
+    expect(llmsTxt()).toMatch(/X Air, XR18, MR18, X32, M32 and WING are trademarks of their owners/);
   });
 
   it("opens like llms.txt: the name, the one-sentence answer and the facts", () => {

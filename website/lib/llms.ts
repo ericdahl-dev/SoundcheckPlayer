@@ -17,7 +17,7 @@ import {
   virtualSoundcheckFaq,
 } from "@/lib/virtualSoundcheck";
 
-// The text of /llms.txt (a short map) and /llms-full.txt (every page's words on one page): what an AI assistant may say
+// The text of /llms.txt (a short map) and /llms-full.txt (the facts, the questions and every guide on one page): what an AI assistant may say
 // about SoundcheckPlayer.
 //
 // Rules for this file:
@@ -60,7 +60,7 @@ function facts(testflightUrl: string | null, campaign: "llms" | "llms-full"): st
   ];
 }
 
-const TRADEMARKS = `${SITE_NAME} is not affiliated with or endorsed by Behringer, Midas or Music Tribe. X Air, XR18 and MR18 are trademarks of their owners and are named only to describe compatibility.`;
+const TRADEMARKS = `${SITE_NAME} is not affiliated with or endorsed by Behringer, Midas or Music Tribe. X Air, XR18, MR18, X32, M32 and WING are trademarks of their owners and are named only to describe compatibility.`;
 
 export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
   return [
@@ -82,7 +82,7 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
     "",
     "## Optional",
     "",
-    `- [Everything on one page](${page("llms-full.txt")}): every page of this site in full, the guides' steps, questions and sources included.`,
+    `- [The guides on one page](${page("llms-full.txt")}): the facts, the home page's and Support's questions, and every guide in full, with its steps, questions and sources.`,
     `- [ShowRecorder](${showRecorder}): the multitrack recorder for iPhone and iPad, from the same maker, that records the Takes ${SITE_NAME} plays.`,
     "",
     TRADEMARKS,
