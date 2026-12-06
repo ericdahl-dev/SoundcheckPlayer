@@ -25,8 +25,8 @@ export const AUDIO_FORMATS = "WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3"
 const SHOWRECORDER_URL = "https://showrecorder.app";
 
 // `campaign` says where the link is: "landing" for the home page, "privacy", "support" and "virtual-soundcheck" for
-// those pages, "virtual-soundcheck-<mixer>" for the guides by Mixer, "llms" for /llms.txt.
-export type Campaign = "landing" | "privacy" | "support" | "virtual-soundcheck" | "virtual-soundcheck-xr18" | "virtual-soundcheck-x32" | "virtual-soundcheck-wing" | "virtual-soundcheck-iphone" | "llms";
+// those pages, "virtual-soundcheck-<mixer>" for the guides by Mixer, "llms" for /llms.txt, "llms-full" for /llms-full.txt.
+export type Campaign = "landing" | "privacy" | "support" | "virtual-soundcheck" | "virtual-soundcheck-xr18" | "virtual-soundcheck-x32" | "virtual-soundcheck-wing" | "virtual-soundcheck-iphone" | "llms" | "llms-full";
 
 export function showRecorderLink(path = "/", campaign: Campaign = "landing"): string {
   return `${SHOWRECORDER_URL}${path}?utm_source=soundcheckplayer&utm_campaign=${campaign}`;
