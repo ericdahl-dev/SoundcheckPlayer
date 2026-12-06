@@ -14,7 +14,8 @@ concurrency:
 
 jobs:
   # Which parts changed, as ShowRecorder's CI sorts them: the app is anything outside website/, docs/, design/,
-  # .claude/, .gitignore and Markdown files; the site is website/. A change to this workflow runs both. A website-only
+  # .claude/, .gitignore and Markdown files; the site is website/, plus App/, the Kit's sources and project.yml, whose
+  # wording and OS versions the site's tests check (appQuotes, structuredData). A change to this workflow runs both. A website-only
   # pull request builds no app, and the one required check, "Test and build", still reports.
   changes:
     name: Changes
@@ -39,7 +40,7 @@ jobs:
           printf '%s\n' "$files"
           app=false; site=false
           if printf '%s\n' "$files" | grep -qvE '^website/|^docs/|^design/|^\.claude/|^\.gitignore$|\.md$|^$'; then app=true; fi
-          if printf '%s\n' "$files" | grep -qE '^website/|^\.github/workflows/ci\.yml$'; then site=true; fi
+          if printf '%s\n' "$files" | grep -qE '^website/|^App/|^Packages/SoundcheckKit/Sources/|^project\.yml$|^\.github/workflows/ci\.yml$'; then site=true; fi
           echo "app=$app" >> "$GITHUB_OUTPUT"; echo "site=$site" >> "$GITHUB_OUTPUT"
           echo "app=$app site=$site"
 
