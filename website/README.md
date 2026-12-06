@@ -75,7 +75,7 @@ changes.
 | The guides by Mixer (`/virtual-soundcheck/xr18`, ...): one data file each, drawn by one component, with HowTo and FAQPage data from the same strings. Links in their text are written `[words](href)`. Add a guide: its data file, a thin `page.tsx`, a `Campaign`, the sitemap, `PAGE_DATES`, llms.txt's Pages, `GUIDES_BY_MIXER` and a test that calls `describeGuide` (`tests/guideChecks.tsx`) | `lib/guides/*.ts`, `lib/guide.ts`, `components/GuidePage.tsx`, `app/virtual-soundcheck/*/page.tsx` |
 | The support contact, one constant (`SUPPORT_CONTACT_URL`, a mailto: for `CONTACT_EMAIL`) | `lib/site.ts` |
 | Support chat (Chatwoot at chatwoot.ericdahl.dev, inbox "SoundcheckPlayer Website"), loaded only when pressed | `lib/chat.ts`, `components/ChatBubble.tsx`, `components/ChatButton.tsx` |
-| Header and footer on every page | `components/SiteHeader.tsx`, `components/SiteFooter.tsx` |
+| Header and footer on every page. The header's Guides panel and the footer's Guides column list every guide page from one list (`GUIDE_PAGES`; `tests/guidesNav.test.tsx` checks it matches the sitemap) | `components/SiteHeader.tsx`, `components/SiteFooter.tsx`, `lib/guideLinks.ts` |
 | A page's title, description and canonical address | `lib/pageMetadata.ts` |
 | The sitemap: add each new page here | `app/sitemap.ts` |
 | Each page's last-edit date (the sitemap's `lastmod`), its sources and their fingerprint. When a page changes, the test prints the new fingerprint: set it and the date | `lib/pageDates.ts` |

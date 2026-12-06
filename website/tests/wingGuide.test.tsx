@@ -36,7 +36,8 @@ describe("the WING guide's facts", () => {
   it("promises no switching and calls nothing tested or run on a WING", () => {
     expect(page.text).toMatch(/SoundcheckPlayer doesn't switch a WING's inputs/);
     expect(page.text).toMatch(/has not been run on a WING/);
-    expect(page.text).not.toMatch(/in the beta|in testing on a WING|switches a WING|will switch|#174/);
+    // The page's own words: the header's Guides panel says the X32's switching is in the iPhone and iPad beta.
+    expect(page.mainText).not.toMatch(/in the beta|in testing on a WING|switches a WING|will switch|#174/);
     expect(page.text).not.toMatch(/WING[^.]*has been (tested|run)/);
   });
 

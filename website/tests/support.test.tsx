@@ -45,10 +45,11 @@ describe("the support page", () => {
     expect(tested).toMatch(/iPad[^.]*not been confirmed/);
     for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
     // Switching exists for the X Air Mixers only. No other mixer is named, and nothing is promised.
-    expect(page.text).not.toMatch(/WING|Yamaha|Allen|Soundcraft|PreSonus|Mackie|Zoom/i);
-    // The X32 and M32 appear only in the footer's trademark line and as the beta build's (X32SwitchAvailability).
-    for (const sentence of page.text.split(/(?<=[.?)])\s+/).filter((s) => /X32|M32/.test(s))) {
-      expect(sentence).toMatch(/trademarks of their owners|in testing|in the beta/);
+    // The page's own words: the header and footer list every guide by Mixer, the WING's included.
+    expect(page.mainText).not.toMatch(/WING|Yamaha|Allen|Soundcraft|PreSonus|Mackie|Zoom/i);
+    // The X32 and M32 appear only as the beta build's (X32SwitchAvailability).
+    for (const sentence of page.mainText.split(/(?<=[.?)])\s+/).filter((s) => /X32|M32/.test(s))) {
+      expect(sentence).toMatch(/trademarks of their owners|in testing|in the iPhone and iPad beta/);
     }
     expect(page.text).not.toMatch(/works with (any|every|all)|all mixers|any mixer|fully tested|guarantee/i);
     expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version/i);

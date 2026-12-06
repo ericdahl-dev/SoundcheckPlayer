@@ -87,24 +87,31 @@ export const STEPS: Step[] = [
 ];
 
 // The guides for one Mixer family, listed on this page under "Guides by Mixer". Each is its own page under
-// /virtual-soundcheck, with its data in lib/guides/*.ts.
-export const GUIDES_BY_MIXER: { href: string; text: string; note: string }[] = [
+// /virtual-soundcheck, with its data in lib/guides/*.ts. `menu` is the line under its name in the header's Guides panel:
+// no more than its guide says.
+export type GuideLink = { href: string; text: string; note: string; menu: string };
+
+export const GUIDES_BY_MIXER: GuideLink[] = [
   {
     href: "/virtual-soundcheck/xr18",
     text: "XR18 and MR18",
     note: "the app switches the channels to USB and back. Tested on a real XR18.",
+    menu: "Switched to USB for you",
   },
   {
     href: "/virtual-soundcheck/x32",
     text: "X32 and M32",
     note: "the hand-set list of channels to put on the card, and switching in the iPhone and iPad beta, not yet run on a real desk.",
+    menu: "A hand-set list; switching in the iPhone and iPad beta",
   },
   {
     href: "/virtual-soundcheck/wing",
     text: "WING",
     note: "the hand-set list of channels to patch to USB Audio on the WING.",
+    menu: "A hand-set list for its ALT inputs",
   },
 ];
+
 
 // The formats. Sources: Packages/SoundcheckKit/Sources/StemFolder/StemFolderScan.swift (`audioExtensions`),
 // Packages/SoundcheckKit/Tests/PlaybackTests/StemFormatTests.swift and AudioFileStemReaderTests.swift (`commonRates`;
