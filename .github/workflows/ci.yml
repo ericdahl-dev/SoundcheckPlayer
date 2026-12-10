@@ -162,6 +162,11 @@ jobs:
             test "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8350$path")" = 404
           done
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8350/favicon.ico)" = 200
+          # The IndexNow key file (README, "IndexNow") holds exactly its own name, and the sitemap answers with the
+          # cache-busting query scripts/indexnow.mjs adds.
+          key_file=$(ls public | grep -E '^[0-9a-f]{32}\.txt$')
+          test "$(curl -fsS "http://localhost:8350/$key_file?indexnow=1")" = "${key_file%.txt}"
+          curl -fsS "http://localhost:8350/sitemap.xml?indexnow=1" | grep -q '<loc>https://soundcheckplayer.app/</loc>'
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: www.soundcheckplayer.app' http://localhost:8350/)" = 301
           docker rm -f site
 
