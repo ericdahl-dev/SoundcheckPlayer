@@ -169,6 +169,36 @@ Also for Eric:
 
 - virtualsoundcheck.app is out of scope; redirect it later if you want.
 
+### IndexNow
+
+After each deploy the site tells [IndexNow](https://www.indexnow.org) (Bing, and the search engines that share it)
+which pages changed, so they are crawled again within days rather than weeks.
+
+- The key is `public/858e0ded226fe6208f5df02ca295c083.txt`, served at
+  `https://soundcheckplayer.app/858e0ded226fe6208f5df02ca295c083.txt` and holding just the key. It proves the site is
+  ours, and it is public by design: no secret is involved. `tests/indexNow.test.ts` checks there is exactly one, and
+  CI's Docker step that nginx serves it.
+- `.github/workflows/indexnow.yml` runs on every push to `main` that touches `website/`. It saves the live sitemap
+  first, while Coolify is still building, and stops there if `lib/pageDates.ts` did not change (no page's `lastmod`
+  moved). Otherwise it runs `scripts/indexnow.mjs`, which waits up to 15 minutes for the deploy (the live sitemap
+  changes and the key file is served), then POSTs the new pages and the pages whose `lastmod` moved to
+  `https://api.indexnow.org/indexnow`. If the sitemap never changes (the deploy was live before it was saved, or only
+  a fingerprint moved), it sends the pages dated yesterday or today instead.
+- Running the workflow by hand (Actions, IndexNow, Run workflow) sends every page in the sitemap.
+- An edit that keeps a page's `lastmod` (a second edit on the same day) is not sent.
+
+Try it without sending anything:
+
+```sh
+cd website
+curl -s https://soundcheckplayer.app/sitemap.xml > /tmp/before.xml
+node scripts/indexnow.mjs --before /tmp/before.xml --dry-run   # the changed pages (none, unless a deploy happened)
+node scripts/indexnow.mjs --all --dry-run                      # every page
+```
+
+To change the key, replace the file in `public/` (a new 32-character hex name holding the same text, e.g. from
+`openssl rand -hex 16`) and update this section.
+
 ### Privacy and support pages
 
 `/privacy` and `/support` are the app's privacy policy and support addresses for the App Store, so they say only what
