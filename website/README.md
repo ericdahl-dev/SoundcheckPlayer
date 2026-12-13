@@ -178,22 +178,26 @@ which pages changed, so they are crawled again within days rather than weeks.
   `https://soundcheckplayer.app/858e0ded226fe6208f5df02ca295c083.txt` and holding just the key. It proves the site is
   ours, and it is public by design: no secret is involved. `tests/indexNow.test.ts` checks there is exactly one, and
   CI's Docker step that nginx serves it.
-- `.github/workflows/indexnow.yml` runs on every push to `main` that touches `website/`. It saves the live sitemap
-  first, while Coolify is still building, and stops there if `lib/pageDates.ts` did not change (no page's `lastmod`
-  moved). Otherwise it runs `scripts/indexnow.mjs`, which waits up to 15 minutes for the deploy (the live sitemap
-  changes and the key file is served), then POSTs the new pages and the pages whose `lastmod` moved to
-  `https://api.indexnow.org/indexnow`. If the sitemap never changes (the deploy was live before it was saved, or only
-  a fingerprint moved), it sends the pages dated yesterday or today instead.
+- `.github/workflows/indexnow.yml` runs on every push to `main` that touches `website/`. `scripts/indexnow.mjs`
+  compares each page's `lastModified` in `lib/pageDates.ts` at the push's before commit with the pushed one: the
+  routes whose date moved (and new routes) are what it sends. If none moved (a fingerprint-only change, styles,
+  tests), it sends nothing and stops at once. Otherwise it waits up to 15 minutes until the live sitemap shows each
+  of those routes at its new date and the key file is served, then POSTs exactly those pages to
+  `https://api.indexnow.org/indexnow`. If they aren't live by then, the run fails and sends nothing. Each run waits
+  for its own dates, so two merges close together each send their own pages.
+- A push whose before commit isn't in the clone (a new branch, all zeros) sends every page instead.
 - Running the workflow by hand (Actions, IndexNow, Run workflow) sends every page in the sitemap.
-- An edit that keeps a page's `lastmod` (a second edit on the same day) is not sent.
+- An edit that keeps a page's `lastModified` (a second edit on the same day) is not sent.
+- The IndexNow run is not part of CI. A red IndexNow run on `main` (a slow deploy, IndexNow down) means only that
+  search engines weren't told this time; it does not block a release tag.
 
-Try it without sending anything:
+Try it without sending anything (`--dry-run` looks once and waits for nothing):
 
 ```sh
 cd website
-curl -s https://soundcheckplayer.app/sitemap.xml > /tmp/before.xml
-node scripts/indexnow.mjs --before /tmp/before.xml --dry-run   # the changed pages (none, unless a deploy happened)
-node scripts/indexnow.mjs --all --dry-run                      # every page
+node scripts/indexnow.mjs --before HEAD~5 --dry-run   # the pages whose date moved in the last five commits
+node scripts/indexnow.mjs --before HEAD --dry-run     # nothing moved: sends nothing
+node scripts/indexnow.mjs --all --dry-run             # every page
 ```
 
 To change the key, replace the file in `public/` (a new 32-character hex name holding the same text, e.g. from
