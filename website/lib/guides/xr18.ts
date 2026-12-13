@@ -73,7 +73,7 @@ export const XR18_GUIDE: Guide = {
       MIX_STEP,
       {
         name: "Restore.",
-        text: "When you stop, a banner says which channels are still on USB. Restore puts them back the way they were. If the app was closed in between, Restore is offered again the next time it opens. SoundcheckPlayer never changes preamp gain.",
+        text: "When you stop, a banner says which channels are still on USB. [Restore](/support#restore) puts them back the way they were. If the app was closed in between, Restore is offered again the next time it opens. SoundcheckPlayer never changes preamp gain.",
       },
     ],
   },
