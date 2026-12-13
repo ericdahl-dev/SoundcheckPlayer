@@ -15,6 +15,8 @@ import {
   PAGE_TITLE,
   STEPS,
   virtualSoundcheckFaq,
+  RECORD_SECTION,
+  LIMITS_SECTION,
 } from "@/lib/virtualSoundcheck";
 
 // The text of /llms.txt (a short map) and /llms-full.txt (the facts, the questions and every guide on one page): what an AI assistant may say
@@ -173,6 +175,11 @@ export function llmsFullTxt(testflightUrl: string | null = TESTFLIGHT_URL): stri
     "",
     `Record it with ShowRecorder (${showRecorderLink("/", "llms-full")}), which records every channel the mixer sends over USB, each to its own file, on an iPhone or iPad. Or export one file per channel from a DAW. ${SITE_NAME} plays ${FORMATS}. Files are converted to the interface's rate as they play. Start a file's name with its channel number, like "01 Kick", and it plays on that channel.`,
     "",
+    ...[RECORD_SECTION, LIMITS_SECTION].flatMap((section) => [
+      `### ${section.heading}`,
+      "",
+      ...section.paragraphs.flatMap((p) => [fullText(p), ""]),
+    ]),
     `### A laptop with a DAW, or a phone with ${SITE_NAME}`,
     "",
     ...COMPARISON.map((row) => `- ${row.topic}: laptop with a DAW: ${row.laptop} Phone with ${SITE_NAME}: ${row.phone}`),

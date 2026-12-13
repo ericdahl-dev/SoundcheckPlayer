@@ -1,6 +1,6 @@
-import { type QuestionEntry, type Step, plain } from "@/lib/guide";
+import { type QuestionEntry, type Section, type Step, plain } from "@/lib/guide";
 import { GUIDE_SHOTS } from "@/lib/screenshots";
-import { AUDIO_FORMATS, TESTFLIGHT_URL, betaCta } from "@/lib/site";
+import { AUDIO_FORMATS, TESTFLIGHT_URL, betaCta, showRecorderLink } from "@/lib/site";
 
 // The words of /virtual-soundcheck, the guide for any Mixer, for a live-sound engineer. The steps for one Mixer family
 // are on their own pages (lib/guides/*.ts), listed under GUIDES_BY_MIXER. The page renders from this file, and its
@@ -113,6 +113,31 @@ export const GUIDES_BY_MIXER: GuideLink[] = [
 ];
 
 
+// What to record. Sources: ShowRecorder's research files (docs/research/mixer-recording/xr18-mr18.md section 6: each
+// USB send has its own Signal Tap, Input among them, seen on Eric's XR18 on 2026-11-06; x32.md section 6: the card out
+// Local blocks are the raw input after the preamp, before the channel, from Behringer's manual) and its guide
+// showrecorder.app/guides/record/pre-or-post-fader ("record from the earliest tap ... Best for virtual soundcheck,
+// since playback comes back in at the same point"; "The preamp gain is still in it").
+export const RECORD_SECTION: Section = {
+  id: "record",
+  heading: "What to record for a virtual soundcheck",
+  paragraphs: [
+    "Record every channel from the earliest tap point: the raw input after the preamp, before the channel's EQ and dynamics. Playback comes back in at that same point, so the channel works on the raw sound again, as it did at the show. A track recorded after the EQ would go through the EQ twice.",
+    "On an XR18, that is the Input tap on each USB send; on an X32, a Local block on the card out. The preamp gain is still in the recording, so a gain change during the show changes that track's level.",
+    `ShowRecorder's guide to [pre or post fader](${showRecorderLink("/guides/record/pre-or-post-fader", "virtual-soundcheck")}) has every tap point, Mixer by Mixer.`,
+  ],
+};
+
+// What it can't do: general practice for any virtual soundcheck, as the guides and forums that answer the question
+// put it. Not a claim about the app, so it doesn't name it.
+export const LIMITS_SECTION: Section = {
+  id: "limits",
+  heading: "What a virtual soundcheck can't do",
+  paragraphs: [
+    "The tracks carry what the mics picked up that night, bleed included, but the room hears none of the stage itself: no amps, no drum kit, no wedges. An empty room also sounds different from a full one, and a new mic or a changed stage plot is not in the recording. Use it to get the mix close, then check it at the real soundcheck.",
+  ],
+};
+
 // The formats. Sources: Packages/SoundcheckKit/Sources/StemFolder/StemFolderScan.swift (`audioExtensions`),
 // Packages/SoundcheckKit/Tests/PlaybackTests/StemFormatTests.swift and AudioFileStemReaderTests.swift (`commonRates`;
 // MP3 stops at 48 kHz), Packages/SoundcheckKit/Sources/Playback/AudioFileStemReader.swift (converted as it plays).
@@ -156,7 +181,9 @@ export const COMPARISON: ComparisonRow[] = [
   },
 ];
 
-// The FAQ. Sources: as for the steps above; the requirements are project.yml's deployment targets; "does not record"
+// The FAQ: questions of this page's own. The XR18, MR18, settings and no-laptop questions are the XR18 and iPhone
+// guides' (lib/guides/xr18.ts, iphone.ts), and the Questions section links to them. Sources: as for the steps and
+// RECORD_SECTION and LIMITS_SECTION above; the requirements are project.yml's deployment targets; "does not record"
 // is CLAUDE.md and the spec (issue #1); "Get the beta" follows betaCta() in lib/site.ts.
 export function virtualSoundcheckFaq(testflightUrl: string | null = TESTFLIGHT_URL): QuestionEntry[] {
   const cta = betaCta(testflightUrl);
@@ -171,21 +198,16 @@ export function virtualSoundcheckFaq(testflightUrl: string | null = TESTFLIGHT_U
         "Playing a multitrack recording of a show back into the same Mixer, each track on the channel it came from, in place of the live inputs, so you can work on the mix without the band.",
     },
     {
-      id: "xr18",
-      question: "How do I do a virtual soundcheck on an XR18?",
+      id: "what-to-record",
+      question: "What should I record for a virtual soundcheck?",
       answer:
-        "Record every channel, or export Stems from a DAW. In SoundcheckPlayer, choose the folder and a Take, set the XR18's address in Settings, connect to its USB port and press Play. The app asks, then switches those channels to USB, and Restore puts them back when you are done. The XR18 and MR18 guide has every step.",
-      link: { text: "The XR18 and MR18 guide", href: "/virtual-soundcheck/xr18" },
+        "Every channel, from the earliest tap point: the raw input after the preamp, before EQ and dynamics. On an XR18, that is the Input tap on each USB send; on an X32, a Local block on the card out.",
     },
     {
-      id: "laptop",
-      question: "Can I do a virtual soundcheck without a laptop?",
-      answer: "Yes. With SoundcheckPlayer, an iPhone with iOS 26 plays the Stems into the Mixer over USB.",
-    },
-    {
-      id: "mr18",
-      question: "Does it work with an MR18?",
-      answer: "SoundcheckPlayer is built to switch an MR18 to USB and back the same way as an XR18. The MR18 has not been tested on real hardware yet; the XR18 has.",
+      id: "replace",
+      question: "Does a virtual soundcheck replace a real soundcheck?",
+      answer:
+        "No. It gets the mix close with no band on stage, but the room, the stage sound and any new mic are only there at the real soundcheck.",
     },
     {
       id: "formats",
@@ -196,12 +218,6 @@ export function virtualSoundcheckFaq(testflightUrl: string | null = TESTFLIGHT_U
       id: "record",
       question: "Does SoundcheckPlayer record?",
       answer: "No. It only plays. ShowRecorder, a separate app from the same maker, records.",
-    },
-    {
-      id: "settings",
-      question: "Will it change my Mixer's settings?",
-      answer:
-        "Only the channels it plays on, and only after it asks. Restore puts them back the way they were. It never changes preamp gain.",
     },
     {
       id: "get",
