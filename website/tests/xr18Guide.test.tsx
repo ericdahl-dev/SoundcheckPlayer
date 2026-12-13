@@ -58,4 +58,24 @@ describe("the XR18 and MR18 guide's facts", () => {
     expect(page.text).toMatch(/In X AIR Edit, a channel's USB button/);
     expect(page.text).toMatch(/Set these to USB on the mixer/);
   });
+
+  // Behringer's manual: "the X18 and XR18 feature an 18x18 USB audio/MIDI interface, and the XR12 and XR16 allow
+  // 2-track stereo recording" to a flash drive (ShowRecorder docs/research/mixer-recording/xr12-xr16-mr12.md).
+  it("answers the XR12 and XR16 question: no, they have no USB audio interface", () => {
+    const entry = XR18_GUIDE.faq.find((e) => e.id === "xr12-xr16");
+    expect(entry?.question).toBe("Can I do a virtual soundcheck with an XR12 or XR16?");
+    expect(entry?.answer).toMatch(/^No\. The XR12 and XR16 have no USB audio interface/);
+    expect(entry?.answer).toMatch(/stereo/);
+    expect(entry?.answer).toMatch(/needs an XR18 or MR18\./);
+    expect(page.hrefs).toContain(
+      "https://showrecorder.app/guides/record/xr12-xr16-mr12?utm_source=soundcheckplayer&utm_campaign=virtual-soundcheck-xr18",
+    );
+    // The answer stands on the manual already cited for this page.
+    expect(XR18_GUIDE.sources[0].covers).toMatch(/the XR12 and XR16 have no USB audio interface/);
+  });
+
+  it("still says the MR18 is untested and the iPad unconfirmed", () => {
+    expect(XR18_GUIDE.faq.find((e) => e.id === "mr18")?.answer).toMatch(/MR18 has not been tested on real hardware yet/);
+    expect(XR18_GUIDE.faq.find((e) => e.id === "ipad")?.answer).toMatch(/iPad has not been confirmed on real hardware yet/);
+  });
 });
