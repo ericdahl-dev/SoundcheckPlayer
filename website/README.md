@@ -63,7 +63,7 @@ changes.
   `lib/site.ts`) and blocks nothing.
 - `tests/analytics.test.ts` checks the PostHog setup, the `?internal=1` opt-out and the Content-Security-Policy.
 - `tests/structuredData.test.tsx` checks the SoftwareApplication data restates the page and states no price, offer,
-  rating, review or download link.
+  rating, review or download link, the WebSite data's name, and that the home page's FAQPage is word for word its Questions.
 
 ## Where things live
 
@@ -91,7 +91,7 @@ changes.
 | Visit counts (PostHog) | `lib/analytics.ts` |
 | Screenshots and alt text | `lib/screenshots.ts`, `public/images/` |
 | Favicon and Apple touch icon | `app/icon.png`, `app/apple-icon.png` (from the app icon) |
-| Structured data for search engines (SoftwareApplication, no price or rating) | `lib/structuredData.ts` |
+| Structured data for search engines: SoftwareApplication (no price or rating), WebSite (the site name, also "Soundcheck Player") and the home page's FAQPage; the guides' BreadcrumbList is in `lib/guide.ts` | `lib/structuredData.ts` |
 
 ### The TestFlight link
 
@@ -162,7 +162,8 @@ DNS for soundcheckplayer.app, at its registrar:
 | CNAME | `www` | `soundcheckplayer.app` |
 
 Coolify's proxy gets the TLS certificates once DNS points at it. nginx then redirects `www` to
-`https://soundcheckplayer.app`, serves `404.html` for unknown paths, caches `/_next/static/` for a year and everything
+`https://soundcheckplayer.app`, redirects a page asked for with `.html` or a trailing slash (`/support.html`, `/support/`)
+to its clean address, serves `404.html` for unknown paths, caches `/_next/static/` for a year and everything
 else for 5 minutes, and sends HSTS, CSP, nosniff, Referrer-Policy and X-Frame-Options on every response. Other hosts,
 such as pull-request previews, get `X-Robots-Tag: noindex`.
 

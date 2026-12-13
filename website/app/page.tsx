@@ -6,7 +6,7 @@ import { SITE_BETA_LIST, SITE_CHAT, SITE_VISITS } from "@/lib/privacy";
 import { questions } from "@/lib/questions";
 import { GUIDE_SHOTS, SHOTS } from "@/lib/screenshots";
 import { AUDIO_FORMATS, betaCta, showRecorderLink } from "@/lib/site";
-import { jsonLdText, softwareApplicationJsonLd } from "@/lib/structuredData";
+import { homeFaqJsonLd, jsonLdText, softwareApplicationJsonLd, websiteJsonLd } from "@/lib/structuredData";
 
 const cta = betaCta();
 const ctaTrack = { "data-track": "join_beta_clicked", "data-track-destination": cta.testflight ? "testflight" : "signup" };
@@ -28,6 +28,8 @@ export default function Home() {
     <>
       {/* For search engines: what the app is, restating this page (lib/structuredData.ts). */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(softwareApplicationJsonLd()) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(websiteJsonLd()) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(homeFaqJsonLd()) }} />
       <SiteHeader current="home" />
 
       <main id="main" tabIndex={-1}>

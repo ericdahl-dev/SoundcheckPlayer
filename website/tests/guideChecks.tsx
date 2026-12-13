@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Metadata } from "next";
 import sitemap from "@/app/sitemap";
-import { type Guide, guideFaqJsonLd, guideHowToJsonLd, plain } from "@/lib/guide";
+import { type Guide, guideBreadcrumbJsonLd, guideFaqJsonLd, guideHowToJsonLd, plain } from "@/lib/guide";
 import { llmsTxt } from "@/lib/llms";
 import { PAGE_DATES } from "@/lib/pageDates";
 import { expectNoInventedClaims, renderPage } from "./render";
@@ -17,6 +17,7 @@ export function describeGuide(
   );
   const howTo = blocks.find((block) => block["@type"] === "HowTo");
   const faqPage = blocks.find((block) => block["@type"] === "FAQPage");
+  const breadcrumbs = blocks.find((block) => block["@type"] === "BreadcrumbList");
 
   describe(`the guide at ${guide.path}`, () => {
     it("renders one H1, its title, which says virtual soundcheck", () => {
@@ -59,6 +60,17 @@ export function describeGuide(
       });
       expect(guide.faq.at(-1)?.id).toBe("get");
       expect(page.hrefs).toContain("https://testflight.apple.com/join/4UMkNjRH");
+    });
+
+    // Home > How to do a virtual soundcheck > this guide: the link above the H1, then the H1.
+    it("marks up where it sits as a BreadcrumbList that matches the link above its title", () => {
+      expect(breadcrumbs).toEqual(guideBreadcrumbJsonLd(guide));
+      expect(breadcrumbs.itemListElement).toEqual([
+        { "@type": "ListItem", position: 1, name: "SoundcheckPlayer", item: "https://soundcheckplayer.app/" },
+        { "@type": "ListItem", position: 2, name: "How to do a virtual soundcheck", item: "https://soundcheckplayer.app/virtual-soundcheck" },
+        { "@type": "ListItem", position: 3, name: guide.title, item: `https://soundcheckplayer.app${guide.path}` },
+      ]);
+      expect(page.main).toMatch(/<a href="\/virtual-soundcheck">How to do a virtual soundcheck<\/a>/);
     });
 
     it("escapes the structured data so no text can close its script tag", () => {

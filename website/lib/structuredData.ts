@@ -1,11 +1,12 @@
 import { FAQ } from "@/lib/faq";
+import { questions } from "@/lib/questions";
 import { SHOTS } from "@/lib/screenshots";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, TESTFLIGHT_URL } from "@/lib/site";
 
 // schema.org data for search engines, in a <script type="application/ld+json"> on the page. It only restates what the
 // page says. No offers, price, rating, review or download link: the app has no price and no App Store listing yet,
-// so add those here only when the page states them. FAQPage only where a page prints a real FAQ: /support (below)
-// and /virtual-soundcheck (lib/virtualSoundcheck.ts).
+// so add those here only when the page states them. FAQPage only where a page prints a real FAQ: the home page's
+// Questions and /support (below), /virtual-soundcheck (lib/virtualSoundcheck.ts) and the guides (lib/guide.ts).
 export function softwareApplicationJsonLd() {
   return {
     "@context": "https://schema.org",
@@ -28,6 +29,32 @@ export function softwareApplicationJsonLd() {
     })),
     // The footer's copyright line.
     author: { "@type": "Person", name: "Eric Dahl" },
+  };
+}
+
+// The site itself, on the home page. Search engines take the site name they show from it; "Soundcheck Player", two
+// words, is how people may type the name. The publisher is the footer's copyright line.
+export function websiteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    alternateName: ["Soundcheck Player"],
+    url: SITE_URL,
+    publisher: { "@type": "Person", name: "Eric Dahl" },
+  };
+}
+
+// The home page's Questions (lib/questions.ts), as FAQPage data: the same strings the page prints.
+export function homeFaqJsonLd(testflightUrl: string | null = TESTFLIGHT_URL) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: questions(testflightUrl).map((q) => ({
+      "@type": "Question",
+      name: q.q,
+      acceptedAnswer: { "@type": "Answer", text: q.a },
+    })),
   };
 }
 

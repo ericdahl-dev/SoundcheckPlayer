@@ -1,5 +1,5 @@
 import type { Shot } from "@/lib/screenshots";
-import { TESTFLIGHT_URL, betaCta } from "@/lib/site";
+import { SITE_NAME, SITE_URL, TESTFLIGHT_URL, betaCta } from "@/lib/site";
 
 // The parts every guide under /virtual-soundcheck is made of, and the structured data built from them. A guide's
 // words live in one data file (lib/virtualSoundcheck.ts, lib/guides/*.ts). The page renders that file, and its HowTo
@@ -99,5 +99,19 @@ export function guideFaqJsonLd(entries: QuestionEntry[]) {
       name: entry.question,
       acceptedAnswer: { "@type": "Answer", text: plain(entry.answer) },
     })),
+  };
+}
+
+// Where a guide sits: the home page, the main guide (the link above the guide's H1), then the guide itself.
+export function guideBreadcrumbJsonLd(guide: Pick<Guide, "title" | "path">) {
+  const trail = [
+    { name: SITE_NAME, item: `${SITE_URL}/` },
+    { name: "How to do a virtual soundcheck", item: `${SITE_URL}/virtual-soundcheck` },
+    { name: guide.title, item: `${SITE_URL}${guide.path}` },
+  ];
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: trail.map((crumb, i) => ({ "@type": "ListItem", position: i + 1, ...crumb })),
   };
 }
