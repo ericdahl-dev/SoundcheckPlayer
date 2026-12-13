@@ -2,10 +2,14 @@ import VirtualSoundcheckPage, { metadata } from "@/app/virtual-soundcheck/page";
 import sitemap from "@/app/sitemap";
 import { llmsTxt } from "@/lib/llms";
 import { plain } from "@/lib/guide";
+import { IPHONE_GUIDE } from "@/lib/guides/iphone";
+import { XR18_GUIDE } from "@/lib/guides/xr18";
 import {
   COMPARISON,
   GUIDES_BY_MIXER,
   HOWTO_TITLE,
+  LIMITS_SECTION,
+  RECORD_SECTION,
   STEPS,
   faqJsonLd,
   howToJsonLd,
@@ -129,16 +133,18 @@ describe("the virtual soundcheck guide", () => {
     }
     const structured = JSON.stringify([faqJsonLd(), howToJsonLd()]);
     expect(structured).not.toMatch(/tested on both|XR18 and MR18, from/);
-    expect(structured).toMatch(/MR18 has not been tested/);
+    // The MR18 question moved to the XR18 and MR18 guide, which owns it; this page still says it in its own words.
+    expect(page.mainText).toMatch(/The MR18 has not been tested on real hardware yet/);
     for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
     // Other Mixers appear only as links to their own guides (Eric, 2026-12-05: the WING guide, hand-set list only).
     expect(page.text).not.toMatch(/Allen|Soundcraft|PreSonus|Mackie/i);
     for (const sentence of page.mainText.split(/(?<=[.?])\s+/).filter((s) => /WING/.test(s))) {
       expect(sentence).toMatch(/WING: the hand-set list/);
     }
-    // The X32 and M32 appear only in the footer's trademark line and as the beta build's (X32SwitchAvailability).
+    // The X32 and M32 appear only in the footer's trademark line, as the beta build's (X32SwitchAvailability), and in
+    // where to record on the desk (a Local block on the card out), which says nothing about the app.
     for (const sentence of page.mainText.split(/(?<=[.?)])\s+/).filter((s) => /X32|M32/.test(s))) {
-      expect(sentence).toMatch(/trademarks of their owners|in testing|in the iPhone and iPad beta/);
+      expect(sentence).toMatch(/trademarks of their owners|in testing|in the iPhone and iPad beta|a Local block on the card out\./);
     }
     expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version/i);
   });
@@ -168,6 +174,61 @@ describe("the virtual soundcheck guide", () => {
     expect(table.match(/<th scope="row"/g)).toHaveLength(COMPARISON.length);
     expect(page.text).toMatch(/no recording, editing, plugins, looping or mixing/i);
     expect(page.text).toMatch(/not on the App Store/);
+  });
+
+  // The search description leads with what a virtual soundcheck is, and carries the two-word spelling people also
+  // search for ("virtual sound check", Search Console, 2026-12-12).
+  it("describes the page for search, with the two-word spelling once", () => {
+    expect(metadata.description).toBe(
+      "A virtual soundcheck (or virtual sound check) plays a show's multitrack back into the same Mixer, each track on its own channel. Step by step, any Mixer.",
+    );
+    expect(String(metadata.description).length).toBeLessThanOrEqual(155);
+    expect(String(metadata.title)).not.toMatch(/sound check/);
+    expect(page.mainText.match(/virtual sound check/g)).toHaveLength(1);
+    const lead = page.main.match(/<p class="t-lead">([\s\S]*?)<\/p>/)?.[1] ?? "";
+    expect(lead).toMatch(/virtual sound check/);
+  });
+
+  // What the search results answer and the page didn't: the tap point to record from. The facts are ShowRecorder's
+  // (its research files and its pre-or-post-fader guide): the earliest tap; on an XR18 the Input tap on each USB send
+  // (seen on a real XR18); on an X32 a Local block on the card out (Behringer's manual).
+  it("says what to record for a virtual soundcheck, and links ShowRecorder's tap point guide", () => {
+    expect(RECORD_SECTION.heading).toBe("What to record for a virtual soundcheck");
+    expect(page.main).toContain(`<h2 id="${RECORD_SECTION.id}">${RECORD_SECTION.heading}</h2>`);
+    const text = RECORD_SECTION.paragraphs.map(plain).join(" ");
+    expect(text).toMatch(/earliest tap/);
+    expect(text).toMatch(/On an XR18, that is the Input tap on each USB send/);
+    expect(text).toMatch(/on an X32, a Local block on the card out/);
+    expect(text).toMatch(/preamp gain/);
+    for (const p of RECORD_SECTION.paragraphs) expect(page.mainText).toContain(plain(p));
+    expect(page.hrefs).toContain(
+      "https://showrecorder.app/guides/record/pre-or-post-fader?utm_source=soundcheckplayer&utm_campaign=virtual-soundcheck",
+    );
+  });
+
+  it("says what a virtual soundcheck can't do, as general advice", () => {
+    expect(LIMITS_SECTION.heading).toBe("What a virtual soundcheck can't do");
+    expect(page.main).toContain(`<h2 id="${LIMITS_SECTION.id}">What a virtual soundcheck can&#x27;t do</h2>`);
+    const text = LIMITS_SECTION.paragraphs.join(" ");
+    expect(text).toMatch(/real soundcheck/);
+    expect(text).not.toMatch(/SoundcheckPlayer/);
+    for (const p of LIMITS_SECTION.paragraphs) expect(page.mainText).toContain(p);
+  });
+
+  // The XR18, MR18, settings and no-laptop questions belong to the XR18 and iPhone guides; this page links to them
+  // and keeps questions of its own.
+  it("leaves the XR18 and iPhone guides' questions to them, and links to both from its questions", () => {
+    const faq = virtualSoundcheckFaq();
+    const ids = faq.map((e) => e.id);
+    for (const id of ["xr18", "laptop", "mr18", "settings"]) expect(ids).not.toContain(id);
+    const theirs = new Set([...XR18_GUIDE.faq, ...IPHONE_GUIDE.faq].filter((e) => e.id !== "get").map((e) => e.question));
+    for (const entry of faq) expect(theirs.has(entry.question)).toBe(false);
+    expect(faq.map((e) => e.question)).toEqual(
+      expect.arrayContaining(["What should I record for a virtual soundcheck?", "Does a virtual soundcheck replace a real soundcheck?"]),
+    );
+    const questionsSection = page.main.match(/<section[^>]*aria-labelledby="questions"[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(questionsSection).toContain('href="/virtual-soundcheck/xr18"');
+    expect(questionsSection).toContain('href="/virtual-soundcheck/iphone"');
   });
 
   it("has the trademark disclaimer", () => {

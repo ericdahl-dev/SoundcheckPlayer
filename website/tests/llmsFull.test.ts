@@ -6,7 +6,7 @@ import { X32_GUIDE } from "@/lib/guides/x32";
 import { XR18_GUIDE } from "@/lib/guides/xr18";
 import { ascii, fullText, llmsFullTxt, llmsTxt } from "@/lib/llms";
 import { SUMMARY, questions } from "@/lib/questions";
-import { STEPS, virtualSoundcheckFaq } from "@/lib/virtualSoundcheck";
+import { LIMITS_SECTION, RECORD_SECTION, STEPS, virtualSoundcheckFaq } from "@/lib/virtualSoundcheck";
 
 // /llms-full.txt: the facts, the questions and every guide on one plain-text page, as showrecorder.app has (#704 there). It says only what
 // the pages say, so these checks take the words from the pages' own data.
@@ -16,6 +16,14 @@ const links = [...body.matchAll(/https?:\/\/[^\s)]+/g)].map((m) => m[0]);
 const GUIDES = [XR18_GUIDE, X32_GUIDE, WING_GUIDE, IPHONE_GUIDE];
 
 describe("llms-full.txt", () => {
+  it("carries the main guide's what-to-record and limits sections, links tagged llms-full", () => {
+    for (const section of [RECORD_SECTION, LIMITS_SECTION]) {
+      expect(body).toContain(`### ${section.heading}`);
+      for (const p of section.paragraphs) expect(body).toContain(fullText(p));
+    }
+    expect(body).toContain("https://showrecorder.app/guides/record/pre-or-post-fader?utm_source=soundcheckplayer&utm_campaign=llms-full");
+  });
+
   it("is served as plain text with the same words as llmsFullTxt(), and llms.txt points to it", async () => {
     const res = GET();
     expect(res.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");

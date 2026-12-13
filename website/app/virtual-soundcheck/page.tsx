@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { metadata as siteMetadata } from "@/app/layout";
 import { Answer } from "@/components/GuidePage";
+import { Rich } from "@/components/Rich";
 import { GuideStep } from "@/components/GuideStep";
 import { Screenshot } from "@/components/Screenshot";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -14,8 +15,10 @@ import {
   FORMATS,
   GUIDES_BY_MIXER,
   HOWTO_TITLE,
+  LIMITS_SECTION,
   PAGE_PATH,
   PAGE_TITLE,
+  RECORD_SECTION,
   STEPS,
   faqJsonLd,
   howToJsonLd,
@@ -29,7 +32,7 @@ import {
 export const metadata: Metadata = pageMetadata(siteMetadata, {
   name: PAGE_TITLE,
   description:
-    "Play a show's multitrack back into the same Mixer, each Stem on its own channel, and mix without the band. Step by step for any Mixer.",
+    "A virtual soundcheck (or virtual sound check) plays a show's multitrack back into the same Mixer, each track on its own channel. Step by step, any Mixer.",
   path: PAGE_PATH,
 });
 
@@ -49,7 +52,8 @@ export default function VirtualSoundcheckPage() {
                 <h1 id="guide-h">{PAGE_TITLE}</h1>
                 <p className="t-lead">
                   Record every channel of a show, then play it back into the same Mixer and mix it again with no
-                  band on stage. Here is how, with {SITE_NAME} and any Mixer that takes audio back over USB.
+                  band on stage: a virtual soundcheck, or virtual sound check. Here is how, with {SITE_NAME} and any
+                  Mixer that takes audio back over USB.
                 </p>
                 <h2 id="what">What a virtual soundcheck is, and why</h2>
                 <p>
@@ -72,7 +76,8 @@ export default function VirtualSoundcheckPage() {
               <h2 id="how">{HOWTO_TITLE}</h2>
               <p>
                 {SITE_NAME} plays the Stems from an iPhone or Mac into the Mixer over USB, each on its own channel. It
-                has been tested on a real XR18, from an iPhone and from a Mac.
+                has been tested on a real XR18, from an iPhone and from a Mac. The MR18 has not been tested on real
+                hardware yet. Playing from an iPad has not been confirmed on real hardware yet.
               </p>
               <ol className="steps">
                 {STEPS.map((step) => (
@@ -114,6 +119,20 @@ export default function VirtualSoundcheckPage() {
             </div>
           </section>
 
+          {/* What to record, then what a virtual soundcheck can't do: text sections in the page's usual style. */}
+          {[RECORD_SECTION, LIMITS_SECTION].map((section, i) => (
+            <section key={section.id} className={i ? "doc-band" : undefined} aria-labelledby={section.id}>
+              <div className="wrap doc-body">
+                <h2 id={section.id}>{section.heading}</h2>
+                {section.paragraphs.map((p) => (
+                  <p key={p}>
+                    <Rich text={p} />
+                  </p>
+                ))}
+              </div>
+            </section>
+          ))}
+
           <section aria-labelledby="compare">
             <div className="wrap doc-body">
               <h2 id="compare">A laptop with a DAW, or a phone with {SITE_NAME}</h2>
@@ -148,6 +167,11 @@ export default function VirtualSoundcheckPage() {
           <section className="doc-band" aria-labelledby="questions">
             <div className="wrap doc-body">
               <h2 id="questions">Questions</h2>
+              <p>
+                Questions about one setup are in its guide: the <a href="/virtual-soundcheck/xr18">XR18 and MR18 guide</a>{" "}
+                (switching, the MR18, your Mixer&apos;s settings) and{" "}
+                <a href="/virtual-soundcheck/iphone">a virtual soundcheck on an iPhone, without a laptop</a>.
+              </p>
               <div className="faq">
                 {faq.map((entry) => (
                   <div key={entry.id} className="faq__item faq-entry">
