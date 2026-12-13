@@ -120,7 +120,7 @@ export const XR18_GUIDE: Guide = {
     {
       id: "xr12-xr16",
       question: "Can I do a virtual soundcheck with an XR12 or XR16?",
-      answer: `No. The XR12 and XR16 have no USB audio interface: they record only 2-track stereo to a USB flash drive, so they can't take a multitrack back over USB. A virtual soundcheck over USB needs an XR18, X18 or MR18. More in ShowRecorder's [XR12, XR16 and MR12 guide](${showRecorderLink("/guides/record/xr12-xr16-mr12", CAMPAIGN)}).`,
+      answer: `No. The XR12 and XR16 have no USB audio interface: they record only 2-track stereo to a USB flash drive, so they can't take a multitrack back over USB. A virtual soundcheck over USB needs an XR18 or MR18. More in ShowRecorder's [XR12, XR16 and MR12 guide](${showRecorderLink("/guides/record/xr12-xr16-mr12", CAMPAIGN)}).`,
     },
     {
       id: "network",

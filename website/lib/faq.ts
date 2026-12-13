@@ -51,7 +51,7 @@ export function supportFaq(testflightUrl: string | null = TESTFLIGHT_URL): FaqEn
       id: "formats",
       question: "Which audio files can it play?",
       answer: [
-        `A Take recorded with ShowRecorder, or a Folder of Stems, such as a multitrack export from a DAW, in ${AUDIO_FORMATS}, at any common sample rate. The sample rates and file names are in the guide, under Where the multitrack comes from.`,
+        `A Take recorded with ShowRecorder, or a Folder of Stems, such as a multitrack export from a DAW, in ${AUDIO_FORMATS}, at any common sample rate. If the files are at a different sample rate from the Mixer, SoundcheckPlayer converts them as it plays; it does not change the Mixer's sample rate. The file names it reads are in the guide, under Where the multitrack comes from.`,
       ],
       link: { text: "Where the multitrack comes from", href: "/virtual-soundcheck#source" },
     },

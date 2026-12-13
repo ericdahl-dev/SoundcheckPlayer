@@ -66,7 +66,7 @@ describe("the XR18 and MR18 guide's facts", () => {
     expect(entry?.question).toBe("Can I do a virtual soundcheck with an XR12 or XR16?");
     expect(entry?.answer).toMatch(/^No\. The XR12 and XR16 have no USB audio interface/);
     expect(entry?.answer).toMatch(/stereo/);
-    expect(entry?.answer).toMatch(/XR18, X18 or MR18/);
+    expect(entry?.answer).toMatch(/needs an XR18 or MR18\./);
     expect(page.hrefs).toContain(
       "https://showrecorder.app/guides/record/xr12-xr16-mr12?utm_source=soundcheckplayer&utm_campaign=virtual-soundcheck-xr18",
     );

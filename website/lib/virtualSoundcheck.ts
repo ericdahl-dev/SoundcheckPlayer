@@ -119,7 +119,7 @@ export const GUIDES_BY_MIXER: GuideLink[] = [
 // showrecorder.app/guides/record/pre-or-post-fader ("record from the earliest tap ... Best for virtual soundcheck,
 // since playback comes back in at the same point"; "The preamp gain is still in it").
 export const RECORD_SECTION: Section = {
-  id: "record",
+  id: "tap-point",
   heading: "What to record for a virtual soundcheck",
   paragraphs: [
     "Record every channel from the earliest tap point: the raw input after the preamp, before the channel's EQ and dynamics. Playback comes back in at that same point, so the channel works on the raw sound again, as it did at the show. A track recorded after the EQ would go through the EQ twice.",
