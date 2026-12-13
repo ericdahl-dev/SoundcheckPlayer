@@ -40,7 +40,8 @@ changes.
   that every page and llms.txt read the formats from the one list (`AUDIO_FORMATS` in `lib/site.ts`),
   that the sitemap lists every page, and that each page's last-edit date is real, not in the future and not stale:
   the test fails when a page's sources changed since its date was set (`lib/pageDates.ts`).
-- `tests/metadata.test.ts` checks the title and description lengths, the canonical address, and that the share
+- `tests/metadata.test.ts` checks the title and description lengths (every page's title 60 characters or fewer: `pageTitle` in
+  `lib/pageMetadata.ts` drops " - SoundcheckPlayer" when it would not fit), the canonical address, and that the share
   image is a 1200 x 630 PNG on the Open Graph card and a large Twitter card.
 - `tests/privacy.test.tsx` renders `/privacy` and checks the effective date, the app part (nothing collected, no
   internet, the local network for the Mixer, `SoundcheckPlayer.json`) kept apart from the website part (PostHog,

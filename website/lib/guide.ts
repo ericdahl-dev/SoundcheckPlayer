@@ -22,8 +22,11 @@ export type Source = { text: string; href: string; covers: string };
 
 export type Guide = {
   path: string;
-  // The page's title, its H1 and the first part of the browser title.
+  // The page's H1, and its browser title unless `searchTitle` is set.
   title: string;
+  // The browser title, when it differs from the H1: worded for search results, 60 characters or fewer. It may start
+  // with a capital ("Virtual soundcheck on ..."), as the first word of a title; the page's own text keeps it lowercase.
+  searchTitle?: string;
   description: string;
   lead: string;
   intro: string[];

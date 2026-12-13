@@ -7,7 +7,7 @@ import { pageMetadata } from "@/lib/pageMetadata";
 // /virtual-soundcheck/x32: a virtual soundcheck on an X32 or M32. The words are in lib/guides/x32.ts.
 
 export const metadata: Metadata = pageMetadata(siteMetadata, {
-  name: X32_GUIDE.title,
+  name: X32_GUIDE.searchTitle ?? X32_GUIDE.title,
   description: X32_GUIDE.description,
   path: X32_GUIDE.path,
 });

@@ -8,7 +8,7 @@ import { pageMetadata } from "@/lib/pageMetadata";
 // lib/guides/iphone.ts.
 
 export const metadata: Metadata = pageMetadata(siteMetadata, {
-  name: IPHONE_GUIDE.title,
+  name: IPHONE_GUIDE.searchTitle ?? IPHONE_GUIDE.title,
   description: IPHONE_GUIDE.description,
   path: IPHONE_GUIDE.path,
 });
