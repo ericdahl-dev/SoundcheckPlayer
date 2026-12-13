@@ -20,6 +20,8 @@ const CAMPAIGN = "virtual-soundcheck-wing";
 export const WING_GUIDE: Guide = {
   path: "/virtual-soundcheck/wing",
   title: "WING virtual soundcheck from an iPhone or Mac",
+  // "Behringer" is how people search for it; under 60 characters, so no site name after it.
+  searchTitle: "Behringer WING virtual soundcheck from iPhone or Mac",
   description:
     "Play a show's Stems into a Behringer WING over USB, each on its own channel's ALT input. SoundcheckPlayer lists the channels to patch. Step by step.",
   lead: "SoundcheckPlayer plays a multitrack into a WING over USB, each Stem on its own channel. It shows a hand-set list of the channels to play on, and you patch them on the WING.",

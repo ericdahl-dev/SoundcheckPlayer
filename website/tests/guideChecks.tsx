@@ -26,10 +26,14 @@ export function describeGuide(
     });
 
     it("has its own title, description and canonical address", () => {
-      expect(metadata.title).toBe(`${guide.title} - SoundcheckPlayer`);
+      // The search title (the H1 unless the guide sets `searchTitle`), with " - SoundcheckPlayer" only if both fit in 60.
+      const name = guide.searchTitle ?? guide.title;
+      expect([name, `${name} - SoundcheckPlayer`]).toContain(metadata.title);
+      expect(name).toMatch(/virtual soundcheck/i);
+      expect(name).not.toMatch(/Virtual Soundcheck/);
       expect(String(metadata.description).length).toBeLessThanOrEqual(155);
       expect(String(metadata.description).length).toBeGreaterThan(70);
-      expect(String(metadata.title).length).toBeLessThanOrEqual(70);
+      expect(String(metadata.title).length).toBeLessThanOrEqual(60);
       expect(metadata.alternates?.canonical).toBe(guide.path);
       expect(metadata.openGraph).toMatchObject({ url: guide.path });
     });

@@ -8,7 +8,7 @@ import { pageMetadata } from "@/lib/pageMetadata";
 // lib/guides/wing.ts.
 
 export const metadata: Metadata = pageMetadata(siteMetadata, {
-  name: WING_GUIDE.title,
+  name: WING_GUIDE.searchTitle ?? WING_GUIDE.title,
   description: WING_GUIDE.description,
   path: WING_GUIDE.path,
 });

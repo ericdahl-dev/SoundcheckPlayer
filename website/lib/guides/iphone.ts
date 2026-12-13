@@ -20,6 +20,7 @@ const whichMixers = questions().find((q) => q.q === "Which Mixers does it work w
 export const IPHONE_GUIDE: Guide = {
   path: "/virtual-soundcheck/iphone",
   title: "A virtual soundcheck on an iPhone, without a laptop",
+  searchTitle: "Virtual soundcheck on an iPhone, without a laptop",
   description:
     "Play a show's multitrack into the Mixer from an iPhone, with no laptop and no DAW. Each Stem on its own channel over USB. What you need, step by step.",
   lead: "A laptop with a DAW is the usual way to play a show back into the Mixer. SoundcheckPlayer does the playback from an iPhone instead: the Stems go into the Mixer over USB, each on its own channel.",
