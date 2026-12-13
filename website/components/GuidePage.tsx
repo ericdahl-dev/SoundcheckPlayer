@@ -2,7 +2,7 @@ import { GuideStep } from "@/components/GuideStep";
 import { Rich } from "@/components/Rich";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { type Guide, type QuestionEntry, type Section, guideFaqJsonLd, guideHowToJsonLd } from "@/lib/guide";
+import { type Guide, type QuestionEntry, type Section, guideBreadcrumbJsonLd, guideFaqJsonLd, guideHowToJsonLd } from "@/lib/guide";
 import type { Campaign } from "@/lib/site";
 import { jsonLdText } from "@/lib/structuredData";
 
@@ -134,6 +134,7 @@ export function GuidePage({ guide, campaign }: { guide: Guide; campaign: Campaig
           dangerouslySetInnerHTML={{ __html: jsonLdText(guideHowToJsonLd(guide.howTo.title, guide.howTo.steps)) }}
         />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(guideFaqJsonLd(guide.faq)) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(guideBreadcrumbJsonLd(guide)) }} />
         <div className="doc">
           <section aria-labelledby="guide-h">
             <div className="wrap doc-body guide-body">

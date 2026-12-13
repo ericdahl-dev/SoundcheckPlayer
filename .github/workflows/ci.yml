@@ -162,6 +162,16 @@ jobs:
             test "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:8350$path")" = 404
           done
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8350/favicon.ico)" = 200
+          # A page asked for with .html or a trailing slash redirects to its clean address, keeping the query; "//host/"
+          # is not a redirect to another site.
+          for pair in '/support.html /support' '/support/ /support' '/support.html?a=1 /support?a=1' \
+            '/virtual-soundcheck/xr18/ /virtual-soundcheck/xr18' '/virtual-soundcheck.html /virtual-soundcheck'; do
+            set -- $pair
+            test "$(curl -s -o /dev/null -w '%{http_code} %header{location}' "http://localhost:8350$1")" = "301 $2"
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://localhost:8350//example.com/')" = 404
+          # The home page names the site for search results (WebSite data).
+          curl -fsS http://localhost:8350/ | grep -q '"@type":"WebSite","name":"SoundcheckPlayer","alternateName":\["Soundcheck Player"\]'
           # The IndexNow key file (README, "IndexNow") holds exactly its own name, and the sitemap answers with the
           # cache-busting query scripts/indexnow.mjs adds.
           key_file=$(ls public | grep -E '^[0-9a-f]{32}\.txt$')
