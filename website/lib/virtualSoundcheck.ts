@@ -39,7 +39,7 @@ export type { QuestionEntry, Step };
 // Mix: docs/app-store/listing.md, claims table (#75, #68): Marker jumps, drag, 10-second skips with no Markers.
 export const CHOOSE_FOLDER_STEP: Step = {
   name: "Choose the folder.",
-  text: 'Open SoundcheckPlayer. The first screen asks "Where are your Stems?" Tap "Choose folder". For ShowRecorder on an iPhone, choose On My iPhone › ShowRecorder, its Drive folder, one Show or one Take. For a DAW export, choose the folder it exported to, or a folder of such folders. On an iPhone or iPad, go to the folder in the picker, then tap "Open". The files look gray; you don\'t pick them.',
+  text: 'Open SoundcheckPlayer. The first screen asks "Where are your Stems?" Tap "Choose folder". For ShowRecorder on an iPhone, choose On My iPhone › ShowRecorder, its Drive folder, one Show or one Take. For a DAW export, choose the folder it exported to, or a folder of such folders. On an iPhone or iPad, go to the folder in the picker, then tap "Open". The files look gray; you don\'t pick them. [Which folders open](/support#one-file) is on the support page.',
   shot: GUIDE_SHOTS.folderPicker,
 };
 
@@ -82,7 +82,7 @@ export const STEPS: Step[] = [
   MIX_STEP,
   {
     name: "Put the inputs back.",
-    text: "On an XR18 or MR18, Restore puts the channels back the way they were. SoundcheckPlayer never changes preamp gain. On another Mixer, set the channels back to their inputs yourself.",
+    text: "On an XR18 or MR18, [Restore](/support#restore) puts the channels back the way they were. SoundcheckPlayer never changes preamp gain. On another Mixer, set the channels back to their inputs yourself.",
   },
 ];
 

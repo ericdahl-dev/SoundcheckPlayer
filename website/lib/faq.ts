@@ -4,7 +4,10 @@
 // - Say only what the app does today, checked in the app's code, the glossary, ADR 0001 and the spec (issue #1).
 // - Real-hardware testing so far (Eric, 2026-12-03): the XR18 only, from an iPhone and from a Mac. The MR18 is
 //   supported (the same X Air driver) but has not been run, and neither has an iPad, so nothing says either was tested.
-// - Switching exists for the X Air Mixers only. Name no other mixer and promise nothing that is not built.
+// - Switching exists for the X Air Mixers, and in the iPhone and iPad beta for the X32 and M32 by blocks of 8
+//   (X32SwitchAvailability: Debug and TestFlight builds; a Mac's TestFlight build can't be told from its receipt, so
+//   only iOS), not yet run on a real desk. Name no other mixer and promise nothing that is not built.
+// - Answers the guides already give link to them (`link`) instead of repeating them.
 // - The system versions are project.yml's deployment targets (iOS 26.0, macOS 26.0).
 // - No price: none is decided.
 // - Keep it in step with the home page (app/page.tsx) and /llms.txt (lib/llms.ts).
@@ -29,14 +32,6 @@ export function supportFaq(testflightUrl: string | null = TESTFLIGHT_URL): FaqEn
           "SoundcheckPlayer is in testing on iPhone, iPad and Mac. Leave your email on the home page and you'll get the TestFlight invite when the public beta opens.",
       };
   return [
-    {
-      id: "formats",
-      question: "Which audio files can it play?",
-      answer: [
-        `A Take recorded with ShowRecorder, or a Folder of Stems, such as a multitrack export from a DAW, in ${AUDIO_FORMATS}, at any common sample rate.`,
-        "If the files are at a different sample rate from the Mixer, SoundcheckPlayer converts them as it plays. It does not change the Mixer's sample rate.",
-      ],
-    },
     // The picker chooses a folder (App/ContentView.swift, `.fileImporter(allowedContentTypes: [.folder])`). The
     // grayed-out files and the Open button come from a tester's report on an iPhone (2026-12-03), not a device check.
     // Which folders open is read in the code (#143, #149, #150): ShowRecorder's folder, its "Shows" folder or a Drive
@@ -53,12 +48,21 @@ export function supportFaq(testflightUrl: string | null = TESTFLIGHT_URL): FaqEn
       ],
     },
     {
+      id: "formats",
+      question: "Which audio files can it play?",
+      answer: [
+        `A Take recorded with ShowRecorder, or a Folder of Stems, such as a multitrack export from a DAW, in ${AUDIO_FORMATS}, at any common sample rate. The sample rates and file names are in the guide, under Where the multitrack comes from.`,
+      ],
+      link: { text: "Where the multitrack comes from", href: "/virtual-soundcheck#source" },
+    },
+    {
       id: "x-air",
       question: "How does it switch an X Air Mixer to USB?",
       answer: [
         "Enter the address of your X Air Mixer (XR18 or MR18) in the app, or use Find mixers while you are on the Mixer's network. When you press Play, the app reads the Mixer and asks before it switches the channels it plays on to USB.",
-        "Nothing is switched until you agree, and you can choose to play without switching.",
+        "Nothing is switched until you agree, and you can choose to play without switching. The XR18 and MR18 guide has every step.",
       ],
+      link: { text: "The XR18 and MR18 guide", href: "/virtual-soundcheck/xr18" },
     },
     {
       id: "restore",
@@ -73,7 +77,7 @@ export function supportFaq(testflightUrl: string | null = TESTFLIGHT_URL): FaqEn
       question: "Which Mixers has it been tested with?",
       answer: [
         "So far SoundcheckPlayer has been tested on real hardware with the XR18, playing from an iPhone and from a Mac. The MR18 has not been tested on real hardware yet. Playing from an iPad has not been confirmed on real hardware yet.",
-        "The automatic switch to USB is built for the X Air Mixers only, the XR18 and MR18. For any other Mixer, leave the Mixer address empty: the app switches nothing and shows a hand-set list.",
+        "On an XR18 or MR18 the app switches the channels to USB for you. It switches an X32 or M32 too, in blocks of 8 inputs, but only in the iPhone and iPad beta, and that has not been run on a real desk yet. For any other Mixer, leave the Mixer address empty: the app switches nothing and shows a hand-set list.",
       ],
     },
     {

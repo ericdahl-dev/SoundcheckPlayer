@@ -13,9 +13,9 @@ import { jsonLdText, supportFaqJsonLd } from "@/lib/structuredData";
 // list (supportFaqJsonLd in lib/structuredData.ts).
 
 export const metadata: Metadata = pageMetadata(siteMetadata, {
-  name: "Support",
+  name: "SoundcheckPlayer help: folders, USB switching, Restore",
   description:
-    "Answers about SoundcheckPlayer: the audio files it plays, switching an X Air Mixer to USB and Restore, the hand-set list and Preview. And how to get help.",
+    "Help for the SoundcheckPlayer beta: choosing a folder of Stems, switching an XR18 or MR18 to USB, Restore, the hand-set list, Preview and contact.",
   path: "/support",
 });
 
@@ -52,8 +52,9 @@ export function SupportView({ testflightUrl = TESTFLIGHT_URL }: { testflightUrl?
           <div className="wrap doc-body">
             <h1>Support</h1>
             <p>
-              {SITE_NAME} is in testing, so this page is short. These are the questions that have answers today.
-              If yours is not here, <a href="#contact">ask the developer</a>.
+              In {SITE_NAME} you choose a folder, not a file: if the picker seems to take{" "}
+              <a href="#one-file">only one file</a>, that is why. The answers after it cover switching the Mixer to USB, Restore,
+              the hand-set list and Preview. If your question is not here, <a href="#contact">ask the developer</a>.
             </p>
 
             <h2 id="questions">Common questions</h2>

@@ -3,6 +3,8 @@ import { FAQ, supportFaq } from "@/lib/faq";
 import { bubbleVisible } from "@/lib/chat";
 import { CONTACT_EMAIL, SUPPORT_CONTACT_URL } from "@/lib/site";
 import { supportFaqJsonLd } from "@/lib/structuredData";
+import { XR18_GUIDE } from "@/lib/guides/xr18";
+import { CHOOSE_FOLDER_STEP, STEPS } from "@/lib/virtualSoundcheck";
 import { expectNoInventedClaims, renderPage } from "./render";
 
 // /support is the app's support address for the App Store. Its FAQ says only what the app does today. Real-hardware
@@ -19,11 +21,56 @@ describe("the support page", () => {
     expect(page.main.match(/<h3/g)).toHaveLength(FAQ.length);
   });
 
+  // A title of its own, not "Support - SoundcheckPlayer": Google had found the page but not crawled it (Search
+  // Console, 2026-12-12), and the generic title was one reason.
   it("has its own title, description and canonical address", () => {
-    expect(metadata.title).toBe("Support - SoundcheckPlayer");
+    const title = "SoundcheckPlayer help: folders, USB switching, Restore";
+    expect(metadata.title).toBe(title);
+    expect(title.length).toBeLessThanOrEqual(60);
+    expect(metadata.description).toBe(
+      "Help for the SoundcheckPlayer beta: choosing a folder of Stems, switching an XR18 or MR18 to USB, Restore, the hand-set list, Preview and contact.",
+    );
     expect(String(metadata.description).length).toBeLessThanOrEqual(155);
     expect(metadata.alternates?.canonical).toBe("/support");
-    expect(metadata.openGraph).toMatchObject({ url: "/support", title: "Support - SoundcheckPlayer" });
+    expect(metadata.openGraph).toMatchObject({ url: "/support", title });
+  });
+
+  // The question testers asked comes first, and the opening says what the page answers rather than that it is short.
+  it("leads with the folder question", () => {
+    expect(FAQ[0].id).toBe("one-file");
+    const intro = page.main.match(/<\/h1>\s*<p>([\s\S]*?)<\/p>/)?.[1] ?? "";
+    expect(intro).toMatch(/folder, not a file/);
+    expect(intro).toContain('href="#one-file"');
+    expect(page.mainText).not.toMatch(/this page is short/);
+  });
+
+  // The X32 and M32 are switched in the iPhone and iPad beta (X32SwitchAvailability: Debug and TestFlight builds; a
+  // Mac's TestFlight receipt can't be told apart, so only iOS), in blocks of 8, and not yet on a real desk. The
+  // home page, the main guide and the X32 guide say so; this answer once said the X Air Mixers only.
+  it("says which Mixers the app switches, as the home page and the X32 guide do", () => {
+    const tested = FAQ.find((entry) => entry.id === "tested")?.answer.join(" ") ?? "";
+    expect(tested).not.toMatch(/X Air Mixers only/);
+    expect(tested).toMatch(/XR18 or MR18/);
+    expect(tested).toMatch(/X32 or M32[^.]*blocks of 8[^.]*only in the iPhone and iPad beta[^.]*not been run on a real desk yet\./);
+    expect(tested).toMatch(/hand-set list/);
+  });
+
+  // Answers the guides already give link to them rather than repeating them.
+  it("links to the guides for what they cover", () => {
+    expect(FAQ.find((e) => e.id === "formats")?.link).toEqual({ text: "Where the multitrack comes from", href: "/virtual-soundcheck#source" });
+    expect(FAQ.find((e) => e.id === "x-air")?.link).toEqual({ text: "The XR18 and MR18 guide", href: "/virtual-soundcheck/xr18" });
+    expect(page.hrefs).toContain("/virtual-soundcheck#source");
+    expect(page.hrefs).toContain("/virtual-soundcheck/xr18");
+  });
+
+  // And the guides' steps link here: choosing the folder to "I can only select one file", Restore to "What does
+  // Restore do?".
+  it("is linked from the guides' folder and Restore steps", () => {
+    expect(CHOOSE_FOLDER_STEP.text).toContain("](/support#one-file)");
+    expect(XR18_GUIDE.howTo.steps.find((s) => s.name === "Restore.")?.text).toContain("](/support#restore)");
+    expect(STEPS.find((s) => s.name === "Put the inputs back.")?.text).toContain("](/support#restore)");
+    expect(page.main).toContain('id="one-file"');
+    expect(page.main).toContain('id="restore"');
   });
 
   it("answers the questions that have answers today", () => {
@@ -44,7 +91,7 @@ describe("the support page", () => {
     expect(tested).toMatch(/MR18[^.]*not been tested/);
     expect(tested).toMatch(/iPad[^.]*not been confirmed/);
     for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
-    // Switching exists for the X Air Mixers only. No other mixer is named, and nothing is promised.
+    // Switching exists for the X Air Mixers, and the X32 and M32 in the beta. No other mixer is named, and nothing is promised.
     // The page's own words: the header and footer list every guide by Mixer, the WING's included.
     expect(page.mainText).not.toMatch(/WING|Yamaha|Allen|Soundcraft|PreSonus|Mackie|Zoom/i);
     // The X32 and M32 appear only as the beta build's (X32SwitchAvailability).
