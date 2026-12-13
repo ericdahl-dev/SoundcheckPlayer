@@ -114,6 +114,14 @@ export const XR18_GUIDE: Guide = {
       answer:
         "SoundcheckPlayer is built to switch an MR18 to USB and back the same way as an XR18. The MR18 has not been tested on real hardware yet; the XR18 has.",
     },
+    // Behringer's manual (SOURCES): "the X18 and XR18 feature an 18x18 USB audio/MIDI interface, and the XR12 and XR16
+    // allow 2-track stereo recording", to a flash drive on a type A port (ShowRecorder
+    // docs/research/mixer-recording/xr12-xr16-mr12.md).
+    {
+      id: "xr12-xr16",
+      question: "Can I do a virtual soundcheck with an XR12 or XR16?",
+      answer: `No. The XR12 and XR16 have no USB audio interface: they record only 2-track stereo to a USB flash drive, so they can't take a multitrack back over USB. A virtual soundcheck over USB needs an XR18, X18 or MR18. More in ShowRecorder's [XR12, XR16 and MR12 guide](${showRecorderLink("/guides/record/xr12-xr16-mr12", CAMPAIGN)}).`,
+    },
     {
       id: "network",
       question: "Does the iPhone have to be on the XR18's network?",
