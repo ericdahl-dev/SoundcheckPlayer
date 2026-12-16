@@ -75,7 +75,7 @@ struct SwitchWordingTests {
 
     // MARK: Forgetting a switch (#165)
 
-    @Test("Forgetting a switch asks first, naming the inputs that won't be put back")
+    @Test("The question before forgetting a switch names the inputs that won't be put back")
     func forgetNamesInputs() {
         let change = USBReturnRouting(channels: [1: true, 2: true, 3: true, 4: true], auxReturn: true)
         #expect(SwitchWording.forgetDetail(PendingSwitch(host: "fake", read: onPreamps, change: change))

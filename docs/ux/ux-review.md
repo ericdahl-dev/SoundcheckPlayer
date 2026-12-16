@@ -72,7 +72,7 @@ flagged for review, 3 proposed only ([ux-proposals.md](ux-proposals.md)).
 
 | ID | Severity | Tier | Where | Finding | Why it matters to a first-time user | How | Status |
 |---|---|---|---|---|---|---|---|
-| UX-01 | Blocker | 3 | Start flow, all | With a mixer set and the phone on its own speaker (2 outputs), Play still offers "Switch and play" | Switching mutes the band's live inputs on 1-12 while nothing feeds the USB returns | observed | proposed |
+| UX-01 | Blocker | 3 | Start flow, all | With a mixer set and the phone on its own speaker (2 outputs), Play still offers "Switch and play" | Switching mutes the band's live inputs on 1-12 while nothing feeds the USB returns | observed | fixed (#164) |
 | UX-02 | Blocker | 3 | Restore banner | "I put them back myself" forgets the pending switch at one tap, with no confirmation or read-back | A slip leaves channels on USB with no Restore offered before the show | from code (menu observed) | fixed (#165) |
 | UX-03 | High | 3 | Player | After Restore, Play resumes without offering the switch | The meters move but the desk hears nothing; only a quiet chip hints why | observed | proposed |
 | UX-04 | High | 3 | Player, Mixer sheet | A mixer set up after an item loaded is never offered the switch for it | The natural fix-it path (set up the mixer, press Play) does nothing | observed | proposed |
@@ -112,10 +112,10 @@ flagged for review, 3 proposed only ([ux-proposals.md](ux-proposals.md)).
 | UX-38 | Medium | 1 | First screen, iPhone landscape | Every sentence cut to one line with "…" | The first thing a new user reads is unreadable | observed | fixed |
 | UX-39 | Low | 1 | Website | The website's guide and screenshot alt text quote strings this pass changes (the banner, the switch detail, the Wi-Fi button, the beta heading) | The guide will read differently from the app | from code | won't fix here (website owned elsewhere) |
 
-**Counts.** 39 findings: 2 Blocker, 3 High, 11 Medium, 23 Low. Tier 1: 18, Tier 2: 11, Tier 3: 10. Status: 16 fixed,
-5 fixed-needs-review, 11 proposed, 7 won't fix.
+**Counts.** 39 findings: 2 Blocker, 3 High, 11 Medium, 23 Low. Tier 1: 18, Tier 2: 11, Tier 3: 10. Status: 18 fixed,
+5 fixed-needs-review, 9 proposed, 7 won't fix.
 
-**Blockers.** UX-01 and UX-02, both Tier 3. UX-01: proposed, not changed. UX-02: fixed (#165), it asks first.
+**Blockers.** UX-01 and UX-02, both Tier 3: proposed by this pass, fixed since (#164, #165).
 
 ## Glossary audit
 
