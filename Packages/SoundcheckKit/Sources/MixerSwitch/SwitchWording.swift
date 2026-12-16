@@ -56,6 +56,18 @@ public enum SwitchWording {
         return "The USB trims on \(named.prefix(1).lowercased() + named.dropFirst())"
     }
 
+    /// The question before a pending switch is forgotten (#165): one tap used to drop the only Restore.
+    public static let forgetQuestion = "Forget the switch?"
+
+    /// What forgetting `pending` means: everything it changed, by name, stays as the Mixer has it now.
+    public static func forgetDetail(_ pending: InputSwitchRecord) -> String {
+        func lowercased(_ text: String) -> String { text.prefix(1).lowercased() + text.dropFirst() }
+        var changed: [String] = []
+        if !pending.change.isEmpty { changed.append(lowercased(inputs(pending.change))) }
+        if !pending.trimChange.isEmpty { changed.append(lowercased(trims(pending.trimChange))) }
+        return "SoundcheckPlayer won't put back \(changed.joined(separator: ", or ")). Check the mixer first: nothing is sent to it."
+    }
+
     /// Why the last Restore didn't go through, for the Restore banner: the inputs that didn't go back, by name (#134),
     /// or the Mixer at `host` that didn't answer. Nil when it went through. A Restore is never refused (#64).
     /// `unreachable` reads the same whatever reason the module gives (#121).

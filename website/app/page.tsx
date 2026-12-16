@@ -5,8 +5,8 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SITE_BETA_LIST, SITE_CHAT, SITE_VISITS } from "@/lib/privacy";
 import { questions } from "@/lib/questions";
 import { GUIDE_SHOTS, SHOTS } from "@/lib/screenshots";
-import { betaCta, showRecorderLink } from "@/lib/site";
-import { jsonLdText, softwareApplicationJsonLd } from "@/lib/structuredData";
+import { AUDIO_FORMATS, betaCta, showRecorderLink } from "@/lib/site";
+import { homeFaqJsonLd, jsonLdText, softwareApplicationJsonLd, websiteJsonLd } from "@/lib/structuredData";
 
 const cta = betaCta();
 const ctaTrack = { "data-track": "join_beta_clicked", "data-track-destination": cta.testflight ? "testflight" : "signup" };
@@ -28,6 +28,8 @@ export default function Home() {
     <>
       {/* For search engines: what the app is, restating this page (lib/structuredData.ts). */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(softwareApplicationJsonLd()) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(websiteJsonLd()) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(homeFaqJsonLd()) }} />
       <SiteHeader current="home" />
 
       <main id="main" tabIndex={-1}>
@@ -151,7 +153,7 @@ export default function Home() {
               <article className="card card--row card--open span-4 m-nolift">
                 <h3>A Folder of Stems from your DAW</h3>
                 <p>
-                  WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3, at any common sample rate. A file named &quot;01 Kick&quot; plays on channel 1, and you can set any
+                  {AUDIO_FORMATS}, at any common sample rate. A file named &quot;01 Kick&quot; plays on channel 1, and you can set any
                   file&apos;s channel.
                 </p>
                 <div className="panel panel--shot">
@@ -189,7 +191,7 @@ export default function Home() {
                   </li>
                   <li>
                     <span className="rows__name">X32 and M32</span>
-                    <p>In the beta: switched in blocks of 8 inputs. Not yet run on a real desk.</p>
+                    <p>In the iPhone and iPad beta: switched in blocks of 8 inputs. Not yet run on a real desk.</p>
                   </li>
                   <li>
                     <span className="rows__name">Other Mixers</span>

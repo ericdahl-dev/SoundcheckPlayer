@@ -317,6 +317,8 @@ struct RestoreBanner: View {
     @Environment(\.appearanceMode) private var mode
     /// What a Restore pressed here put back, shown for a few seconds where the banner was (UX-09).
     @State private var restored: String?
+    /// Asking whether to forget the switch, so a slip of the finger can't drop the only Restore (#165).
+    @State private var isAskingToForget = false
 
     var body: some View {
         if routing.pending == nil, let restored {
@@ -368,7 +370,7 @@ struct RestoreBanner: View {
                 .disabled(routing.isRestoring)
                 Menu {
                     // Says that this sends nothing to the mixer, unlike Restore (UX-27).
-                    Button("I put them back myself (send nothing)") { routing.forgetPending() }
+                    Button("I put them back myself (send nothing)") { isAskingToForget = true }
                 } label: { Image(systemName: "ellipsis.circle").tapTarget() }
                 .accessibilityLabel("More")
             }
@@ -376,6 +378,12 @@ struct RestoreBanner: View {
             .padding(.horizontal, 12)
             .frame(minHeight: 56)
             .background(tones.fill(.alertWarning), in: RoundedRectangle(cornerRadius: 10))
+            .confirmationDialog(SwitchWording.forgetQuestion, isPresented: $isAskingToForget, titleVisibility: .visible) {
+                Button("Forget the switch", role: .destructive) { routing.forgetPending() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(SwitchWording.forgetDetail(pending))
+            }
         }
     }
 }

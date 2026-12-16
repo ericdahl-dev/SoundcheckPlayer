@@ -2,6 +2,7 @@
 
 From the first-time-user pass of 2026-12-04 ([ux-review.md](ux-review.md)). Each change below would alter what is
 sent to the mixer or when, the file-to-channel rules, the data model or shared code, so this pass only proposes it.
+Done since: UX-01 (#164) and UX-02 (#165, the confirmation without the read-back).
 Ranked by severity, blockers first. "Observed" means it was run in the Simulator against ShowRecorder's mixer
 simulator (`tools/mixer-sim`, `xr18-band.json`, on 127.0.0.1); "from code" means it was read, not run.
 

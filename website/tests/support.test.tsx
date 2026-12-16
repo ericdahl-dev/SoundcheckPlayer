@@ -1,8 +1,10 @@
-import SupportPage, { metadata } from "@/app/support/page";
-import { FAQ } from "@/lib/faq";
+import SupportPage, { SupportView, metadata } from "@/app/support/page";
+import { FAQ, supportFaq } from "@/lib/faq";
 import { bubbleVisible } from "@/lib/chat";
 import { CONTACT_EMAIL, SUPPORT_CONTACT_URL } from "@/lib/site";
 import { supportFaqJsonLd } from "@/lib/structuredData";
+import { XR18_GUIDE } from "@/lib/guides/xr18";
+import { CHOOSE_FOLDER_STEP, STEPS } from "@/lib/virtualSoundcheck";
 import { expectNoInventedClaims, renderPage } from "./render";
 
 // /support is the app's support address for the App Store. Its FAQ says only what the app does today. Real-hardware
@@ -19,15 +21,60 @@ describe("the support page", () => {
     expect(page.main.match(/<h3/g)).toHaveLength(FAQ.length);
   });
 
+  // A title of its own, not "Support - SoundcheckPlayer": Google had found the page but not crawled it (Search
+  // Console, 2026-12-12), and the generic title was one reason.
   it("has its own title, description and canonical address", () => {
-    expect(metadata.title).toBe("Support - SoundcheckPlayer");
+    const title = "SoundcheckPlayer help: folders, USB switching, Restore";
+    expect(metadata.title).toBe(title);
+    expect(title.length).toBeLessThanOrEqual(60);
+    expect(metadata.description).toBe(
+      "Help for the SoundcheckPlayer beta: choosing a folder of Stems, switching an XR18 or MR18 to USB, Restore, the hand-set list, Preview and contact.",
+    );
     expect(String(metadata.description).length).toBeLessThanOrEqual(155);
     expect(metadata.alternates?.canonical).toBe("/support");
-    expect(metadata.openGraph).toMatchObject({ url: "/support", title: "Support - SoundcheckPlayer" });
+    expect(metadata.openGraph).toMatchObject({ url: "/support", title });
+  });
+
+  // The question testers asked comes first, and the opening says what the page answers rather than that it is short.
+  it("leads with the folder question", () => {
+    expect(FAQ[0].id).toBe("one-file");
+    const intro = page.main.match(/<\/h1>\s*<p>([\s\S]*?)<\/p>/)?.[1] ?? "";
+    expect(intro).toMatch(/folder, not a file/);
+    expect(intro).toContain('href="#one-file"');
+    expect(page.mainText).not.toMatch(/this page is short/);
+  });
+
+  // The X32 and M32 are switched in the iPhone and iPad beta (X32SwitchAvailability: Debug and TestFlight builds; a
+  // Mac's TestFlight receipt can't be told apart, so only iOS), in blocks of 8, and not yet on a real desk. The
+  // home page, the main guide and the X32 guide say so; this answer once said the X Air Mixers only.
+  it("says which Mixers the app switches, as the home page and the X32 guide do", () => {
+    const tested = FAQ.find((entry) => entry.id === "tested")?.answer.join(" ") ?? "";
+    expect(tested).not.toMatch(/X Air Mixers only/);
+    expect(tested).toMatch(/XR18 or MR18/);
+    expect(tested).toMatch(/X32 or M32[^.]*blocks of 8[^.]*only in the iPhone and iPad beta[^.]*not been run on a real desk yet\./);
+    expect(tested).toMatch(/hand-set list/);
+  });
+
+  // Answers the guides already give link to them rather than repeating them.
+  it("links to the guides for what they cover", () => {
+    expect(FAQ.find((e) => e.id === "formats")?.link).toEqual({ text: "Where the multitrack comes from", href: "/virtual-soundcheck#source" });
+    expect(FAQ.find((e) => e.id === "x-air")?.link).toEqual({ text: "The XR18 and MR18 guide", href: "/virtual-soundcheck/xr18" });
+    expect(page.hrefs).toContain("/virtual-soundcheck#source");
+    expect(page.hrefs).toContain("/virtual-soundcheck/xr18");
+  });
+
+  // And the guides' steps link here: choosing the folder to "I can only select one file", Restore to "What does
+  // Restore do?".
+  it("is linked from the guides' folder and Restore steps", () => {
+    expect(CHOOSE_FOLDER_STEP.text).toContain("](/support#one-file)");
+    expect(XR18_GUIDE.howTo.steps.find((s) => s.name === "Restore.")?.text).toContain("](/support#restore)");
+    expect(STEPS.find((s) => s.name === "Put the inputs back.")?.text).toContain("](/support#restore)");
+    expect(page.main).toContain('id="one-file"');
+    expect(page.main).toContain('id="restore"');
   });
 
   it("answers the questions that have answers today", () => {
-    expect(page.text).toMatch(/WAV, AIFF, Apple Lossless, AAC, FLAC and MP3/);
+    expect(page.text).toMatch(/WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3/);
     expect(page.text).toMatch(/X Air/);
     expect(page.text).toMatch(/XR18 (and|or) MR18/);
     expect(page.text).toMatch(/asks before/i);
@@ -44,11 +91,12 @@ describe("the support page", () => {
     expect(tested).toMatch(/MR18[^.]*not been tested/);
     expect(tested).toMatch(/iPad[^.]*not been confirmed/);
     for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
-    // Switching exists for the X Air Mixers only. No other mixer is named, and nothing is promised.
-    expect(page.text).not.toMatch(/WING|Yamaha|Allen|Soundcraft|PreSonus|Mackie|Zoom/i);
-    // The X32 and M32 appear only in the footer's trademark line and as the beta build's (X32SwitchAvailability).
-    for (const sentence of page.text.split(/(?<=[.?)])\s+/).filter((s) => /X32|M32/.test(s))) {
-      expect(sentence).toMatch(/trademarks of their owners|in testing|in the beta/);
+    // Switching exists for the X Air Mixers, and the X32 and M32 in the beta. No other mixer is named, and nothing is promised.
+    // The page's own words: the header and footer list every guide by Mixer, the WING's included.
+    expect(page.mainText).not.toMatch(/WING|Yamaha|Allen|Soundcraft|PreSonus|Mackie|Zoom/i);
+    // The X32 and M32 appear only as the beta build's (X32SwitchAvailability).
+    for (const sentence of page.mainText.split(/(?<=[.?)])\s+/).filter((s) => /X32|M32/.test(s))) {
+      expect(sentence).toMatch(/trademarks of their owners|in testing|in the iPhone and iPad beta/);
     }
     expect(page.text).not.toMatch(/works with (any|every|all)|all mixers|any mixer|fully tested|guarantee/i);
     expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version/i);
@@ -78,6 +126,37 @@ describe("the support page", () => {
     const data = supportFaqJsonLd().mainEntity.find((item) => item.name === "I can only select one file");
     expect(data?.acceptedAnswer.text).toBe(answer);
     expect(page.html).toContain('"name":"I can only select one file"');
+  });
+
+  // The public beta is open (TESTFLIGHT_URL in lib/site.ts), so "How do I get it?" sends people to TestFlight, not
+  // to an email sign-up for a beta that has already opened. With no link it falls back to the sign-up.
+  it("answers How do I get it? with the public TestFlight link, linked in the answer itself", () => {
+    const entry = FAQ.find((e) => e.id === "get");
+    const answer = entry?.answer.join(" ") ?? "";
+    expect(answer).toContain("Join the public beta on TestFlight.");
+    expect(answer).not.toMatch(/when the public beta opens|Leave your email/);
+    expect(entry?.link).toEqual({ text: "Join the public beta on TestFlight", href: "https://testflight.apple.com/join/4UMkNjRH" });
+    const block = page.main.match(/<h3 id="get">[\s\S]*?<\/div>/)?.[0] ?? "";
+    expect(block).toMatch(/<a href="https:\/\/testflight\.apple\.com\/join\/4UMkNjRH"[^>]*>Join the public beta on TestFlight<\/a>\./);
+    const data = supportFaqJsonLd().mainEntity.find((item) => item.name === "How do I get it?");
+    expect(data?.acceptedAnswer.text).toBe(answer);
+    const fallback = supportFaq(null).find((e) => e.id === "get");
+    expect(fallback?.answer.join(" ")).toMatch(/Leave your email on the home page/);
+    expect(fallback?.link).toEqual({ text: "Leave your email on the home page", href: "/#beta" });
+  });
+
+  // With the public beta open, the page points one way: the answer's TestFlight link, not also a sign-up line.
+  it("says where to get the beta once: no sign-up line while there is a TestFlight link", () => {
+    expect(page.text).not.toMatch(/The sign-up for the beta is on the home page/);
+    expect(page.hrefs.filter((h) => h === "/#beta")).toHaveLength(0);
+    const signupOnly = renderPage(<SupportView testflightUrl={null} />);
+    expect(signupOnly.text).toMatch(/The sign-up for the beta is on the home page\./);
+    expect(signupOnly.main).not.toContain("testflight.apple.com");
+  });
+
+  it("lists CAF with the other formats, as the guide and the home page do", () => {
+    const formats = FAQ.find((e) => e.id === "formats")?.answer.join(" ") ?? "";
+    expect(formats).toContain("WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3");
   });
 
   it("gives the system versions the app is built for (project.yml)", () => {

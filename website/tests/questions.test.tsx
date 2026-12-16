@@ -59,7 +59,7 @@ describe("the Questions block", () => {
     expect(words).not.toMatch(/App Store/);
     expect(words).not.toMatch(/WING|planned|coming|soon/i);
     // The X32 and M32 switch is in Debug and TestFlight builds only (X32SwitchAvailability): named only as the beta's.
-    for (const sentence of words.split(/(?<=[.?])\s+/).filter((s) => /X32|M32/.test(s))) expect(sentence).toMatch(/In the beta/);
+    for (const sentence of words.split(/(?<=[.?])\s+/).filter((s) => /X32|M32/.test(s))) expect(sentence).toMatch(/In the iPhone and iPad beta/);
   });
 
   it("says which real hardware it has been run on, and never that it was run on an iPad", () => {

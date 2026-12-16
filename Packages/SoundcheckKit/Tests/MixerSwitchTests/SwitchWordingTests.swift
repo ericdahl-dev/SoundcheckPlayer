@@ -68,6 +68,43 @@ struct SwitchWordingTests {
                 == "The USB trims on channels 1, 7 and the aux return" + again)
     }
 
+    // MARK: Forgetting a switch (#165)
+
+    /// What the app would ask before forgetting what `inputSwitch` left pending.
+    func forgetDetail(_ inputSwitch: InputSwitch) throws -> String {
+        SwitchWording.forgetDetail(try #require(inputSwitch.pending))
+    }
+
+    @Test("The question before forgetting a switch names the inputs that won't be put back")
+    func forgetNamesInputs() async throws {
+        let xAir = session(InMemoryMixer.xAir())
+        #expect(await switchInputs([1, 2, 3, 4, 17, 18], with: xAir) == .confirmed)
+        #expect(try forgetDetail(xAir)
+                == "SoundcheckPlayer won't put back channels 1-4 and the aux return. Check the mixer first: nothing is sent to it.")
+    }
+
+    @Test("Forgetting names the USB trims the Mixer sheet changed, alone or after the inputs")
+    func forgetNamesTrims() async throws {
+        let trims = USBReturnTrims(channels: [1: -6, 7: 4.5])
+        let trimsOnly = makeInputSwitch(InMemoryMixer.xAir(trims: trims))
+        #expect(await trimsOnly.setAllUSBTrimsToZero() == .confirmed)
+        #expect(try forgetDetail(trimsOnly)
+                == "SoundcheckPlayer won't put back the USB trims on channels 1 and 7. Check the mixer first: nothing is sent to it.")
+        let both = makeInputSwitch(InMemoryMixer.xAir(trims: trims))
+        #expect(await switchInputs([2], with: both) == .confirmed)
+        #expect(await both.setAllUSBTrimsToZero() == .confirmed)
+        #expect(try forgetDetail(both)
+                == "SoundcheckPlayer won't put back channel 2, or the USB trims on channels 1 and 7. Check the mixer first: nothing is sent to it.")
+    }
+
+    @Test("Forgetting an X32 switch names every input of its blocks")
+    func forgetNamesBlocks() async throws {
+        let x32 = session(InMemoryMixer.x32(banks: [4, 5, 2, 3]))
+        #expect(await switchInputs(Set(1...12), with: x32) == .confirmed)
+        #expect(try forgetDetail(x32)
+                == "SoundcheckPlayer won't put back channels 1-16. Check the mixer first: nothing is sent to it.")
+    }
+
     // MARK: An X32 or M32, by blocks of 8
 
     @Test("An X32 Restore of which nothing went back names the inputs of every block")

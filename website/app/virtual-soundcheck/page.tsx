@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { metadata as siteMetadata } from "@/app/layout";
+import { Answer } from "@/components/GuidePage";
+import { Rich } from "@/components/Rich";
 import { GuideStep } from "@/components/GuideStep";
 import { Screenshot } from "@/components/Screenshot";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -11,40 +13,28 @@ import { jsonLdText } from "@/lib/structuredData";
 import {
   COMPARISON,
   FORMATS,
+  GUIDES_BY_MIXER,
   HOWTO_TITLE,
-  OTHER_MIXERS,
+  LIMITS_SECTION,
   PAGE_PATH,
   PAGE_TITLE,
+  RECORD_SECTION,
   STEPS,
-  type QuestionEntry,
   faqJsonLd,
   howToJsonLd,
   virtualSoundcheckFaq,
 } from "@/lib/virtualSoundcheck";
 
-// /virtual-soundcheck: how to play a show's Stems back into the Mixer, for a live-sound engineer. The words are in
+// /virtual-soundcheck: how to play a show's Stems back into any Mixer, for a live-sound engineer. The steps for one
+// Mixer family are on their own pages, listed under "Guides by Mixer". The words are in
 // lib/virtualSoundcheck.ts, with a source for each fact; the HowTo and FAQPage data are built from the same strings.
 
 export const metadata: Metadata = pageMetadata(siteMetadata, {
   name: PAGE_TITLE,
   description:
-    "Play a show's multitrack back into the same Mixer, each Stem on its own channel, and mix without the band. Step by step with an XR18 or MR18.",
+    "A virtual soundcheck (or virtual sound check) plays a show's multitrack back into the same Mixer, each track on its own channel. Step by step, any Mixer.",
   path: PAGE_PATH,
 });
-
-// An answer, with its link (if any) around the words it names. The text stays exactly the answer string.
-function Answer({ entry }: { entry: QuestionEntry }) {
-  if (!entry.link) return <p>{entry.answer}</p>;
-  const at = entry.answer.indexOf(entry.link.text);
-  if (at < 0) return <p>{entry.answer}</p>;
-  return (
-    <p>
-      {entry.answer.slice(0, at)}
-      <a href={entry.link.href}>{entry.link.text}</a>
-      {entry.answer.slice(at + entry.link.text.length)}
-    </p>
-  );
-}
 
 export default function VirtualSoundcheckPage() {
   const faq = virtualSoundcheckFaq();
@@ -62,7 +52,8 @@ export default function VirtualSoundcheckPage() {
                 <h1 id="guide-h">{PAGE_TITLE}</h1>
                 <p className="t-lead">
                   Record every channel of a show, then play it back into the same Mixer and mix it again with no
-                  band on stage. Here is how, with an X Air Mixer and {SITE_NAME}.
+                  band on stage: a virtual soundcheck, or virtual sound check. Here is how, with {SITE_NAME} and any
+                  Mixer that takes audio back over USB.
                 </p>
                 <h2 id="what">What a virtual soundcheck is, and why</h2>
                 <p>
@@ -85,18 +76,32 @@ export default function VirtualSoundcheckPage() {
               <h2 id="how">{HOWTO_TITLE}</h2>
               <p>
                 {SITE_NAME} plays the Stems from an iPhone or Mac into the Mixer over USB, each on its own channel. It
-                has been tested on a real XR18, from an iPhone and from a Mac.
+                has been tested on a real XR18, from an iPhone and from a Mac. The MR18 has not been tested on real
+                hardware yet. Playing from an iPad has not been confirmed on real hardware yet.
               </p>
               <ol className="steps">
                 {STEPS.map((step) => (
                   <GuideStep key={step.name} step={step} />
                 ))}
               </ol>
-              <p>{OTHER_MIXERS}</p>
             </div>
           </section>
 
-          <section aria-labelledby="source">
+          <section aria-labelledby="guides">
+            <div className="wrap doc-body guide-body">
+              <h2 id="guides">Guides by Mixer</h2>
+              <p>The steps for one Mixer, with what the Mixer itself needs and where its manual says so.</p>
+              <ul>
+                {GUIDES_BY_MIXER.map((guide) => (
+                  <li key={guide.href}>
+                    <a href={guide.href}>{guide.text}</a>: {guide.note}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          <section className="doc-band" aria-labelledby="source">
             <div className="wrap doc-body">
               <h2 id="source">Where the multitrack comes from</h2>
               <h3>Record it with ShowRecorder</h3>
@@ -114,10 +119,27 @@ export default function VirtualSoundcheckPage() {
             </div>
           </section>
 
-          <section className="doc-band" aria-labelledby="compare">
+          {/* What to record, then what a virtual soundcheck can't do: text sections in the page's usual style. */}
+          {[RECORD_SECTION, LIMITS_SECTION].map((section, i) => (
+            <section key={section.id} className={i ? "doc-band" : undefined} aria-labelledby={section.id}>
+              <div className="wrap doc-body">
+                <h2 id={section.id}>{section.heading}</h2>
+                {section.paragraphs.map((p) => (
+                  <p key={p}>
+                    <Rich text={p} />
+                  </p>
+                ))}
+              </div>
+            </section>
+          ))}
+
+          <section aria-labelledby="compare">
             <div className="wrap doc-body">
               <h2 id="compare">A laptop with a DAW, or a phone with {SITE_NAME}</h2>
-              <p>A laptop with a DAW can do much more. {SITE_NAME} does one job: it plays.</p>
+              <p>
+                A laptop with a DAW can do much more. {SITE_NAME} does one job: it plays. How to do it from a phone is in{" "}
+                <a href="/virtual-soundcheck/iphone">a virtual soundcheck on an iPhone, without a laptop</a>.
+              </p>
               <div className="table-scroll" role="region" aria-labelledby="compare-caption" tabIndex={0}>
                 <table className="compare">
                   <caption id="compare-caption">A laptop with a DAW compared with a phone with {SITE_NAME}</caption>
@@ -142,9 +164,14 @@ export default function VirtualSoundcheckPage() {
             </div>
           </section>
 
-          <section aria-labelledby="questions">
+          <section className="doc-band" aria-labelledby="questions">
             <div className="wrap doc-body">
               <h2 id="questions">Questions</h2>
+              <p>
+                Questions about one setup are in its guide: the <a href="/virtual-soundcheck/xr18">XR18 and MR18 guide</a>{" "}
+                (switching, the MR18, your Mixer&apos;s settings) and{" "}
+                <a href="/virtual-soundcheck/iphone">a virtual soundcheck on an iPhone, without a laptop</a>.
+              </p>
               <div className="faq">
                 {faq.map((entry) => (
                   <div key={entry.id} className="faq__item faq-entry">
@@ -156,7 +183,7 @@ export default function VirtualSoundcheckPage() {
             </div>
           </section>
 
-          <section className="doc-band" aria-labelledby="small-print">
+          <section aria-labelledby="small-print">
             <div className="wrap doc-body">
               <h2 id="small-print">Small print</h2>
               <p>

@@ -3,7 +3,13 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import sitemap from "@/app/sitemap";
 import { PAGE_DATES, SITE_WIDE_SOURCES } from "@/lib/pageDates";
-import { CONTACT_EMAIL, SUPPORT_CONTACT_URL, TESTFLIGHT_URL, betaCta, showRecorderLink } from "@/lib/site";
+import Home from "@/app/page";
+import { FAQ } from "@/lib/faq";
+import { llmsTxt } from "@/lib/llms";
+import { questions } from "@/lib/questions";
+import { FORMATS } from "@/lib/virtualSoundcheck";
+import { renderPage } from "./render";
+import { AUDIO_FORMATS, CONTACT_EMAIL, SUPPORT_CONTACT_URL, TESTFLIGHT_URL, betaCta, showRecorderLink } from "@/lib/site";
 
 const website = path.resolve(__dirname, "..");
 
@@ -96,6 +102,21 @@ describe("the sitemap's last-edit dates", () => {
     expect(imports.length).toBeGreaterThan(0);
     for (const file of imports) {
       expect([...page.sources, ...SITE_WIDE_SOURCES]).toContain(file);
+    }
+  });
+});
+
+// /llms.txt once left CAF out while the pages had it. Every place that lists the formats reads one constant.
+describe("the audio formats", () => {
+  it("are one list, CAF included, read by the home page, /support, the guide and llms.txt", () => {
+    expect(AUDIO_FORMATS).toBe("WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3");
+    expect(renderPage(<Home />).text).toContain(AUDIO_FORMATS);
+    expect(FAQ.find((entry) => entry.id === "formats")?.answer.join(" ")).toContain(AUDIO_FORMATS);
+    expect(questions().map((q) => q.a).join(" ")).toContain(AUDIO_FORMATS);
+    expect(FORMATS.startsWith(AUDIO_FORMATS)).toBe(true);
+    expect(llmsTxt()).toContain(AUDIO_FORMATS);
+    for (const file of ["app/page.tsx", "lib/faq.ts", "lib/questions.ts", "lib/virtualSoundcheck.ts", "lib/llms.ts"]) {
+      expect(readFileSync(path.resolve(website, file), "utf8"), file).not.toMatch(/Apple Lossless/);
     }
   });
 });

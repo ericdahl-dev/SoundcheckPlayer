@@ -24,6 +24,8 @@ describe("llms.txt", () => {
   it("lists the page and its sections", () => {
     expect(body).toContain("](https://soundcheckplayer.app/)");
     expect(body).toContain("](https://soundcheckplayer.app/#beta)");
+    // X32SwitchAvailability is Debug and TestFlight, and only iOS knows it is a TestFlight build.
+    expect(body).toMatch(/X32 and M32 virtual soundcheck[^\n]*in the iPhone and iPad beta/);
     expect(body).toContain("](https://soundcheckplayer.app/privacy)");
     expect(body).toContain("](https://soundcheckplayer.app/support)");
   });
@@ -37,7 +39,7 @@ describe("llms.txt", () => {
     expect(body).toMatch(/switches .*to USB/);
     expect(body).toMatch(/Restore/);
     expect(body).toMatch(/hand-set list/);
-    expect(body).toMatch(/WAV, AIFF, Apple Lossless, AAC, FLAC and MP3/);
+    expect(body).toMatch(/WAV, AIFF, CAF, Apple Lossless, AAC, FLAC and MP3/);
     expect(body).toMatch(/Folder of Stems/);
     expect(body).toMatch(/Markers/);
     expect(body).toMatch(/phone speaker/);

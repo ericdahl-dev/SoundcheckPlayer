@@ -4,21 +4,51 @@ import { renderToStaticMarkup } from "react-dom/server";
 import Home from "@/app/page";
 import { SHOTS } from "@/lib/screenshots";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
-import { softwareApplicationJsonLd } from "@/lib/structuredData";
+import { questions } from "@/lib/questions";
+import { homeFaqJsonLd, softwareApplicationJsonLd, websiteJsonLd } from "@/lib/structuredData";
 
 const ROOT = path.resolve(__dirname, "..");
 const html = renderToStaticMarkup(<Home />);
 const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+const parsed = blocks.map((block) => JSON.parse(block));
+const byType = (type: string) => parsed.find((block) => block["@type"] === type);
 
 describe("the page's structured data", () => {
-  it("is one SoftwareApplication block on the page, the same as the one in lib/structuredData.ts", () => {
-    expect(blocks).toHaveLength(1);
-    expect(JSON.parse(blocks[0])).toEqual(softwareApplicationJsonLd());
-    expect(softwareApplicationJsonLd()["@type"]).toBe("SoftwareApplication");
+  it("is a SoftwareApplication, a WebSite and an FAQPage block, the same as the ones in lib/structuredData.ts", () => {
+    expect(blocks).toHaveLength(3);
+    expect(parsed.map((block) => block["@type"])).toEqual(["SoftwareApplication", "WebSite", "FAQPage"]);
+    expect(byType("SoftwareApplication")).toEqual(softwareApplicationJsonLd());
+    expect(byType("WebSite")).toEqual(websiteJsonLd());
+    expect(byType("FAQPage")).toEqual(homeFaqJsonLd());
   });
 
   it("can't close its own script tag", () => {
-    expect(blocks[0]).not.toMatch(/</);
+    for (const block of blocks) expect(block).not.toMatch(/</);
+  });
+
+  // The site name Google shows in results comes from WebSite data. "Soundcheck Player", two words, is how people
+  // may type the name.
+  it("names the site SoundcheckPlayer, also known as Soundcheck Player, at its address", () => {
+    expect(websiteJsonLd()).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "SoundcheckPlayer",
+      alternateName: ["Soundcheck Player"],
+      url: SITE_URL,
+      publisher: { "@type": "Person", name: "Eric Dahl" },
+    });
+  });
+
+  // The home page prints these questions (lib/questions.ts), so they are marked up as an FAQPage, word for word.
+  it("marks up the home page's questions as an FAQPage, word for word what the page shows", () => {
+    const faq = homeFaqJsonLd();
+    const shown = questions();
+    expect(faq.mainEntity).toHaveLength(shown.length);
+    shown.forEach((q, i) => {
+      expect(faq.mainEntity[i]).toEqual({ "@type": "Question", name: q.q, acceptedAnswer: { "@type": "Answer", text: q.a } });
+      expect(html).toContain(`<h3>${q.q.replace(/'/g, "&#x27;")}</h3>`);
+    });
+    expect(JSON.stringify(faq)).not.toMatch(/"(offers|price|aggregateRating|review|ratingValue)"/);
   });
 
   it("restates what the page says: the name, the address, the description and the three platforms", () => {
