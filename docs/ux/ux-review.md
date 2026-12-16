@@ -73,7 +73,7 @@ flagged for review, 3 proposed only ([ux-proposals.md](ux-proposals.md)).
 | ID | Severity | Tier | Where | Finding | Why it matters to a first-time user | How | Status |
 |---|---|---|---|---|---|---|---|
 | UX-01 | Blocker | 3 | Start flow, all | With a mixer set and the phone on its own speaker (2 outputs), Play still offers "Switch and play" | Switching mutes the band's live inputs on 1-12 while nothing feeds the USB returns | observed | proposed |
-| UX-02 | Blocker | 3 | Restore banner | "I put them back myself" forgets the pending switch at one tap, with no confirmation or read-back | A slip leaves channels on USB with no Restore offered before the show | from code (menu observed) | proposed |
+| UX-02 | Blocker | 3 | Restore banner | "I put them back myself" forgets the pending switch at one tap, with no confirmation or read-back | A slip leaves channels on USB with no Restore offered before the show | from code (menu observed) | fixed (#165) |
 | UX-03 | High | 3 | Player | After Restore, Play resumes without offering the switch | The meters move but the desk hears nothing; only a quiet chip hints why | observed | proposed |
 | UX-04 | High | 3 | Player, Mixer sheet | A mixer set up after an item loaded is never offered the switch for it | The natural fix-it path (set up the mixer, press Play) does nothing | observed | proposed |
 | UX-05 | High | 3 | Switch question, Channels | Stem names are never compared with the mixer's channel names; the question shows numbers only | "OH" plays on the mixer's "Tom" channel unnoticed; the soundcheck EQs the wrong source | observed | proposed |

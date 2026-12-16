@@ -73,6 +73,33 @@ struct SwitchWordingTests {
                 == "The USB trims on channels 1, 7 and the aux return" + again)
     }
 
+    // MARK: Forgetting a switch (#165)
+
+    @Test("Forgetting a switch asks first, naming the inputs that won't be put back")
+    func forgetNamesInputs() {
+        let change = USBReturnRouting(channels: [1: true, 2: true, 3: true, 4: true], auxReturn: true)
+        #expect(SwitchWording.forgetDetail(PendingSwitch(host: "fake", read: onPreamps, change: change))
+                == "SoundcheckPlayer won't put back channels 1-4 and the aux return. Check the mixer first: nothing is sent to it.")
+    }
+
+    @Test("Forgetting names the USB trims the Mixer sheet changed, alone or after the inputs")
+    func forgetNamesTrims() {
+        let trims = USBReturnTrims(channels: [1: 0, 7: 0])
+        #expect(SwitchWording.forgetDetail(PendingSwitch(host: "fake", read: USBReturnRouting(), change: USBReturnRouting(), trimChange: trims))
+                == "SoundcheckPlayer won't put back the USB trims on channels 1 and 7. Check the mixer first: nothing is sent to it.")
+        let one = USBReturnRouting(channels: [2: true])
+        #expect(SwitchWording.forgetDetail(PendingSwitch(host: "fake", read: onPreamps, change: one, trimChange: trims))
+                == "SoundcheckPlayer won't put back channel 2, or the USB trims on channels 1 and 7. Check the mixer first: nothing is sent to it.")
+    }
+
+    @Test("Forgetting an X32 switch names every input of its blocks")
+    func forgetNamesBlocks() {
+        let read = FakeX32.routing([4, 5, 2, 3])
+        let pending = PendingSwitch(host: "fake", read: read, change: read.switchingOn(usbChannels: Set(1...12)))
+        #expect(SwitchWording.forgetDetail(pending)
+                == "SoundcheckPlayer won't put back channels 1-16. Check the mixer first: nothing is sent to it.")
+    }
+
     // MARK: An X32 or M32, by blocks of 8
 
     @Test("An X32 Restore of which nothing went back names the inputs of every block")
