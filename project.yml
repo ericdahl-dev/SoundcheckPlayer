@@ -16,7 +16,7 @@ packages:
   # 0.4.0 adds the X32's and M32's input blocks (#104). 0.7.0 owns the Appearance setting and its wording (ShowKit#34).
   ShowKit:
     url: https://github.com/ericdahl-dev/ShowKit
-    exactVersion: 0.7.0
+    exactVersion: 0.7.1
 
 settings:
   base:
