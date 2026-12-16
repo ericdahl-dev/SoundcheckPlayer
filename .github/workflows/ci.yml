@@ -49,7 +49,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     # Standard GitHub-hosted runner, free for public repositories.
-    runs-on: macos-26
+    # xcode-27, not macos-26 (Xcode 26.6): from April 2027 Apple takes only builds made with the iOS 27 SDK (#172).
+    runs-on: xcode-27
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -76,7 +77,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     # Standard GitHub-hosted runner: free for public repositories. Never -large/-xlarge (always billed).
-    runs-on: macos-26
+    # xcode-27, not macos-26 (Xcode 26.6): from April 2027 Apple takes only builds made with the iOS 27 SDK (#172).
+    runs-on: xcode-27
     timeout-minutes: 30
     strategy:
       fail-fast: false
