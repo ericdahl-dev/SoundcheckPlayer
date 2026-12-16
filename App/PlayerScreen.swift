@@ -578,6 +578,7 @@ private struct LaneNameMarks: View {
     /// The lane's number and color bar under the meter, which the names stay above.
     static let labelHeight = 26.0
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var touched: Int?
 
     var body: some View {
@@ -635,32 +636,15 @@ private struct LaneNameMarks: View {
             .lineLimit(1)
             .minimumScaleFactor(0.85)
             .padding(.horizontal, 4)
-            .foregroundStyle(color.inverted ? Color.black : color.chipColor)
-            .background(color.inverted ? color.chipColor : Color.screenBackground.opacity(0.85), in: RoundedRectangle(cornerRadius: 3))
-            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(color.chipColor.opacity(0.6)))
+            .foregroundStyle(color.chipText(on: colorScheme))
+            .background(color.inverted ? color.swiftUIColor : Color.screenBackground.opacity(0.85), in: RoundedRectangle(cornerRadius: 3))
+            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(color.swiftUIColor.opacity(0.6)))
     }
 
     private var spoken: String {
         lanes.compactMap { lane in lane.name.map { "Channel \(lane.channel), \($0)." } }.joined(separator: " ")
     }
 }
-
-extension MixerColor {
-    /// ShowKit's chip colors (its `swiftUIColor` isn't public).
-    fileprivate var chipColor: Color {
-        switch hue {
-        case .off: .secondary
-        case .red: .red
-        case .green: .green
-        case .yellow: .yellow
-        case .blue: .blue
-        case .magenta: .pink
-        case .cyan: .cyan
-        case .white: .primary
-        }
-    }
-}
-
 
 /// Diagonal lines across a won't-play lane.
 private struct Hatch: Shape {
