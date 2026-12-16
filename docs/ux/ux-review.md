@@ -115,7 +115,7 @@ flagged for review, 3 proposed only ([ux-proposals.md](ux-proposals.md)).
 **Counts.** 39 findings: 2 Blocker, 3 High, 11 Medium, 23 Low. Tier 1: 18, Tier 2: 11, Tier 3: 10. Status: 16 fixed,
 5 fixed-needs-review, 11 proposed, 7 won't fix.
 
-**Blockers.** UX-01 and UX-02, both Tier 3: proposed, not changed.
+**Blockers.** UX-01 and UX-02, both Tier 3. UX-01: proposed, not changed. UX-02: fixed (#165), it asks first.
 
 ## Glossary audit
 
