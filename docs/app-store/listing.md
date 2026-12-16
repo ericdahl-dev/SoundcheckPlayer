@@ -126,7 +126,7 @@ SoundcheckPlayer is not affiliated with or endorsed by Behringer or Music Tribe.
 | The other copy plays when one has gaps | `App/OtherCopyFolderSection.swift`, #46 |
 | File formats and sample rates, converted as they play | `StemFolderScan.audioExtensions`, `Tests/PlaybackTests/StemFormatTests.swift`, `AudioFileStemReaderTests.swift` |
 | Numbered files to their channel, the rest to free channels; edit or leave out; saved with the folder | `StemFolder/ChannelRules.swift`, `App/ChannelMappingScreen.swift`, ADR 0001 |
-| Asks before switching, Restore, offered again at the next launch | `App/ContentView.swift` (`StartDialog`, `RestoreBanner`), `App/MixerRouting.swift`, `MixerSwitch/SwitchSession.swift`, #8 |
+| Asks before switching, Restore, offered again at the next launch | `App/ContentView.swift` (`StartDialog`, `RestoreBanner`), `App/MixerRouting.swift`, `MixerSwitch/StartFlow.swift`, `MixerSwitch/PendingRestoreStore.swift`, ShowKit's `InputSwitch` (MixerLink), #8 |
 | Single inputs to preamp or USB, USB trims to 0 dB, gain never written | `App/MixerInputsSections.swift`, #76 |
 | The hand-set list and "won't play" | `MixerSwitch/HandSetReturns.swift`, `PlayerLayout/MixerSheet.swift`, #9 |
 | Preview to stereo | `Playback/PlaybackStatus.swift`, #39 |

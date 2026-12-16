@@ -22,16 +22,18 @@ public enum StartStep: Equatable, Sendable {
 public final class StartFlow {
     public private(set) var step: StartStep?
 
-    private let session: SwitchSession
-    /// The switch being asked about. Kept after a cancel, since the dialog's dismissal can cancel before its button.
-    @ObservationIgnored private var asking: (folder: URL, read: USBReturnRouting, change: USBReturnRouting, start: @MainActor () -> Void)?
+    /// ShowKit's Input Switch module (#121): it reads the Mixer, makes the Restore record, switches and confirms.
+    private let inputSwitch: InputSwitch
+    /// The switch being asked about, as the module planned it. Kept after a cancel, since the dialog's dismissal can
+    /// cancel before its button.
+    @ObservationIgnored private var asking: (folder: URL, record: InputSwitchRecord, start: @MainActor () -> Void)?
     /// What's loaded, which a cancel goes back to.
     @ObservationIgnored private var loaded: StartStep?
     /// The notice of what's loaded is the hand-set list with no Mixer set up (#9).
     @ObservationIgnored private var loadedByHand = false
 
-    public init(session: SwitchSession) {
-        self.session = session
+    public init(inputSwitch: InputSwitch) {
+        self.inputSwitch = inputSwitch
     }
 
     /// Reads the Mixer for `stems` (each Stem's USB Channels), then plays or asks to switch first. With no Mixer set
@@ -41,25 +43,28 @@ public final class StartFlow {
     public func play(_ folder: URL, stems: [[Int]], outputs: Int? = nil, previewMixing: Bool = false,
                      start: @escaping @MainActor () -> Void) async {
         // The device's own speaker (#164): the Stems can't reach the Mixer, so it's not read, asked about or switched.
-        if session.host != nil, HandSetReturns.isOwnSpeaker(outputs: outputs) {
+        if inputSwitch.host != nil, HandSetReturns.isOwnSpeaker(outputs: outputs) {
             begin(folder, notice: SwitchWording.ownSpeaker, start)
             return
         }
         step = .reading(folder)
-        switch await session.plan(usbChannels: Set(stems.flatMap { $0 })) {
+        switch await inputSwitch.plan(usbChannels: Set(stems.flatMap { $0 })) {
         case .notSetUp:
-            let byHand = session.handSetReturns(stems: stems, outputs: outputs, previewMixing: previewMixing)
-            begin(folder, notice: byHand?.note, byHand: true, start)
+            // No Mixer to switch, so the list of USB returns to set by hand (#9), by the Mixer sheet's rule (#125).
+            // Nothing is sent.
+            let byHand = HandSetReturns(stems: stems, outputs: outputs, previewMixing: previewMixing)
+            begin(folder, notice: byHand.note, byHand: true, start)
         case .nothingToSwitch:
             begin(folder, notice: nil, start)
         case .unreachable:
+            // Whatever the reason the module gives, said as before (#121).
             begin(folder, notice: "Mixer not found. Playing without switching inputs.", start)
-        case .switchNeeded(let read, let change):
-            asking = (folder, read, change, start)
-            step = .asking(folder, change)
+        case .switchNeeded(let record):
+            asking = (folder, record, start)
+            step = .asking(folder, record.change)
         case .otherMixerPending(let other):
             // Play without switching (#64), the simpler of the brief's two choices: the first Mixer is restored first.
-            begin(folder, notice: SwitchSession.otherMixerNote(other) + " Playing without switching inputs.", start)
+            begin(folder, notice: SwitchWording.otherMixerNote(other) + " Playing without switching inputs.", start)
         case .blocksNotOffered:
             // An X32 or M32 where this build doesn't switch (#104): say so, with the returns to set by hand.
             let byHand = HandSetReturns(stems: stems, outputs: outputs, previewMixing: previewMixing)
@@ -69,18 +74,18 @@ public final class StartFlow {
 
     /// Switches the inputs asked about, then plays, saying so when the Mixer doesn't confirm the switch.
     public func switchAndPlay() async {
-        guard let asking, let host = session.host else { return }
+        guard let asking, inputSwitch.host != nil else { return }
         self.asking = nil
         step = .reading(asking.folder)
-        let result = await session.apply(PendingSwitch(host: host, read: asking.read, change: asking.change))
+        let result = await inputSwitch.apply(asking.record)
         let notice: String? = switch result {
         case .confirmed: nil
         case .notConfirmed(let off): "\(off.summary) didn't switch to USB. Check them on the mixer."
         case .unreachable: "The mixer stopped answering, so the switch isn't confirmed. Check the inputs on the mixer."
         case .trimsNotConfirmed: nil  // Play never changes trims
-        case .otherMixerPending(let other): SwitchSession.otherMixerNote(other) + " Playing without switching inputs."
+        case .otherMixerPending(let other): SwitchWording.otherMixerNote(other) + " Playing without switching inputs."
         case .restoreFirst: SwitchWording.restoreFirst + " Playing without switching inputs."
-        case .blocksOnly: nil  // only the Mixer sheet's single inputs are refused this way
+        case .blocksOnly, .noTrims: nil  // only the Mixer sheet's changes are refused these ways
         }
         begin(asking.folder, notice: notice, asking.start)
     }
