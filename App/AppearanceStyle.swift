@@ -53,9 +53,39 @@ struct SettingsSheet: View {
                     Text(mode.footnote)
                 }
             }
+            .formStyle(.grouped)
             .navigationTitle("Settings")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .appearanceRoot()
     }
 }
+
+#if os(macOS)
+/// A filled button for a banner, in the banner's own colors whether or not the window is active.
+struct FilledBannerButtonStyle: ButtonStyle {
+    let fill: Color
+    let label: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        FilledLabel(configuration: configuration, fill: fill, label: label)
+    }
+
+    private struct FilledLabel: View {
+        let configuration: Configuration
+        let fill: Color
+        let label: Color
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(label)
+                .padding(.horizontal, 12)
+                .background(fill, in: RoundedRectangle(cornerRadius: 6))
+                .opacity(configuration.isPressed ? 0.75 : isEnabled ? 1 : 0.5)
+                .contentShape(Rectangle())
+        }
+    }
+}
+#endif

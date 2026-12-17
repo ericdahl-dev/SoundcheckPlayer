@@ -1139,6 +1139,7 @@ private struct MixerSheetView: View {
                 MixerInputsSections(routing: routing)
                 MixerAddressSections(routing: routing)
             }
+            .formStyle(.grouped)
             .navigationTitle("Mixer")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
