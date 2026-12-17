@@ -362,11 +362,17 @@ struct RestoreBanner: View {
                         }
                     }
                 } label: {
-                    Group { if routing.isRestoring { ProgressView() } else { Text("Restore") } }.frame(minHeight: 30)
+                    Group { if routing.isRestoring { ProgressView().controlSize(.small).tint(tones.fill(.alertWarning)) } else { Text("Restore") } }.frame(minHeight: 30)
                 }
+                #if os(macOS)
+                // A bordered prominent button loses its tint on macOS while the window isn't active, which left
+                // orange text on a pale button: this one keeps its colors.
+                .buttonStyle(FilledBannerButtonStyle(fill: text, label: tones.fill(.alertWarning)))
+                #else
                 .buttonStyle(.borderedProminent)
                 .tint(text)
                 .foregroundStyle(tones.fill(.alertWarning))
+                #endif
                 .disabled(routing.isRestoring)
                 Menu {
                     // Says that this sends nothing to the mixer, unlike Restore (UX-27).
@@ -408,6 +414,7 @@ struct MixerForm: View {
 
     var body: some View {
         Form { MixerAddressSections(routing: routing) }
+            .formStyle(.grouped)
             .navigationTitle("Mixer")
     }
 }
