@@ -51,6 +51,8 @@ final class Player {
     /// The Mac's output devices and the chosen one (#10); an iPhone or iPad plays to its current route.
     let outputs = MacOutputs()
     #endif
+    /// Told which Take or folder played to the end (UX-03), so its next Play is a new play.
+    @ObservationIgnored var playedToEnd: (@MainActor (URL) -> Void)?
     @ObservationIgnored private let controller: PlaybackController
     @ObservationIgnored private var access: DriveAccess?
     @ObservationIgnored private var ticker: Task<Void, Never>?
@@ -189,7 +191,9 @@ final class Player {
 
     private func handle(_ event: PlaybackEvent) {
         switch event {
-        case .finished: notice = "Played to the end."
+        case .finished:
+            notice = "Played to the end."
+            if let takeFolder { playedToEnd?(takeFolder) }
         case .failed(let why): notice = why
         case .stopped: break
         case .interfaceLost(let why):

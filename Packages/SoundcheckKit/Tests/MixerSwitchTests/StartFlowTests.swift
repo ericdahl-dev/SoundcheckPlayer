@@ -9,7 +9,10 @@ import Testing
 @MainActor
 final class FakePlayer {
     private(set) var started: [URL] = []
+    /// How many times Play resumed what's loaded, where it was paused (UX-03, UX-04).
+    private(set) var resumed = 0
     func start(_ folder: URL) -> @MainActor () -> Void { { self.started.append(folder) } }
+    var resume: @MainActor () -> Void { { self.resumed += 1 } }
 }
 
 private let onPreamps = USBReturnRouting(channels: Dictionary(uniqueKeysWithValues: (1...16).map { ($0, false) }), auxReturn: false)

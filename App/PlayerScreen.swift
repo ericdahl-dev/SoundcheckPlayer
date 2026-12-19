@@ -407,7 +407,7 @@ struct PlayerScreen: View {
 
     private func play() {
         if isCurrent {
-            player.togglePause()
+            LoadedPlay.press(content, player: player, flow: flow)
         } else {
             player.asked(for: content)
             start()
@@ -1162,11 +1162,46 @@ private struct MixerSheetView: View {
     }
 }
 
+/// Play/Pause on what's loaded, from its player screen or the mini player (UX-03 #166, UX-04 #167). Pause pauses. Play
+/// after the end is a new play through the start flow, from the start. Play after a pause resumes at once, unless a
+/// Mixer was set up or the switch put back since this play began: then the start flow runs again (read, ask, switch)
+/// and resumes where it was once through. Never while a switch is pending, nor after "Play without switching".
+@MainActor
+enum LoadedPlay {
+    /// True when the press went through the start flow, which may ask.
+    @discardableResult
+    static func press(_ content: PlayerContent, player: Player, flow: StartFlow) -> Bool {
+        if player.isPlaying {
+            player.togglePause()
+            return false
+        }
+        let stems = content.stems.map(\.usbChannels)
+        // From where it was paused, or, played to the end, from the start: the controller's Play does either. Run after
+        // the Mixer is read, so only on this item and only while it's still not playing: it never pauses.
+        let folder = content.folder
+        let resume: @MainActor @Sendable () -> Void = {
+            if !player.isPlaying, player.takeFolder == folder { player.togglePause() }
+        }
+        if player.snapshot.state == .finished {
+            Task { await flow.play(content.folder, stems: stems, outputs: player.outputsBeforePlay(), start: resume) }
+            return true
+        }
+        if flow.startsAgain(content.folder) {
+            Task { await flow.resume(content.folder, stems: stems, outputs: player.outputsBeforePlay(), resume: resume) }
+            return true
+        }
+        resume()
+        return false
+    }
+}
+
 /// The bar at the foot of the Take and folder lists (#67): what's loaded, playing or paused, with Play/Pause; a tap
 /// goes back to its player screen.
 struct MiniPlayerBar: View {
     let player: Player
     let routing: MixerRouting
+    /// This bar's Play went through the start flow (UX-03, UX-04), so the question is asked here, on the list.
+    @State private var asked = false
     @Environment(\.appearanceMode) private var mode
 
     var body: some View {
@@ -1190,16 +1225,28 @@ struct MiniPlayerBar: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // Not while its Play reads the Mixer: the player screen's question and this bar's would race.
+                .disabled(routing.flow.step == .reading(content.folder))
                 .accessibilityLabel("\(content.title), \(line)")
                 .accessibilityHint("Opens the player")
-                Button { player.togglePause() } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(tones.primary)
-                        .frame(width: 44, height: 44)
-                        .background(tones.quietFill, in: Circle())
+                let reading = routing.flow.step == .reading(content.folder)
+                Button {
+                    asked = LoadedPlay.press(content, player: player, flow: routing.flow)
+                } label: {
+                    Group {
+                        if reading {
+                            ProgressView()
+                        } else {
+                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(tones.primary)
+                        }
+                    }
+                    .frame(width: 44, height: 44)
+                    .background(tones.quietFill, in: Circle())
                 }
                 .buttonStyle(.plain)
+                .disabled(reading)
                 .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
             }
             .padding(.leading, 14)
@@ -1208,6 +1255,12 @@ struct MiniPlayerBar: View {
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
             .padding(.horizontal, 16)
             .padding(.bottom, 4)
+            .modifier(StartDialog(flow: routing.flow, presents: asked))
+            .onChange(of: routing.flow.step) { _, step in
+                // Done once it plays, or is canceled back to what's loaded.
+                if case .playing = step { asked = false }
+            }
+            .onDisappear { asked = false }
         }
     }
 }
