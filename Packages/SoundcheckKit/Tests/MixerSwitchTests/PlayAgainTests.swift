@@ -147,6 +147,46 @@ struct PlayAgainTests {
         #expect(player.resumed == 0)
     }
 
+    @Test("Played to the end, then moved back by a jump or a Marker, Play is still a new play: the decline no longer holds")
+    func playedToEndThenJumpedStartsFresh() async {
+        let mixer = InMemoryMixer.xAir()
+        let (flow, _) = makeFlow(mixer)
+        await flow.play(take1, stems: stems, start: player.start(take1))
+        flow.playWithoutSwitching()
+        #expect(!flow.startsAgain(take1))
+        flow.ended(take1)
+        // The jump makes it paused, not finished, so the app takes the resume path.
+        #expect(flow.startsAgain(take1))
+        await flow.resume(take1, stems: stems, resume: player.resume)
+        #expect(flow.step == .asking(take1, oneToFour))
+        #expect(player.resumed == 0)
+    }
+
+    @Test("The end of another Take leaves this one's play as it was")
+    func otherTakeEndedKeepsThisPlay() async {
+        let (flow, _) = makeFlow(InMemoryMixer.xAir())
+        await flow.play(take1, stems: stems, start: player.start(take1))
+        flow.playWithoutSwitching()
+        flow.ended(take2)
+        #expect(!flow.startsAgain(take1))
+    }
+
+    @Test("A switch pending on another Mixer when this play began, restored since, makes Play here ask (#64)")
+    func otherMixerRestoredThenPlayAsks() async {
+        let store = InMemoryInputSwitchStore()
+        #expect(await switchInputs([1, 2, 3, 4], with: makeInputSwitch(InMemoryMixer.xAir(), host: "10.0.0.1", store: store)) == .confirmed)
+        let mixer = InMemoryMixer.xAir()
+        let (flow, inputSwitch) = makeFlow(mixer, host: "fake", store: store)
+        await flow.play(take1, stems: stems, start: player.start(take1))
+        #expect(player.started == [take1], "played without switching, the first Mixer still to restore")
+        #expect(!flow.startsAgain(take1))
+        #expect(await inputSwitch.restore() == .confirmed)
+        #expect(inputSwitch.pending == nil)
+        #expect(flow.startsAgain(take1))
+        await flow.resume(take1, stems: stems, resume: player.resume)
+        #expect(flow.step == .asking(take1, oneToFour))
+    }
+
     @Test("A Play without switching on one Take doesn't hold for another")
     func declineEndsWithThePlay() async {
         let mixer = InMemoryMixer.xAir()

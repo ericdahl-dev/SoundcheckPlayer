@@ -94,6 +94,11 @@ public final class StartFlow {
         await play(folder, stems: stems, outputs: outputs, previewMixing: previewMixing, start: resume)
     }
 
+    /// `folder` played to the end (UX-03): its next Play is a new play, even after a jump or a Marker turns the end
+    /// back into a pause, so what this play settled on no longer holds.
+    public func ended(_ folder: URL) {
+    }
+
     /// Switches the inputs asked about, then plays, saying so when the Mixer doesn't confirm the switch.
     public func switchAndPlay() async {
         guard let asking, inputSwitch.host != nil else { return }

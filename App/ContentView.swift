@@ -90,7 +90,11 @@ struct ContentView: View {
                 if case .success(let url) = result { library.choose(url) }
             }
             .folderPickerStart(.folder, in: library)
-            .task { await library.reload() }
+            .task {
+                // Played to the end, the next Play is a new play (UX-03).
+                player.playedToEnd = { [routing] in routing.flow.ended($0) }
+                await library.reload()
+            }
             // On each list; the player screen has it in its alert slot (#36, #67).
             .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player).padding(.horizontal) }
             .safeAreaInset(edge: .bottom) {

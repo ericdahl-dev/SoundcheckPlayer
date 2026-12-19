@@ -1176,8 +1176,12 @@ enum LoadedPlay {
             return false
         }
         let stems = content.stems.map(\.usbChannels)
-        // From where it was paused, or, played to the end, from the start: the controller's Play does either.
-        let resume = { player.togglePause() }
+        // From where it was paused, or, played to the end, from the start: the controller's Play does either. Run after
+        // the Mixer is read, so only on this item and only while it's still not playing: it never pauses.
+        let folder = content.folder
+        let resume: @MainActor @Sendable () -> Void = {
+            if !player.isPlaying, player.takeFolder == folder { player.togglePause() }
+        }
         if player.snapshot.state == .finished {
             Task { await flow.play(content.folder, stems: stems, outputs: player.outputsBeforePlay(), start: resume) }
             return true
@@ -1221,6 +1225,8 @@ struct MiniPlayerBar: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // Not while its Play reads the Mixer: the player screen's question and this bar's would race.
+                .disabled(routing.flow.step == .reading(content.folder))
                 .accessibilityLabel("\(content.title), \(line)")
                 .accessibilityHint("Opens the player")
                 let reading = routing.flow.step == .reading(content.folder)
@@ -1254,6 +1260,7 @@ struct MiniPlayerBar: View {
                 // Done once it plays, or is canceled back to what's loaded.
                 if case .playing = step { asked = false }
             }
+            .onDisappear { asked = false }
         }
     }
 }
