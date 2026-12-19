@@ -72,6 +72,16 @@ public final class StartFlow {
         }
     }
 
+    /// Whether Play on `folder`, loaded and paused, goes through the start flow again (UX-03, UX-04).
+    public func startsAgain(_ folder: URL) -> Bool {
+        false
+    }
+
+    /// Play on `folder`, loaded and paused (UX-03, UX-04).
+    public func resume(_ folder: URL, stems: [[Int]], outputs: Int? = nil, previewMixing: Bool = false,
+                       resume: @escaping @MainActor () -> Void) async {
+    }
+
     /// Switches the inputs asked about, then plays, saying so when the Mixer doesn't confirm the switch.
     public func switchAndPlay() async {
         guard let asking, inputSwitch.host != nil else { return }
