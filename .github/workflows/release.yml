@@ -170,6 +170,7 @@ jobs:
         id: mask
         if: failure()
         run: |
+          set +x
           for log in "$RUNNER_TEMP/archive.log" "$RUNNER_TEMP/upload.log"; do
             [ -f "$log" ] || continue
             for value in "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$DEVELOPMENT_TEAM"; do
