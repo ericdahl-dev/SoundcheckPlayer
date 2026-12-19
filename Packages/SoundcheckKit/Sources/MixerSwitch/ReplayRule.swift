@@ -21,6 +21,13 @@ public enum ReplayRule {
     ///   - host: the Mixer's address now; nil with no Mixer set up.
     ///   - pending: whether a switch waits for its Restore now, on any Mixer.
     public static func startsAgain(settled: SettledPlay?, host: String?, pending: Bool) -> Bool {
-        false
+        // Nothing to offer with no Mixer, and never a second question while a switch waits for its Restore.
+        guard host != nil, !pending else { return false }
+        // A new play goes through the start flow, as it always has.
+        guard let settled else { return true }
+        // "Play without switching" holds for the rest of that play.
+        if settled.declined { return false }
+        // A Mixer set up, or a different one, since the play began (#167); or its switch put back since (#166).
+        return settled.host != host || settled.switched
     }
 }

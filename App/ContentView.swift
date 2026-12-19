@@ -289,9 +289,12 @@ struct StemFolderView: View {
 /// Asks before switching the Mixer's inputs to USB, the same for a Take and a folder of Stems (#32).
 struct StartDialog: ViewModifier {
     let flow: StartFlow
+    /// False where this view didn't start the flow: the mini player asks only after its own Play (UX-03, UX-04).
+    var presents = true
 
     private var change: USBReturnRouting? {
-        if case .asking(_, let change) = flow.step { change } else { nil }
+        guard presents, case .asking(_, let change) = flow.step else { return nil }
+        return change
     }
 
     func body(content: Content) -> some View {

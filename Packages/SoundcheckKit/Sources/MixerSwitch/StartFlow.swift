@@ -31,6 +31,9 @@ public final class StartFlow {
     @ObservationIgnored private var loaded: StartStep?
     /// The notice of what's loaded is the hand-set list with no Mixer set up (#9).
     @ObservationIgnored private var loadedByHand = false
+    /// What the loaded item's play settled on (UX-03, UX-04), which says whether Play after a pause resumes or asks
+    /// again. Nil for a new play until it starts.
+    @ObservationIgnored private var settled: (folder: URL, play: SettledPlay)?
 
     public init(inputSwitch: InputSwitch) {
         self.inputSwitch = inputSwitch
@@ -42,6 +45,8 @@ public final class StartFlow {
     /// them, so the notice lists what the sheet does (#125); `outputs` nil while the interface isn't known.
     public func play(_ folder: URL, stems: [[Int]], outputs: Int? = nil, previewMixing: Bool = false,
                      start: @escaping @MainActor () -> Void) async {
+        // A new play of this item (after the end, or asked again): what the last one settled on no longer holds.
+        if settled?.folder == folder { settled = nil }
         // The device's own speaker (#164): the Stems can't reach the Mixer, so it's not read, asked about or switched.
         if inputSwitch.host != nil, HandSetReturns.isOwnSpeaker(outputs: outputs) {
             begin(folder, notice: SwitchWording.ownSpeaker, start)
@@ -73,13 +78,20 @@ public final class StartFlow {
     }
 
     /// Whether Play on `folder`, loaded and paused, goes through the start flow again (UX-03, UX-04).
+    /// It does when a Mixer was set up since this play began (#167), or the switch it began with was put back by
+    /// Restore or Forget (#166). Never while a switch is pending, and never after "Play without switching" (`ReplayRule`).
     public func startsAgain(_ folder: URL) -> Bool {
-        false
+        ReplayRule.startsAgain(settled: settled?.folder == folder ? settled?.play : nil, host: inputSwitch.host,
+                               pending: inputSwitch.pending != nil)
     }
 
-    /// Play on `folder`, loaded and paused (UX-03, UX-04).
+    /// Play on `folder`, loaded and paused (UX-03, UX-04): resumes at once, reading nothing, or goes through the start
+    /// flow again (read, ask, switch) when `startsAgain(folder)`, resuming once through. `resume` goes on from where it
+    /// was paused; it never loads the item again.
     public func resume(_ folder: URL, stems: [[Int]], outputs: Int? = nil, previewMixing: Bool = false,
                        resume: @escaping @MainActor () -> Void) async {
+        guard startsAgain(folder) else { return resume() }
+        await play(folder, stems: stems, outputs: outputs, previewMixing: previewMixing, start: resume)
     }
 
     /// Switches the inputs asked about, then plays, saying so when the Mixer doesn't confirm the switch.
@@ -104,6 +116,8 @@ public final class StartFlow {
         guard let asking else { return }
         self.asking = nil
         begin(asking.folder, notice: nil, asking.start)
+        // Honored for the rest of this play (UX-03).
+        settled?.play.declined = true
     }
 
     /// Back to what's loaded, starting nothing.
@@ -124,6 +138,7 @@ public final class StartFlow {
         loadedByHand = byHand
         step = .playing(folder, notice: notice)
         loaded = step
+        settled = (folder, SettledPlay(host: inputSwitch.host, switched: inputSwitch.pending != nil))
     }
 }
 #endif
