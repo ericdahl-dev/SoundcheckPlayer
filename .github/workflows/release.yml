@@ -165,7 +165,7 @@ jobs:
 
       # xcodebuild prints its whole command line, with the key ID, issuer ID and team ID expanded. GitHub masks
       # secrets in the console log, not in artifacts, and this repo's artifacts are public: blank them out first.
-      # (Same step as MixerCheck 7ebcc3e.) If this step itself fails, the logs are not uploaded at all.
+      # (Same step as MixerCheck 7ebcc3e.) If this step itself fails, the logs are not uploaded at all, and the match ignores case.
       - name: Remove the secrets from the logs
         id: mask
         if: failure()
@@ -174,7 +174,15 @@ jobs:
             [ -f "$log" ] || continue
             for value in "$ASC_KEY_ID" "$ASC_ISSUER_ID" "$DEVELOPMENT_TEAM"; do
               [ -n "$value" ] || continue
-              VALUE="$value" perl -pi -e 's/\Q$ENV{VALUE}\E/<secret>/g' "$log"
+              VALUE="$value" perl -pi -e 's/\Q$ENV{VALUE}\E/<secret>/gi' "$log"
+              # perl -i only warns, and exits 0, when it cannot rewrite a file: check that the value is really gone.
+              # grep exits 1 when it finds nothing; 0 (still there) or 2 (could not read) both fail the step.
+              found=0
+              grep -qiF -- "$value" "$log" || found=$?
+              if [ "$found" -ne 1 ]; then
+                echo "::error::Could not remove a secret from $(basename "$log"); not uploading the logs."
+                exit 1
+              fi
             done
           done
 
