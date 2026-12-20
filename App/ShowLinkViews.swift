@@ -115,7 +115,9 @@ final class ShowLinkCenter {
 }
 
 /// The Show link's message, in the alert slot of the list, a Show's Take list and the player screen, and at the top of
-/// a sheet. Two rows: the icon, up to three lines and Close; then its one action, on one line, at least 44 pt high.
+/// a sheet. Two rows: the icon, the line and Close; then its action, at least 44 pt high. Text wraps rather than being cut
+/// (the name is already capped by `displayName`), and nothing has a fixed width, so at the largest text sizes the banner
+/// stays within the screen.
 /// Names are shown with `Text(verbatim:)`, never read as Markdown, and cleaned by `ShowLinkWording.displayName`.
 struct ShowLinkMessageView: View {
     /// In a sheet, an action closes the sheet first, so what it opens isn't hidden under it.
@@ -131,9 +133,10 @@ struct ShowLinkMessageView: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: icon(message)).accessibilityHidden(true).padding(.top, 12)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: line).font(.callout.weight(.medium)).lineLimit(3)
+                        Text(verbatim: line).font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
                         if case .notFound(_, .chooseShowRecorderFolder) = message {
-                            Text(verbatim: Self.showRecorderHint).font(.footnote).lineLimit(3)
+                            Text(verbatim: Self.showRecorderHint).font(.footnote)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .padding(.top, 12)
@@ -148,8 +151,10 @@ struct ShowLinkMessageView: View {
                         center.perform(next.action)
                     } label: {
                         // The 44 pt is on the label, inside the Button, so the whole height taps; a frame outside the
-                        // Button only adds space around it. Regular size, since the label sets the height now.
-                        Text(next.title).lineLimit(1).fixedSize().frame(minHeight: 44).contentShape(Rectangle())
+                        // Button only adds space around it. Regular size, since the label sets the height now. It wraps
+                        // at large text sizes instead of pushing the banner past the screen's edges.
+                        Text(next.title).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                            .frame(minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.bordered)
                     .tint(tones.text(.alertInfo))
