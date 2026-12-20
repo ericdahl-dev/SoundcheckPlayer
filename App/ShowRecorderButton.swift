@@ -110,6 +110,8 @@ enum ShowRecorderStorePage {
     private static var request = 0
     /// The page's delegate, held while the page is up: the controller keeps only a weak reference.
     private static var delegate: Delegate?
+    /// Watches for the page being swiped away, which may not call `productViewControllerDidFinish`.
+    private static var swipeWatcher: SwipeWatcher?
 
     static func present(sheets: OpenSheets?, failed: @escaping @MainActor () -> Void) {
         request += 1
@@ -137,6 +139,20 @@ enum ShowRecorderStorePage {
                 return
             }
             top.present(controller, animated: true)
+            let watcher = SwipeWatcher { sheets?.set(Self.openID, open: false); Self.delegate = nil }
+            Self.swipeWatcher = watcher
+            controller.presentationController?.delegate = watcher
+        }
+    }
+
+    /// Clears the open state when the page is swiped down, so a later Show link isn't treated as busy for good.
+    private final class SwipeWatcher: NSObject, UIAdaptivePresentationControllerDelegate {
+        let dismissed: @MainActor () -> Void
+        init(dismissed: @escaping @MainActor () -> Void) { self.dismissed = dismissed }
+
+        func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+            dismissed()
+            ShowRecorderStorePage.swipeWatcher = nil
         }
     }
 
