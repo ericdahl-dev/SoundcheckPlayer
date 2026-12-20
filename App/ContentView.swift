@@ -76,10 +76,14 @@ struct ContentView: View {
                                 }
                             }
                         } else if !library.shows.isEmpty {
-                            Section("ShowRecorder Shows") {
+                            Section {
                                 ForEach(library.shows) { show in
                                     NavigationLink(show.name, value: ShowRoute(name: show.name))
                                 }
+                            } header: {
+                                Text("ShowRecorder Shows")
+                            } footer: {
+                                ShowRecorderButton(player: player)
                             }
                         }
                         if let missing = library.missingCopy {
@@ -262,6 +266,7 @@ struct ContentView: View {
                 .multilineTextAlignment(.center).foregroundStyle(.secondary)
             Text(Self.showRecorderHint)
                 .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+            ShowRecorderButton(player: player).font(.footnote)
             Button("Choose folder") { choose(.main) }.buttonStyle(.borderedProminent)
             // After the button, so VoiceOver reads it right after "Choose folder".
             Text(Self.folderPickerHint)

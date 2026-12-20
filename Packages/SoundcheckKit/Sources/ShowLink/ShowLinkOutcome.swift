@@ -122,6 +122,16 @@ public enum ShowLinkWording {
     /// The banner's action.
     public static let showItsTakes = "Show its Takes"
 
+    /// The button when ShowRecorder is installed.
+    public static let openShowRecorder = "Open ShowRecorder"
+
+    /// The button when it isn't (iOS only).
+    public static let getShowRecorder = "Get ShowRecorder"
+
+    /// Why the button is off while SoundcheckPlayer plays: ShowRecorder in front could interrupt the soundcheck's audio
+    /// (decision 2).
+    public static let notWhilePlaying = "Not while playing"
+
     /// A Show's Take list opened from a link, for a Show that has left the folder since.
     public static let gone = "That Show isn't in this folder now."
 
