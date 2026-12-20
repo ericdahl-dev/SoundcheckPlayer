@@ -15,12 +15,11 @@ struct ShowLinkOutcomeTests {
         incomingOn: Bool = true,
         hasFolder: Bool = true,
         listed: [String]? = nil,
-        aloneShow: Bool = false,
         missingCopy: Bool = false,
         isBusy: Bool = false
     ) -> ShowLinkOutcome {
         ShowLink.outcome(for: request, incomingOn: incomingOn, hasFolder: hasFolder, listed: listed ?? [other, show],
-                         aloneShow: aloneShow, missingCopy: missingCopy, isBusy: isBusy)
+                         missingCopy: missingCopy, isBusy: isBusy)
     }
 
     // Availability (decision 7): in the App Store build a link only brings the app to the front.
@@ -57,16 +56,29 @@ struct ShowLinkOutcomeTests {
         #expect(outcome(.malformed, isBusy: true) == .malformedNote)
     }
 
-    // No folder chosen: the welcome screen already shows the "Choose its Drive folder" hint.
+    // No folder chosen (Eric, 2026-12-20): the Show is remembered, in memory only, and asked for once a folder is chosen.
 
-    @Test("With no folder chosen, a Show link leaves the welcome screen as it is")
+    @Test("With no folder chosen, a Show link is remembered and asks for the folder it's in")
     func noFolderShow() {
-        #expect(outcome(.show(name: show), hasFolder: false, listed: []) == .noFolder)
+        #expect(outcome(.show(name: show), hasFolder: false, listed: []) == .waitingForFolder(name: show))
     }
 
-    @Test("With no folder chosen, a malformed link also leaves the welcome screen as it is")
+    @Test("With no folder chosen, even while busy, the Show is remembered")
+    func noFolderShowBusy() {
+        #expect(outcome(.show(name: show), hasFolder: false, listed: [], isBusy: true) == .waitingForFolder(name: show))
+    }
+
+    @Test("With no folder chosen, a malformed link leaves the welcome screen as it is")
     func noFolderMalformed() {
-        #expect(outcome(.malformed, hasFolder: false, listed: []) == .noFolder)
+        #expect(outcome(.malformed, hasFolder: false, listed: []) == .nothing)
+    }
+
+    @Test("Once a folder is chosen, the remembered Show opens if it's listed, by the busy rules, or is not found")
+    func rememberedAfterFolderChosen() {
+        // The app asks again with the same request after the folder is chosen and read.
+        #expect(outcome(.show(name: show)) == .open(show: show))
+        #expect(outcome(.show(name: show), isBusy: true) == .offer(show: show))
+        #expect(outcome(.show(name: "Nope")) == .notFound(name: "Nope", next: .changeFolder))
     }
 
     // Found.
@@ -96,44 +108,46 @@ struct ShowLinkOutcomeTests {
         }
     }
 
-    @Test("When one Show was picked and the link is for it, its Takes are already the first screen")
+    @Test("When one Show was picked and the link is for it, it opens when idle and is offered when busy")
     func aloneSameShow() {
-        #expect(outcome(.show(name: show), listed: [show], aloneShow: true) == .nothing)
-        #expect(outcome(.show(name: show), listed: [show], aloneShow: true, isBusy: true) == .nothing)
+        // The app reads the folder again first, so its Takes are fresh either way.
+        #expect(outcome(.show(name: show), listed: [show]) == .open(show: show))
+        #expect(outcome(.show(name: show), listed: [show], isBusy: true) == .offer(show: show))
     }
 
     @Test("When one Show was picked and the link is for another, it is the not-found case")
     func aloneOtherShow() {
-        #expect(outcome(.show(name: other), listed: [show], aloneShow: true) == .notFound(name: other))
-        #expect(outcome(.show(name: other), listed: [show], aloneShow: true, missingCopy: true) == .showRecorderHint)
+        #expect(outcome(.show(name: other), listed: [show]) == .notFound(name: other, next: .changeFolder))
+        #expect(outcome(.show(name: other), listed: [show], missingCopy: true)
+                == .notFound(name: other, next: .chooseOtherCopy))
     }
 
-    // Not found.
+    // Not found: the note names the Show and offers the next step.
 
-    @Test("Not found in a folder with no ShowRecorder Shows gives the Drive folder hint")
+    @Test("Not found in a folder with no ShowRecorder Shows offers ShowRecorder's folder")
     func notFoundNoShows() {
-        #expect(outcome(.show(name: show), listed: []) == .showRecorderHint)
+        #expect(outcome(.show(name: show), listed: []) == .notFound(name: show, next: .chooseShowRecorderFolder))
     }
 
-    @Test("Not found in a folder that lacks one ShowRecorder Copy gives the Drive folder hint")
+    @Test("Not found in a folder that lacks one ShowRecorder Copy offers the other Copy's folder")
     func notFoundMissingCopy() {
-        #expect(outcome(.show(name: "Nope"), missingCopy: true) == .showRecorderHint)
+        #expect(outcome(.show(name: "Nope"), missingCopy: true) == .notFound(name: "Nope", next: .chooseOtherCopy))
     }
 
-    @Test("Not found in a folder with both Copies names the Show it looked for")
+    @Test("Not found in a folder with both Copies offers Change folder")
     func notFoundBothCopies() {
-        #expect(outcome(.show(name: "Nope")) == .notFound(name: "Nope"))
+        #expect(outcome(.show(name: "Nope")) == .notFound(name: "Nope", next: .changeFolder))
     }
 
     @Test("Not found while busy still gives the note, which navigates nowhere")
     func notFoundBusy() {
-        #expect(outcome(.show(name: "Nope"), isBusy: true) == .notFound(name: "Nope"))
+        #expect(outcome(.show(name: "Nope"), isBusy: true) == .notFound(name: "Nope", next: .changeFolder))
     }
 
     @Test("No near match: a different case or a prefix is not found")
     func noNearMatch() {
-        #expect(outcome(.show(name: "2026-12-19 show")) == .notFound(name: "2026-12-19 show"))
-        #expect(outcome(.show(name: show), listed: ["2026-12-19 Show 2"]) == .notFound(name: show))
+        #expect(outcome(.show(name: "2026-12-19 show")) == .notFound(name: "2026-12-19 show", next: .changeFolder))
+        #expect(outcome(.show(name: show), listed: ["2026-12-19 Show 2"]) == .notFound(name: show, next: .changeFolder))
     }
 
     // Never from a link: the outcome has no case that plays, switches the Mixer or writes, so none can be returned.
@@ -144,6 +158,22 @@ struct ShowLinkWordingTests {
     @Test("The malformed note is fixed and never carries the link")
     func malformed() {
         #expect(ShowLinkWording.malformed == "That link from ShowRecorder couldn't be read.")
+    }
+
+    @Test("A Show remembered with no folder chosen asks for the folder it's in")
+    func waitingForFolder() {
+        #expect(ShowLinkWording.waitingForFolder(name: "2026-12-19 Show")
+                == "To open \"2026-12-19 Show\", choose the folder it's in.")
+    }
+
+    @Test("The next step's buttons", arguments: [
+        (ShowLinkNextStep.changeFolder, false, "Change folder"),
+        (ShowLinkNextStep.chooseShowRecorderFolder, false, "Change folder"),
+        (ShowLinkNextStep.chooseOtherCopy, true, "Also use ShowRecorder's Drive folder"),
+        (ShowLinkNextStep.chooseOtherCopy, false, "Also use ShowRecorder's Device folder"),
+    ])
+    func nextStep(step: ShowLinkNextStep, missingDrive: Bool, title: String) {
+        #expect(ShowLinkWording.nextStep(step, missingDrive: missingDrive) == title)
     }
 
     @Test("Not found names the Show and the folder")
@@ -184,12 +214,73 @@ struct ShowLinkWordingTests {
     }
 
     @Test("No line has an em dash or a curly quote", arguments: [
-        ShowLinkWording.malformed, ShowLinkWording.notFound(name: "A", folder: "B"), ShowLinkWording.sent(name: "A"),
+        ShowLinkWording.malformed, ShowLinkWording.waitingForFolder(name: "A"),
+        ShowLinkWording.nextStep(.chooseOtherCopy, missingDrive: true), ShowLinkWording.nextStep(.changeFolder, missingDrive: false), ShowLinkWording.notFound(name: "A", folder: "B"), ShowLinkWording.sent(name: "A"),
         ShowLinkWording.showItsTakes, ShowLinkWording.gone, ShowLinkWording.showRecorderHint(onMac: true, onPad: false),
         ShowLinkWording.showRecorderHint(onMac: false, onPad: false),
     ])
     func plainPunctuation(line: String) {
         #expect(!line.contains("\u{2014}"))
         #expect(!line.contains("\u{201C}") && !line.contains("\u{201D}"))
+    }
+}
+
+/// A Show's name comes from a link or from a folder listing, and either can carry characters that change how text
+/// reads. What the note and banner show is cleaned and capped first; matching always uses the name as it is.
+@Suite("How a Show's name is shown in a link's note or banner")
+struct ShowLinkDisplayNameTests {
+    @Test("Format characters are taken out", arguments: [
+        ("a\u{202E}b", "ab"), ("a\u{200B}b", "ab"), ("\u{2066}a\u{2069}", "a"), ("a\u{FEFF}b", "ab"), ("a\u{00AD}b", "ab"),
+    ])
+    func formatCharacters(raw: String, shown: String) {
+        #expect(ShowLinkWording.displayName(raw) == shown)
+    }
+
+    @Test("Control characters and line or paragraph separators are taken out too")
+    func controlsAndSeparators() {
+        #expect(ShowLinkWording.displayName("a\nb\u{2028}c\u{2029}d\u{7F}e") == "abcde")
+    }
+
+    @Test("A joined emoji loses its joiner and shows as its parts, since U+200D is a format character")
+    func joinerSplits() {
+        #expect(ShowLinkWording.displayName("\u{1F469}\u{200D}\u{1F467}") == "\u{1F469}\u{1F467}")
+    }
+
+    @Test("Accents, emoji and punctuation stay")
+    func ordinaryCharactersStay() {
+        let name = "2026-12-19 Caf\u{E9} Rock \u{1F3B8} #2?"
+        #expect(ShowLinkWording.displayName(name) == name)
+    }
+
+    @Test("A name up to the cap is shown whole")
+    func atCap() {
+        let name = String(repeating: "a", count: ShowLinkWording.maxShownCharacters)
+        #expect(ShowLinkWording.displayName(name) == name)
+    }
+
+    @Test("A longer name is cut to the cap, ending in an ellipsis")
+    func overCap() {
+        let shown = ShowLinkWording.displayName(String(repeating: "a", count: 200))
+        #expect(shown.count == ShowLinkWording.maxShownCharacters)
+        #expect(shown == String(repeating: "a", count: ShowLinkWording.maxShownCharacters - 1) + "\u{2026}")
+    }
+
+    @Test("The cap counts characters as seen, so an emoji or an accent is never cut in half")
+    func capByCharacter() {
+        let shown = ShowLinkWording.displayName(String(repeating: "e\u{301}", count: 100))
+        #expect(shown.count == ShowLinkWording.maxShownCharacters)
+        #expect(shown.hasPrefix("e\u{301}"))
+    }
+
+    @Test("The note, the banner and the waiting line all show the cleaned name")
+    func linesUseDisplayName() {
+        #expect(ShowLinkWording.notFound(name: "a\u{202E}b", folder: "F\u{200B}") == "Couldn't find \"ab\" in F.")
+        #expect(ShowLinkWording.sent(name: "a\u{202E}b") == "ShowRecorder sent \"ab\".")
+        #expect(ShowLinkWording.waitingForFolder(name: "a\u{202E}b") == "To open \"ab\", choose the folder it's in.")
+    }
+
+    @Test("A name that is only format characters shows as empty quotes, not as nothing")
+    func onlyFormat() {
+        #expect(ShowLinkWording.sent(name: "\u{200B}") == "ShowRecorder sent \"\".")
     }
 }
