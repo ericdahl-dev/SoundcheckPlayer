@@ -218,10 +218,16 @@ struct ContentView: View {
     }
 
     /// Opens a Show's Take list in place of whatever screen is on top, with its Takes read again. The Player lives here,
-    /// above the stack, so audio goes on.
+    /// above the stack, so audio goes on. When one Show or one Take was picked, its Takes are the first screen, so the
+    /// stack goes back to it, and the folder is read again in case the offer came from a list that wasn't.
     private func openFromLink(_ show: String) {
         linkCenter.clear()
-        path = [ShowRoute(name: show)]
+        if library.aloneTakes != nil {
+            path = []
+            Task { await library.reload() }
+        } else {
+            path = [ShowRoute(name: show)]
+        }
         stackID += 1
     }
 
