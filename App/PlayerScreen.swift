@@ -134,17 +134,22 @@ struct PlayerScreen: View {
             #endif
         }
         .sheet(item: $sheet) { sheet in
-            switch sheet {
-            case .settings: SettingsSheet(routing: routing)
-            case .mixer:
-                MixerSheetView(routing: routing, sheet: mixerSheet, channels: { self.sheet = .channels })
-            case .channels:
-                ChannelsSheet(content: content, lanes: lanes, status: isCurrent ? player.status : nil,
-                              edit: editChannels.map { edit in { self.sheet = nil; edit() } })
-            case .markers: MarkersSheet(markers: content.markers, player: player, isCurrent: isCurrent)
+            Group {
+                switch sheet {
+                case .settings: SettingsSheet(routing: routing)
+                case .mixer:
+                    MixerSheetView(routing: routing, sheet: mixerSheet, channels: { self.sheet = .channels })
+                case .channels:
+                    ChannelsSheet(content: content, lanes: lanes, status: isCurrent ? player.status : nil,
+                                  edit: editChannels.map { edit in { self.sheet = nil; edit() } })
+                case .markers: MarkersSheet(markers: content.markers, player: player, isCurrent: isCurrent)
+                }
             }
+            .showLinkMessageInSheet()
         }
         .countsAsOpen(sheet != nil)
+        // While this screen shows, a Show link offers its Show in the banner and never moves the screen (decision 1).
+        .countsAsOpenWhileShown()
     }
 
     // MARK: - Layouts
@@ -155,6 +160,7 @@ struct PlayerScreen: View {
                 header
                 PlayerStatusStrip(chips: PlayerChips.chips(for: state), tap: tap)
                 switchNotice
+                ShowLinkMessageView()
                 RestoreBanner(routing: routing, player: player)
             }
             .padding(.horizontal, 16)
@@ -189,6 +195,7 @@ struct PlayerScreen: View {
             HStack(alignment: .top, spacing: 8) {
                 VStack(spacing: 4) {
                     switchNotice
+                    ShowLinkMessageView()
                     RestoreBanner(routing: routing, player: player)
                     meters
                 }

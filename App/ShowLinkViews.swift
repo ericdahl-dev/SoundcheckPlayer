@@ -45,34 +45,139 @@ private struct CountsAsOpen: ViewModifier {
     }
 }
 
-/// A Show link's note at the top of the list: the link couldn't be read, its Show isn't here, or ShowRecorder's Shows
-/// aren't in this folder. It never repeats the link's text; a Show's name is shown verbatim, never read as Markdown.
-struct ShowLinkNoteSection: View {
-    let note: ShowLinkOutcome
-    let folderName: String?
-    let changeFolder: () -> Void
-    let close: () -> Void
+extension View {
+    /// Tells the list that this screen, such as the player screen, is showing, so a Show link never moves it. Each
+    /// screen counts under its own ID, inserted when it appears and removed when it goes, so the order in which one
+    /// screen's appear and another's disappear arrive doesn't matter.
+    func countsAsOpenWhileShown() -> some View {
+        modifier(CountsAsOpenWhileShown())
+    }
+}
+
+private struct CountsAsOpenWhileShown: ViewModifier {
+    @Environment(OpenSheets.self) private var sheets: OpenSheets?
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { sheets?.set(id, open: true) }
+            .onDisappear { sheets?.set(id, open: false) }
+    }
+}
+
+/// What a Show link's banner asks the list to do. The list does it, since only the list holds the path and the
+/// folder pickers.
+enum ShowLinkAction: Equatable {
+    case showTakes(String)
+    case changeFolder
+    case chooseOtherCopy
+}
+
+/// The one message a Show link leaves (Eric's review, 2026-12-20): a newer link replaces it, and every screen shows it
+/// in the slot RestoreBanner uses, so it never covers the navigation bar. The list sets it and does what it asks.
+@MainActor
+@Observable
+final class ShowLinkCenter {
+    /// The outcome to show: `.offer`, `.malformedNote`, `.notFound` or `.waitingForFolder`. Nil shows nothing.
+    private(set) var message: ShowLinkOutcome?
+    /// The chosen folder's name, for "not found".
+    private(set) var folderName: String?
+    /// Which Copy the folder lacks, for the "Also use ShowRecorder's Drive folder" button.
+    private(set) var missingDrive = false
+    /// What a banner button asked for, for the list to do and clear.
+    var action: ShowLinkAction?
+
+    func show(_ message: ShowLinkOutcome, folderName: String?, missingDrive: Bool) {
+        self.message = message
+        self.folderName = folderName
+        self.missingDrive = missingDrive
+        if let line = line { AccessibilityNotification.Announcement(line).post() }
+    }
+
+    func clear() { message = nil }
+
+    func perform(_ action: ShowLinkAction) {
+        message = nil
+        self.action = action
+    }
+
+    /// The message's line, as shown and announced.
+    var line: String? {
+        switch message {
+        case .offer(let name): ShowLinkWording.sent(name: name)
+        case .malformedNote: ShowLinkWording.malformed
+        case .notFound(let name, _): ShowLinkWording.notFound(name: name, folder: folderName)
+        case .waitingForFolder(let name): ShowLinkWording.waitingForFolder(name: name)
+        case .nothing, .open, nil: nil
+        }
+    }
+}
+
+/// The Show link's message, in the alert slot of the list, a Show's Take list and the player screen, and at the top of
+/// a sheet. Two rows: the icon, up to three lines and Close; then its one action, on one line, at least 44 pt high.
+/// Names are shown with `Text(verbatim:)`, never read as Markdown, and cleaned by `ShowLinkWording.displayName`.
+struct ShowLinkMessageView: View {
+    /// In a sheet, an action closes the sheet first, so what it opens isn't hidden under it.
+    var inSheet = false
+    @Environment(ShowLinkCenter.self) private var center: ShowLinkCenter?
+    @Environment(\.appearanceMode) private var mode
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Section {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: line).foregroundStyle(.secondary)
-                Spacer(minLength: 4)
-                Button(action: close) { Image(systemName: "xmark").tapTarget() }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("Close")
+        if let center, let message = center.message, let line = center.line {
+            let tones = Tones(mode: mode)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: icon(message)).accessibilityHidden(true).padding(.top, 12)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: line).font(.callout.weight(.medium)).lineLimit(3)
+                        if case .notFound(_, .chooseShowRecorderFolder) = message {
+                            Text(verbatim: Self.showRecorderHint).font(.footnote).lineLimit(3)
+                        }
+                    }
+                    .padding(.top, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Button { center.clear() } label: { Image(systemName: "xmark").tapTarget() }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Close")
+                }
+                if let next = button(message, center: center) {
+                    Button {
+                        if inSheet { dismiss() }
+                        center.perform(next.action)
+                    } label: {
+                        Text(next.title).lineLimit(1).fixedSize()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .tint(tones.text(.alertInfo))
+                    .frame(minHeight: 44)
+                }
             }
-            if note == .showRecorderHint {
-                Button("Change folder", action: changeFolder)
-            }
+            .foregroundStyle(tones.text(.alertInfo))
+            .padding(.leading, 12)
+            .padding(.bottom, 8)
+            .frame(maxWidth: 640, alignment: .leading)
+            .background(tones.fill(.alertInfo), in: RoundedRectangle(cornerRadius: 10))
         }
     }
 
-    private var line: String {
-        switch note {
-        case .malformedNote: ShowLinkWording.malformed
-        case .notFound(let name): ShowLinkWording.notFound(name: name, folder: folderName)
-        default: Self.showRecorderHint
+    /// A warning for a link that can't be followed; a link for a Show sent; a folder for one waiting on a folder.
+    private func icon(_ message: ShowLinkOutcome) -> String {
+        switch message {
+        case .malformedNote, .notFound: "exclamationmark.triangle.fill"
+        case .waitingForFolder: "folder"
+        default: "link"
+        }
+    }
+
+    private func button(_ message: ShowLinkOutcome, center: ShowLinkCenter) -> (title: String, action: ShowLinkAction)? {
+        switch message {
+        case .offer(let name): (ShowLinkWording.showItsTakes, .showTakes(name))
+        case .notFound(_, let next):
+            (ShowLinkWording.nextStep(next, missingDrive: center.missingDrive),
+             next == .chooseOtherCopy ? .chooseOtherCopy : .changeFolder)
+        default: nil
         }
     }
 
@@ -85,33 +190,13 @@ struct ShowLinkNoteSection: View {
     }
 }
 
-/// The Show ShowRecorder sent while something plays or is open (decision 1): playback and screens stay as they are
-/// until the operator asks for its Takes.
-struct ShowLinkBanner: View {
-    let name: String
-    let show: () -> Void
-    let close: () -> Void
-    @Environment(\.appearanceMode) private var mode
-
-    var body: some View {
-        let tones = Tones(mode: mode)
-        HStack(spacing: 8) {
-            Image(systemName: "link").accessibilityHidden(true)
-            Text(verbatim: ShowLinkWording.sent(name: name))
-                .font(.callout.weight(.medium))
-                .lineLimit(2)
-            Spacer(minLength: 4)
-            Button(ShowLinkWording.showItsTakes, action: show)
-                .buttonStyle(.bordered)
-                .tint(tones.text(.alertInfo))
-            Button(action: close) { Image(systemName: "xmark").tapTarget() }
-                .buttonStyle(.borderless)
-                .accessibilityLabel("Close")
+extension View {
+    /// The Show link's message at the top of a sheet, so a link that comes while Settings or another sheet is open is
+    /// seen there and not only after the sheet closes. Its action closes the sheet first.
+    func showLinkMessageInSheet() -> some View {
+        VStack(spacing: 0) {
+            ShowLinkMessageView(inSheet: true).padding([.horizontal, .top])
+            self
         }
-        .foregroundStyle(tones.text(.alertInfo))
-        .padding(.horizontal, 12)
-        .frame(minHeight: 56)
-        .background(tones.fill(.alertInfo), in: RoundedRectangle(cornerRadius: 10))
-        .padding(.horizontal)
     }
 }

@@ -27,6 +27,19 @@ final class Player {
 
     /// The Take or folder loaded, which tells the rows which one is playing.
     private(set) var takeFolder: URL?
+    /// Starts asked for whose Take or folder hasn't loaded yet: the start flow says "playing" before `play` runs in
+    /// its own Task, and a Show link must treat that gap as busy (Reality Checker, #207).
+    private(set) var startsUnderWay = 0
+    var isStarting: Bool { startsUnderWay > 0 }
+
+    /// Loads what `load` plays, counted in `isStarting` from now until it returns.
+    func start(_ load: @escaping @MainActor () async -> Void) {
+        startsUnderWay += 1
+        Task {
+            await load()
+            startsUnderWay -= 1
+        }
+    }
     /// The player screen's description of what's loaded, for the mini player's way back (#67). It changes only when
     /// what was asked for loads, and goes when playback stops (#122).
     private(set) var nowPlaying = MiniPlayer.NowPlaying<PlayerContent>()

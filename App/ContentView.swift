@@ -18,38 +18,37 @@ struct ContentView: View {
     @State private var library = ShowsLibrary()
     @State private var player = Player()
     @State private var routing = MixerRouting()
-    @State private var choosingFolder = false
+    /// Which folder the one folder picker is choosing: the main folder, or the Copy it lacks (a "not found" note's
+    /// next step). One picker, since two `fileImporter`s on nested views can keep each other from showing.
+    @State private var choosing = false
+    @State private var choosingFor = FolderChoice.main
     @State private var showingSettings = false
     /// The Show list's screens, opened by a row or by a Show link from ShowRecorder.
     @State private var path: [ShowRoute] = []
+    /// Bumped by a Show link that opens a Show, so the stack is built again: it pops a player screen pushed from a row,
+    /// which the path doesn't hold, and reads the Show's Takes again even when that Show was already open.
+    @State private var stackID = 0
     @State private var openSheets = OpenSheets()
+    @State private var linkCenter = ShowLinkCenter()
     /// The newest Show link, and a count that moves with each one so only the newest is handled.
     @State private var pendingLink: ShowLinkRequest?
     @State private var linkSerial = 0
-    /// What the last link left at the top of the list: it couldn't be read, its Show isn't here, or the hint.
-    @State private var linkNote: ShowLinkOutcome?
-    /// The Show the last link asked for while something played or was open (decision 1).
-    @State private var offeredShow: String?
-    /// Whether the list, or a Show's Take list from it, is the screen on top. Anything pushed past them, such as the
-    /// player screen, counts as busy, so a link never moves the screen out from under it.
-    @State private var rootShown = false
-    @State private var takesShown = false
+    /// A Show link that came before any folder was chosen, asked again once one is. In memory only (Eric, 2026-12-20).
+    @State private var awaitingFolder: ShowLinkRequest?
+
+    enum FolderChoice { case main, otherCopy }
 
     var body: some View {
         NavigationStack(path: $path) {
             Group {
                 if library.hasFolder {
                     List {
-                        if let linkNote {
-                            ShowLinkNoteSection(note: linkNote, folderName: library.folderName,
-                                                changeFolder: { choosingFolder = true }, close: { self.linkNote = nil })
-                        }
                         if let note = library.emptyNote {
                             if library.isLoading {
                                 ProgressView("Looking for Stems…")
                             } else {
                                 Text(note).foregroundStyle(.secondary)
-                                Button("Choose another folder") { choosingFolder = true }
+                                Button("Choose another folder") { choose(.main) }
                             }
                         }
                         if !library.stemFolders.isEmpty {
@@ -95,40 +94,42 @@ struct ContentView: View {
                     }
                 }
             }
-            .onAppear { rootShown = true }
-            .onDisappear { rootShown = false }
             .navigationDestination(for: ShowRoute.self) { route in
-                Group {
-                    if let show = library.shows.first(where: { $0.name == route.name }) {
-                        TakesView(show: show, library: library, player: player, routing: routing)
-                    } else {
-                        Text(ShowLinkWording.gone).foregroundStyle(.secondary)
-                    }
+                // By exact UTF-8 bytes, as `ShowLink.resolve` picked it: Swift's `==` would also match the name in the
+                // other normalization form, which may be another folder.
+                if let show = library.shows.first(where: { Array($0.name.utf8) == Array(route.name.utf8) }) {
+                    TakesView(show: show, library: library, player: player, routing: routing)
+                } else {
+                    Text(ShowLinkWording.gone).foregroundStyle(.secondary)
                 }
-                .onAppear { takesShown = true }
-                .onDisappear { takesShown = false }
             }
             .navigationTitle("SoundcheckPlayer")
             .toolbar {
                 if library.hasFolder {
-                    Button("Change folder") { choosingFolder = true }  // says what it does (UX-22)
+                    Button("Change folder") { choose(.main) }  // says what it does (UX-22)
                 }
                 Button { showingSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                 #if os(macOS)
                 OutputMenu(outputs: player.outputs)
                 #endif
             }
-            .sheet(isPresented: $showingSettings) { SettingsSheet(routing: routing) }
-            .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
-                if case .success(let url) = result {
-                    linkNote = nil
-                    library.choose(url)
+            .sheet(isPresented: $showingSettings) { SettingsSheet(routing: routing).showLinkMessageInSheet() }
+            .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { result in
+                guard case .success(let url) = result else { return }
+                switch choosingFor {
+                case .otherCopy: library.chooseOther(url)
+                case .main: chose(url)
                 }
             }
-            .folderPickerStart(.folder, in: library)
-            .task { await library.reload() }
-            // On each list; the player screen has it in its alert slot (#36, #67).
-            .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player).padding(.horizontal) }
+            .folderPickerStart(choosingFor == .otherCopy ? .otherCopy : .folder, in: library)
+            // On each list, with the Show link's message; the player screen has both in its alert slot (#36, #67).
+            .safeAreaInset(edge: .top) {
+                VStack(spacing: 8) {
+                    ShowLinkMessageView()
+                    RestoreBanner(routing: routing, player: player)
+                }
+                .padding(.horizontal)
+            }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
                     if let problem = library.problem { Text(problem).font(.footnote).foregroundStyle(.red).padding() }
@@ -136,66 +137,104 @@ struct ContentView: View {
                 }
             }
         }
-        // Outside the stack, so it shows over a pushed Take list or player screen too.
-        .safeAreaInset(edge: .top) {
-            if let offeredShow {
-                ShowLinkBanner(name: offeredShow, show: { openFromLink(offeredShow) }, close: { self.offeredShow = nil })
-            }
-        }
+        .id(stackID)
+        .task { await library.reload() }
         .environment(openSheets)
+        .environment(linkCenter)
         .onOpenURL { receive($0) }
         .task(id: linkSerial) { await handleLink() }
+        .onChange(of: linkCenter.action) { _, action in
+            guard let action else { return }
+            linkCenter.action = nil
+            switch action {
+            case .showTakes(let show): openFromLink(show)
+            case .changeFolder: choose(.main)
+            case .chooseOtherCopy: choose(.otherCopy)
+            }
+        }
         .appearanceRoot()
     }
 
     /// A link that opened the app. With the link off in this build, coming to the front is all it does (decision 7).
+    /// A newer link replaces the message the last one left, and a Show waiting for a folder.
     private func receive(_ url: URL) {
         guard ShowRecorderLinkAvailability.incomingOnInThisBuild else { return }
         let request = ShowLink.parse(url)
         guard request != .foreground else { return }
+        linkCenter.clear()
+        awaitingFolder = nil
+        queue(request)
+    }
+
+    private func choose(_ folder: FolderChoice) {
+        choosingFor = folder
+        choosing = true
+    }
+
+    private func queue(_ request: ShowLinkRequest) {
         pendingLink = request
         linkSerial += 1
     }
 
-    /// Reads the folder again, read only, since ShowRecorder may have recorded the Show seconds ago, then does what
-    /// `ShowLink.outcome` says. A newer link cancels this one. A link never plays, switches the Mixer or writes.
-    private func handleLink() async {
-        guard let request = pendingLink else { return }
-        await library.reload()
-        guard !Task.isCancelled else { return }
-        pendingLink = nil
-        let outcome = ShowLink.outcome(
-            for: request, incomingOn: ShowRecorderLinkAvailability.incomingOnInThisBuild, hasFolder: library.hasFolder,
-            listed: library.shows.map(\.name), aloneShow: library.aloneTakes != nil,
-            missingCopy: library.missingCopy != nil, isBusy: isBusy)
-        switch outcome {
-        case .nothing, .noFolder:
-            break
-        case .malformedNote, .showRecorderHint, .notFound:
-            linkNote = outcome
-        case .open(let show):
-            openFromLink(show)
-        case .offer(let show):
-            offeredShow = show
+    /// The main folder was chosen. A Show link waiting for a folder is asked again once it has been read.
+    private func chose(_ url: URL) {
+        linkCenter.clear()
+        library.choose(url)
+        if let waiting = awaitingFolder {
+            awaitingFolder = nil
+            queue(waiting)
         }
     }
 
-    /// Opens a Show's Take list in place of whatever list screen is on top.
-    private func openFromLink(_ show: String) {
-        offeredShow = nil
-        linkNote = nil
-        path = [ShowRoute(name: show)]
+    /// Reads the folder again, read only, since ShowRecorder may have recorded the Show seconds ago, then does what
+    /// `ShowLink.outcome` says. A newer link cancels this one, and the library keeps only its newest reload's results.
+    /// While busy, a Show already listed is offered from the list as it is, without reading a Drive during playback.
+    /// A link never plays, switches the Mixer or writes.
+    private func handleLink() async {
+        guard let request = pendingLink else { return }
+        let alreadyListed = if case .show(let name) = request {
+            ShowLink.resolve(name: name, in: library.shows.map(\.name)) != nil
+        } else {
+            false
+        }
+        if !(isBusy && alreadyListed) {
+            await library.reload()
+            guard !Task.isCancelled else { return }
+        }
+        pendingLink = nil
+        let outcome = ShowLink.outcome(
+            for: request, incomingOn: ShowRecorderLinkAvailability.incomingOnInThisBuild, hasFolder: library.hasFolder,
+            listed: library.shows.map(\.name), missingCopy: library.missingCopy != nil, isBusy: isBusy)
+        switch outcome {
+        case .nothing:
+            break
+        case .open(let show):
+            openFromLink(show)
+        case .waitingForFolder:
+            awaitingFolder = request
+            linkCenter.show(outcome, folderName: nil, missingDrive: false)
+        case .malformedNote, .notFound, .offer:
+            linkCenter.show(outcome, folderName: library.folderName, missingDrive: library.missingCopy == .drive)
+        }
     }
 
-    /// Something a link must leave alone (decision 1): a Take or Stems loaded, even paused; a start or Restore running;
-    /// a sheet, picker or dialog open; or a screen past the Show lists, such as the player screen.
+    /// Opens a Show's Take list in place of whatever screen is on top, with its Takes read again. The Player lives here,
+    /// above the stack, so audio goes on.
+    private func openFromLink(_ show: String) {
+        linkCenter.clear()
+        path = [ShowRoute(name: show)]
+        stackID += 1
+    }
+
+    /// Something a link must leave alone (decision 1): a Take or Stems loaded, even paused, or still loading; a start
+    /// or Restore running; a sheet, picker or dialog open; or the player screen showing.
     private var isBusy: Bool {
         let starting = switch routing.flow.step {
         case .reading?, .asking?: true
         default: false
         }
-        return player.takeFolder != nil || starting || routing.isRestoring || showingSettings || choosingFolder
-            || openSheets.isAnyOpen || !(rootShown || takesShown)
+        return player.takeFolder != nil || player.isStarting || starting || routing.isRestoring || showingSettings
+            || choosing || openSheets.isAnyOpen
     }
 
     /// The first screen, before a folder is chosen: what the app does and where to start.
@@ -209,7 +248,7 @@ struct ContentView: View {
                 .multilineTextAlignment(.center).foregroundStyle(.secondary)
             Text(Self.showRecorderHint)
                 .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
-            Button("Choose folder") { choosingFolder = true }.buttonStyle(.borderedProminent)
+            Button("Choose folder") { choose(.main) }.buttonStyle(.borderedProminent)
             // After the button, so VoiceOver reads it right after "Choose folder".
             Text(Self.folderPickerHint)
                 .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
@@ -273,7 +312,8 @@ struct TakeStarter {
     }
 
     private func start(_ take: ShowTake) {
-        Task {
+        let (library, player, show) = (library, player, show)
+        player.start {
             let opened = await library.takes(of: show)
             player.play(take, access: opened.access)
         }
@@ -293,7 +333,13 @@ struct TakeList: View {
             TakeRows(show: show, takes: takes, player: player, routing: routing, play: play)
         }
         .navigationTitle(show)
-        .safeAreaInset(edge: .top) { RestoreBanner(routing: routing, player: player).padding(.horizontal) }
+        .safeAreaInset(edge: .top) {
+            VStack(spacing: 8) {
+                ShowLinkMessageView()
+                RestoreBanner(routing: routing, player: player)
+            }
+            .padding(.horizontal)
+        }
         .safeAreaInset(edge: .bottom) { MiniPlayerBar(player: player, routing: routing) }
     }
 }
@@ -359,6 +405,7 @@ struct StemFolderView: View {
         PlayerScreen(content: content, player: player, routing: routing, start: { play() }, editChannels: { showingChannels = true })
             .sheet(isPresented: $showingChannels, onDismiss: { Task { assignments = await library.assignments(for: folder) } }) {
                 ChannelMappingScreen(folder: folder, library: library, outputCount: player.snapshot.output?.channelCount)
+                    .showLinkMessageInSheet()
             }
             .countsAsOpen(showingChannels)
             .task { assignments = await library.assignments(for: folder) }
@@ -377,7 +424,8 @@ struct StemFolderView: View {
     }
 
     private func start() {
-        Task { player.play(folder, assignments: assignments, access: await library.openFolder()) }
+        let (folder, assignments, library, player) = (folder, assignments, library, player)
+        player.start { player.play(folder, assignments: assignments, access: await library.openFolder()) }
     }
 }
 
