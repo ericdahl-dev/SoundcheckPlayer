@@ -82,4 +82,38 @@ struct SerialReadsTests {
         for task in tasks { await task.value }
         #expect(order.sorted() == [1, 2, 3])
     }
+
+    /// A Show link remembered before any folder was chosen (case 6): choosing the folder stores it at once, then starts
+    /// its own reload, and the remembered link's reload is asked for in the same moment. Whichever of the two the main
+    /// actor runs first, the link's reload must return with the chosen folder read, so the Show opens. Before
+    /// `SerialReads`, the read a newer reload overtook was dropped and returned early, and the link said "choose the
+    /// folder" again with the Shows listed (seen on the iPhone and iPad Simulators at a2cfd6a1).
+    @Test("A remembered link's reload sees the folder just chosen, whichever reload starts first",
+          arguments: [true, false])
+    func rememberedLinkSeesChosenFolder(linkFirst: Bool) async {
+        let reads = SerialReads()
+        var stored: String?  // the bookmark
+        var listedFolder: String?  // what the library shows
+        let show = "2026-12-19 Saturday Show"
+        var listed: [String] = []
+        func read() async {
+            let folder = stored
+            await Task.yield()  // the read happens off the main actor
+            listedFolder = folder
+            listed = folder == nil ? [] : [show]
+        }
+
+        stored = "Shows"  // `choose` stores the folder before either reload starts
+        let folderReload = Task { @MainActor in await reads.run { await read() } }
+        let linkReload = Task { @MainActor () -> ShowLinkOutcome in
+            if !linkFirst { await Task.yield() }
+            await reads.run { await read() }
+            return ShowLink.outcome(for: .show(name: show), incomingOn: true, hasFolder: listedFolder != nil,
+                                    listed: listed, missingCopy: false, otherCopyChosen: false, isBusy: false)
+        }
+        if linkFirst { await Task.yield() }
+        let outcome = await linkReload.value
+        #expect(outcome == .open(show: show))
+        await folderReload.value
+    }
 }
