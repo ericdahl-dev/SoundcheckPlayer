@@ -116,7 +116,7 @@ enum ShowRecorderStorePage {
         let mine = request
         sheets?.set(openID, open: true)
         let controller = SKStoreProductViewController()
-        let delegate = Delegate { sheets?.set(openID, open: false) }
+        let delegate = Delegate { sheets?.set(Self.openID, open: false) }
         Self.delegate = delegate
         controller.delegate = delegate
         let parameters: [String: Any] = [
@@ -128,10 +128,10 @@ enum ShowRecorderStorePage {
             var loaded = true
             do { try await controller.loadProduct(withParameters: parameters) } catch { loaded = false }
             // A newer tap took over: this load is dropped, and the newer one holds the open state.
-            guard mine == request else { return }
+            guard mine == Self.request else { return }
             // The operator left the app while it loaded, or there is nothing to present from: drop it.
-            guard loaded, UIApplication.shared.applicationState == .active, let top = topViewController() else {
-                sheets?.set(openID, open: false)
+            guard loaded, UIApplication.shared.applicationState == .active, let top = Self.topViewController() else {
+                sheets?.set(Self.openID, open: false)
                 Self.delegate = nil
                 if !loaded { failed() }
                 return

@@ -321,7 +321,7 @@ struct ShowLinkMessageView: View {
         // Its text size is capped, so a long press shows it larger.
         .accessibilityShowsLargeContentViewer()
         // A Show ShowRecorder sent that isn't here: ShowRecorder itself is one more next step.
-        if case .notFound = center.message, let player {
+        if case .notFound? = center.message, let player {
             ShowRecorderButton(player: player).font(.callout.weight(.medium)).tint(tones.text(.alertInfo)).fixedSize()
         }
     }
