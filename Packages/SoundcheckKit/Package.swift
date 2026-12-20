@@ -15,6 +15,7 @@ let package = Package(
         .library(name: "HandSet", targets: ["HandSet"]),
         .library(name: "ShowTakes", targets: ["ShowTakes"]),
         .library(name: "PlayerLayout", targets: ["PlayerLayout"]),
+        .library(name: "ShowLink", targets: ["ShowLink"]),
     ],
     dependencies: [
         // Shared with ShowRecorder, pinned exactly. 0.3.0 adds the X-Air USB return trims (#76); 0.3.1 builds on Linux.
@@ -65,6 +66,9 @@ let package = Package(
             .product(name: "Meters", package: "ShowKit", condition: .when(platforms: apple)),
         ],
                     exclude: ["Fixtures"]),
+        // ShowRecorder's Show links, read and matched only against Shows already listed, never as a path. Pure, so Linux too.
+        .target(name: "ShowLink"),
+        .testTarget(name: "ShowLinkTests", dependencies: ["ShowLink"]),
         // The Appearance setting older builds stored still reads back through ShowKit's (ShowKit#34).
         .testTarget(name: "AppearanceSettingTests", dependencies: [.product(name: "Appearance", package: "ShowKit")]),
     ]
