@@ -167,6 +167,15 @@ struct ShowLinkParseTests {
         #expect(ShowLink.parse("soundcheckplayer://show?flag&name=x") == .show(name: "x"))
     }
 
+    @Test("A combining mark after & or = can't hide it")
+    func combiningMarkAfterDelimiter() {
+        // Each of these would read as one Character with the mark. Links from a URL are ASCII, but the text overload
+        // takes any string.
+        #expect(ShowLink.parse("soundcheckplayer://show?name=x&\u{301}name=y") == .show(name: "x"))
+        #expect(ShowLink.parse("soundcheckplayer://show?name=x&name=\u{301}y") == .malformed)
+        #expect(ShowLink.parse("soundcheckplayer://show?\u{301}name=x") == .malformed)
+    }
+
     @Test("An = inside the value belongs to the name")
     func equalsInValue() {
         #expect(ShowLink.parse(link("a=b")) == .show(name: "a=b"))

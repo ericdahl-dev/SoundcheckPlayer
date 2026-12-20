@@ -27,17 +27,19 @@ public enum ShowLink {
 
     public static func parse(_ link: String) -> ShowLinkRequest {
         guard link.utf8.count <= maxLinkLength else { return .malformed }
+        // Delimiters are found by Unicode scalar, not by Character, so a combining mark after a "&" or "=" can't hide it.
+        let all = Substring(link).unicodeScalars
 
         // The scheme, up to the first ":".
-        guard let colon = link.firstIndex(of: ":") else { return .malformed }
-        guard asciiLowercased(link[..<colon]) == scheme else { return .malformed }
-        var rest = link[link.index(after: colon)...]
+        guard let colon = all.firstIndex(of: ":") else { return .malformed }
+        guard asciiLowercased(all[..<colon]) == scheme else { return .malformed }
+        var rest = all[all.index(after: colon)...]
 
         // A fragment is never part of the link we read.
         if let hash = rest.firstIndex(of: "#") { rest = rest[..<hash] }
 
         // The host: after "//", up to the path or the query. No "//" means no host.
-        guard rest.hasPrefix("//") else { return .foreground }
+        guard rest.starts(with: "//".unicodeScalars) else { return .foreground }
         rest = rest.dropFirst(2)
         let hostEnd = rest.firstIndex { $0 == "/" || $0 == "?" } ?? rest.endIndex
         guard asciiLowercased(rest[..<hostEnd]) == host else { return .foreground }
@@ -46,8 +48,8 @@ public enum ShowLink {
         // The path: empty or "/".
         let pathEnd = rest.firstIndex(of: "?") ?? rest.endIndex
         let path = rest[..<pathEnd]
-        guard path.isEmpty || path == "/" else { return .malformed }
-        let query = pathEnd == rest.endIndex ? Substring() : rest[rest.index(after: pathEnd)...]
+        guard path.isEmpty || path.elementsEqual("/".unicodeScalars) else { return .malformed }
+        let query = pathEnd == rest.endIndex ? rest[pathEnd...] : rest[rest.index(after: pathEnd)...]
 
         // Exactly one `name` with a value. Every item is decoded, so a bad escape anywhere is malformed; items other
         // than `name` are then ignored, so a later `id=` needs no new build here.
@@ -88,9 +90,9 @@ public enum ShowLink {
     }
 
     /// Percent-decodes once. Nil for a "%" not followed by two hex digits, or bytes that aren't UTF-8. A "+" stays "+".
-    static func decode(_ text: Substring) -> String? {
+    static func decode(_ text: Substring.UnicodeScalarView) -> String? {
         var bytes: [UInt8] = []
-        var utf8 = text.utf8.makeIterator()
+        var utf8 = Substring(text).utf8.makeIterator()
         while let byte = utf8.next() {
             guard byte == UInt8(ascii: "%") else { bytes.append(byte); continue }
             guard let high = utf8.next().flatMap(hexValue), let low = utf8.next().flatMap(hexValue) else { return nil }
@@ -109,7 +111,7 @@ public enum ShowLink {
     }
 
     /// ASCII-only lowercasing, so no locale or Unicode case rule can make another scheme or host match.
-    private static func asciiLowercased(_ text: Substring) -> String {
-        String(decoding: text.utf8.map { (0x41...0x5A).contains($0) ? $0 | 0x20 : $0 }, as: UTF8.self)
+    private static func asciiLowercased(_ text: Substring.UnicodeScalarView) -> String {
+        String(decoding: Substring(text).utf8.map { (0x41...0x5A).contains($0) ? $0 | 0x20 : $0 }, as: UTF8.self)
     }
 }
