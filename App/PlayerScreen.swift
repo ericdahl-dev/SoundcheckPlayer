@@ -65,6 +65,8 @@ struct PlayerScreen: View {
     @State private var sheet: PlayerSheet?
     /// Where a drag on the progress line would land, while the finger is down (#75): the clock and the head follow it.
     @State private var scrubFrame: Int?
+    /// The transport's height, so the Show link's banner sits just above it (`linkBanner`).
+    @State private var transportHeight: CGFloat = 0
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.appearanceMode) private var mode
     @Environment(\.dismiss) private var dismiss
@@ -176,8 +178,9 @@ struct PlayerScreen: View {
                              jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
                     .frame(maxWidth: 560)
                     .padding(.horizontal, 16)
-                    .overlay(alignment: .top) { linkBanner.padding(.horizontal, 16) }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { transportHeight = $0 }
             }
+            .overlay(alignment: .bottom) { linkBanner.frame(maxWidth: 560).padding(.horizontal, 16) }
             .padding(.bottom, 8)
         }
         .padding(.top, 4)
@@ -211,9 +214,10 @@ struct PlayerScreen: View {
                     }
                     TransportColumn(player: player, isCurrent: isCurrent, isReading: isReading,
                                     jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
-                        .overlay(alignment: .top) { linkBanner }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { transportHeight = $0 }
                 }
                 .frame(width: 216)
+                .overlay(alignment: .bottom) { linkBanner }
                 .padding(.bottom, 4)
             }
             .padding(.horizontal, 8)
@@ -223,12 +227,22 @@ struct PlayerScreen: View {
     /// The Show link's message, on the player: pinned just above the transport controls, drawn over what is there and
     /// taking no layout height, so the meters keep theirs (Eric, 2026-12-20: meters stay tall and no panel shrinks or
     /// covers them). It grows upward from the transport, so Close and the action are never pushed off the screen; it
-    /// covers the clock, the progress bar or the Markers while it shows. The name stops at 3 lines. VoiceOver reads it
-    /// before the transport.
+    /// covers the clock, the progress bar or the Markers while it shows. VoiceOver reads it before the transport.
+    ///
+    /// It is an overlay on the stack that holds the Markers, the clock and the transport (in landscape, the 216 pt column
+    /// beside the meters), so it can't grow past that stack's top: never over the meters, the header's Back and Settings,
+    /// or off the screen. The name stops at 3 lines, or at 1 when 3 don't fit; at the largest text sizes in landscape,
+    /// where even that may not fit, it scrolls, so Close and the action stay reachable (Reality Checker, #207).
     private var linkBanner: some View {
-        ShowLinkMessageView(maxLines: 3)
-            .alignmentGuide(.top) { $0[.bottom] + 8 }
-            .accessibilitySortPriority(1)
+        VStack(spacing: 0) {
+            ViewThatFits(in: .vertical) {
+                ShowLinkMessageView(maxLines: 3)
+                ShowLinkMessageView(maxLines: 1)
+                ScrollView { ShowLinkMessageView(maxLines: 1) }
+            }
+            Color.clear.frame(height: transportHeight + 8).allowsHitTesting(false)
+        }
+        .accessibilitySortPriority(1)
     }
 
     // MARK: - Pieces

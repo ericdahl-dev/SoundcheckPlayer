@@ -28,7 +28,10 @@ struct SerialReadsTests {
         for _ in 0..<1000 where !done() { await Task.yield() }
     }
 
-    @Test("A read asked for while another is under way starts only after it, and each caller returns after its own read applied")
+    /// Three reloads: the first under way when the other two are asked for. The second must still run, see the
+    /// disk as it was when it was asked, and return only after that. (A version that skipped a queued read a newer
+    /// one had overtaken returned the second caller early, with the first read's listing.)
+    @Test("Reads asked for while another is under way each run after it, and each caller returns after its own read applied")
     func eachCallerSeesItsOwnRead() async {
         let reads = SerialReads()
         let gate = Gate()
@@ -58,20 +61,32 @@ struct SerialReadsTests {
             log.append("second returns, showing \(shown)")
         }
         await settle { false }
+        let third = Task { @MainActor in
+            await reads.run {
+                log.append("third starts")
+                shown = disk
+                log.append("third applied")
+            }
+            log.append("third returns, showing \(shown)")
+        }
+        await settle { false }
         #expect(!log.contains("second starts"), "the second read waits for the first")
 
         gate.open()
         await first.value
         await second.value
+        await third.value
         // The reads ran one after the other, each applied in full.
         #expect(log.filter { !$0.contains("returns") }
-                == ["first starts", "first applied", "second starts", "second applied"])
+                == ["first starts", "first applied", "second starts", "second applied", "third starts", "third applied"])
         // Each caller went on only after its own read applied, so it saw that read or a newer one, never an older one.
-        let firstReturn = log.firstIndex { $0.hasPrefix("first returns") }
-        let secondReturn = log.firstIndex { $0.hasPrefix("second returns") }
-        #expect(firstReturn.map { $0 > log.firstIndex(of: "first applied")! } == true)
-        #expect(secondReturn.map { $0 > log.firstIndex(of: "second applied")! } == true)
+        for name in ["first", "second", "third"] {
+            let returned = log.firstIndex { $0.hasPrefix("\(name) returns") }
+            let applied = log.firstIndex(of: "\(name) applied")
+            #expect(returned != nil && applied != nil && returned! > applied!, "\(name) returned before its read applied")
+        }
         #expect(log.contains("second returns, showing 2"))
+        #expect(log.contains("third returns, showing 2"))
     }
 
     @Test("Three reads asked at once all run: none is skipped for a newer one")
@@ -83,37 +98,105 @@ struct SerialReadsTests {
         #expect(order.sorted() == [1, 2, 3])
     }
 
-    /// A Show link remembered before any folder was chosen (case 6): choosing the folder stores it at once, then starts
-    /// its own reload, and the remembered link's reload is asked for in the same moment. Whichever of the two the main
-    /// actor runs first, the link's reload must return with the chosen folder read, so the Show opens. Before
-    /// `SerialReads`, the read a newer reload overtook was dropped and returned early, and the link said "choose the
-    /// folder" again with the Shows listed (seen on the iPhone and iPad Simulators at a2cfd6a1).
-    @Test("A remembered link's reload sees the folder just chosen, whichever reload starts first",
+    /// The library shows it's loading from the first reload asked until the last one queued has applied, with no gap
+    /// between two queued reads: `pending` counts the reads asked for and not yet finished, so a caller that returns
+    /// while another read waits can leave the loading state on (Reality Checker, #207).
+    @Test("Pending counts every read asked for until it has finished, with no gap between queued reads")
+    func pendingCoversQueuedReads() async {
+        let reads = SerialReads()
+        let gate = Gate()
+        var started = false
+        var pendingWhenFirstReturned: Int?
+        #expect(reads.pending == 0)
+
+        let first = Task { @MainActor in
+            await reads.run {
+                started = true
+                await gate.wait()
+            }
+            pendingWhenFirstReturned = reads.pending
+        }
+        #expect(reads.pending == 0, "not counted until run is called")
+        await settle { started }
+        #expect(reads.pending == 1)
+
+        let second = Task { @MainActor in await reads.run { await Task.yield() } }
+        await settle { false }
+        #expect(reads.pending == 2)
+
+        gate.open()
+        await first.value
+        #expect(pendingWhenFirstReturned.map { $0 >= 1 } == true, "the second read was still to finish")
+        await second.value
+        #expect(reads.pending == 0)
+    }
+
+    /// A Show link remembered before any folder was chosen (case 6). A reload is already under way with no folder (the
+    /// launch's, or a pull to refresh). The link arrives and asks for its reload; then the operator chooses the folder,
+    /// which stores it at once and asks for its own reload. With `linkFirst` false the folder's reload is asked for
+    /// first. Either way the link's reload must return with the chosen folder read, so the Show opens. A version that
+    /// skipped a queued read a newer one had overtaken returned the link early with the empty listing, and the link
+    /// said "choose the folder" again with the Shows listed (seen on the iPhone and iPad Simulators at a2cfd6a1).
+    ///
+    /// A link whose own read is already under way when the folder is chosen can't see it from that read; the app asks
+    /// such a link again when the folder is chosen (`ContentView.chose`).
+    @Test("A remembered link's reload sees the folder just chosen, whichever reload is asked for first",
           arguments: [true, false])
     func rememberedLinkSeesChosenFolder(linkFirst: Bool) async {
         let reads = SerialReads()
+        let gate = Gate()
         var stored: String?  // the bookmark
         var listedFolder: String?  // what the library shows
         let show = "2026-12-19 Saturday Show"
         var listed: [String] = []
-        func read() async {
+        var log: [String] = []
+        func read(_ name: String) async {
+            log.append("\(name) reads")
             let folder = stored
+            if name == "earlier" { await gate.wait() }  // still reading when the link comes
             await Task.yield()  // the read happens off the main actor
             listedFolder = folder
             listed = folder == nil ? [] : [show]
         }
 
-        stored = "Shows"  // `choose` stores the folder before either reload starts
-        let folderReload = Task { @MainActor in await reads.run { await read() } }
-        let linkReload = Task { @MainActor () -> ShowLinkOutcome in
-            if !linkFirst { await Task.yield() }
-            await reads.run { await read() }
-            return ShowLink.outcome(for: .show(name: show), incomingOn: true, hasFolder: listedFolder != nil,
-                                    listed: listed, missingCopy: false, otherCopyChosen: false, isBusy: false)
+        let earlier = Task { @MainActor in await reads.run { await read("earlier") } }
+        await settle { log.contains("earlier reads") }
+
+        func askLink() -> Task<ShowLinkOutcome, Never> {
+            Task { @MainActor in
+                log.append("link asks")
+                await reads.run { await read("link") }
+                return ShowLink.outcome(for: .show(name: show), incomingOn: true, hasFolder: listedFolder != nil,
+                                        listed: listed, missingCopy: false, otherCopyChosen: false, isBusy: false)
+            }
         }
-        if linkFirst { await Task.yield() }
-        let outcome = await linkReload.value
+        func chooseFolder() -> Task<Void, Never> {
+            stored = "Shows"  // `choose` stores the folder before its reload is asked for
+            return Task { @MainActor in
+                log.append("folder asks")
+                await reads.run { await read("folder") }
+            }
+        }
+        let link: Task<ShowLinkOutcome, Never>
+        let folder: Task<Void, Never>
+        if linkFirst {
+            link = askLink()
+            await settle { log.contains("link asks") }
+            folder = chooseFolder()
+            await settle { log.contains("folder asks") }
+        } else {
+            folder = chooseFolder()
+            await settle { log.contains("folder asks") }
+            link = askLink()
+            await settle { log.contains("link asks") }
+        }
+        // The order asked is the order given, and both wait behind the earlier read.
+        #expect(log == ["earlier reads"] + (linkFirst ? ["link asks", "folder asks"] : ["folder asks", "link asks"]))
+
+        gate.open()
+        let outcome = await link.value
         #expect(outcome == .open(show: show))
-        await folderReload.value
+        await folder.value
+        await earlier.value
     }
 }

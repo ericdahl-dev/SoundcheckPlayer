@@ -177,11 +177,14 @@ struct ContentView: View {
         linkSerial += 1
     }
 
-    /// The main folder was chosen. A Show link waiting for a folder is asked again once it has been read.
+    /// The main folder was chosen. A Show link waiting for a folder is asked again once it has been read. So is a link
+    /// still being handled: its read may have begun before the folder was chosen and found none, and it would then
+    /// wait for a folder already chosen (Reality Checker, #207). Asking it again stops that handling, and the new
+    /// one's read begins after the folder was stored, so it sees it.
     private func chose(_ url: URL) {
         linkCenter.clear()
         library.choose(url)
-        if let waiting = awaitingFolder {
+        if let waiting = awaitingFolder ?? pendingLink {
             awaitingFolder = nil
             queue(waiting)
         }
