@@ -322,7 +322,8 @@ struct ShowLinkMessageView: View {
         .accessibilityShowsLargeContentViewer()
         // A Show ShowRecorder sent that isn't here: ShowRecorder itself is one more next step.
         if case .notFound? = center.message, let player {
-            ShowRecorderButton(player: player).font(.callout.weight(.medium)).tint(tones.text(.alertInfo)).fixedSize()
+            // Not fixedSize as a whole: the store failure note under the button has to wrap to the banner's width.
+            ShowRecorderButton(player: player).font(.callout.weight(.medium)).tint(tones.text(.alertInfo))
         }
     }
 

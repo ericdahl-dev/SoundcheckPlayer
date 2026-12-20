@@ -50,7 +50,15 @@ struct ShowRecorderButton: View {
                 Text(ShowLinkWording.pauseToOpen).font(.footnote).foregroundStyle(.secondary)
             }
             if control == .get, storeFailed {
-                Text(ShowLinkWording.storeFailed).font(.footnote).multilineTextAlignment(.center)
+                // Primary, with a warning icon, so it reads as a problem; wrapped, never cut to one line.
+                Label {
+                    Text(ShowLinkWording.storeFailed).multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                }
+                .font(.footnote)
+                .foregroundStyle(.primary)
             }
         }
         .buttonStyle(.borderless)
@@ -138,11 +146,28 @@ enum ShowRecorderStorePage {
                 if !loaded { failed() }
                 return
             }
-            top.present(controller, animated: true)
             let watcher = SwipeWatcher { sheets?.set(Self.openID, open: false); Self.delegate = nil }
             Self.swipeWatcher = watcher
+            top.present(controller, animated: true) {
+                // UIKit can refuse to present (the top controller is already presenting, or is being dismissed),
+                // and then no delegate call ever comes: clear the open state here, or a Show link sees "busy" for good.
+                if controller.presentingViewController == nil { Self.notPresented(sheets: sheets, request: mine) }
+            }
+            // Checked right away too: a refused present may never run its completion.
+            guard controller.presentingViewController != nil else {
+                Self.notPresented(sheets: sheets, request: mine)
+                return
+            }
             controller.presentationController?.delegate = watcher
         }
+    }
+
+    /// The page never came up: nothing is open, so nothing is held. Only for the newest tap, whose state this is.
+    private static func notPresented(sheets: OpenSheets?, request mine: Int) {
+        guard mine == request else { return }
+        sheets?.set(openID, open: false)
+        delegate = nil
+        swipeWatcher = nil
     }
 
     /// Clears the open state when the page is swiped down, so a later Show link isn't treated as busy for good.
