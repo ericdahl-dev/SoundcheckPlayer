@@ -155,6 +155,8 @@ enum ShowRecorderStorePage {
         init(finished: @escaping @MainActor () -> Void) { self.finished = finished }
 
         func productViewControllerDidFinish(_ viewController: SKStoreProductViewController) {
+            // StoreKit calls this on the main thread, but the protocol isn't marked so; only the closure is sent over.
+            let finished = finished
             MainActor.assumeIsolated {
                 viewController.dismiss(animated: true)
                 finished()
