@@ -134,12 +134,15 @@ struct ShowLinkMessageView: View {
             // whole width; otherwise the icon sits beside it. Either way nothing here has a width of its own.
             let stacked = dynamicTypeSize.isAccessibilitySize
             VStack(alignment: .leading, spacing: 8) {
+                // Each row takes its natural height, never more: on the Mac a flexible child had stretched the first row,
+                // leaving a gap above the button.
                 if stacked {
                     HStack(alignment: .top, spacing: 8) {
                         iconView(message)
                         Spacer(minLength: 0)
                         closeButton(center)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     messageText(message, line: line)
                 } else {
                     HStack(alignment: .top, spacing: 8) {
@@ -147,6 +150,7 @@ struct ShowLinkMessageView: View {
                         messageText(message, line: line)
                         closeButton(center)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 if let next = button(message, center: center) {
                     Button {
@@ -166,6 +170,7 @@ struct ShowLinkMessageView: View {
             .foregroundStyle(tones.text(.alertInfo))
             .padding(.leading, 12)
             .padding(.bottom, 8)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 640, alignment: .leading)
             .background(tones.fill(.alertInfo), in: RoundedRectangle(cornerRadius: 10))
         }

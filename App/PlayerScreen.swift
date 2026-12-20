@@ -158,9 +158,12 @@ struct PlayerScreen: View {
         VStack(spacing: 12) {
             VStack(spacing: 8) {
                 header
+                // The Show link's message floats over the status strip instead of taking height, so the meters keep
+                // theirs (Eric's rule: meters stay tall and are never shrunk by a panel). It is dismissible and covers
+                // neither the header's Back and Settings nor the meters (unless it is taller than the strip).
                 PlayerStatusStrip(chips: PlayerChips.chips(for: state), tap: tap)
+                    .overlay(alignment: .top) { ShowLinkMessageView() }
                 switchNotice
-                ShowLinkMessageView()
                 RestoreBanner(routing: routing, player: player)
             }
             .padding(.horizontal, 16)
