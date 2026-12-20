@@ -25,10 +25,11 @@ struct ShowRecorderButton: View {
             installed: installed,
             openOn: ShowRecorderLinkAvailability.openOnInThisBuild,
             storeOn: ShowRecorderLinkAvailability.storeOnInThisBuild)
-        VStack(spacing: 4) {
+        VStack(alignment: .leading, spacing: 4) {
             switch control {
             case .open:
-                Button { ShowRecorderApp.open() } label: { Text(ShowLinkWording.openShowRecorder).tapTarget() }
+                Button { ShowRecorderApp.open() } label: { Text(ShowLinkWording.openShowRecorder).multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true).tapTarget() }
                     .disabled(player.isPlaying)
             case .get:
                 #if os(iOS)
@@ -36,7 +37,8 @@ struct ShowRecorderButton: View {
                     storeFailed = false
                     ShowRecorderStorePage.present(sheets: sheets, failed: { storeFailed = true })
                 } label: {
-                    Text(ShowLinkWording.getShowRecorder).tapTarget()
+                    Text(ShowLinkWording.getShowRecorder).multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true).tapTarget()
                 }
                 .disabled(player.isPlaying)
                 #else
@@ -48,6 +50,7 @@ struct ShowRecorderButton: View {
             }
             if control != .hidden, player.isPlaying {
                 Text(ShowLinkWording.pauseToOpen).font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if control == .get, storeFailed {
                 // Primary, with a warning icon, so it reads as a problem; wrapped, never cut to one line.
