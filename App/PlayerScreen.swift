@@ -268,7 +268,7 @@ struct PlayerScreen: View {
     /// a landscape iPhone at the largest size, and Close in portrait. With nothing under the banner but plain rows, every
     /// part of it takes taps. The strip scrolls back to the current Marker when it returns.
     private var linkBanner: some View {
-        ShowLinkMessageView(maxLines: 3)
+        ShowLinkMessageView(player: player, maxLines: 3)
             // Clear of the transport circles, which draw outside TransportRow's frame.
             .padding(.bottom, 8)
             .accessibilitySortPriority(1)
