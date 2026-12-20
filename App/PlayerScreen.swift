@@ -158,11 +158,7 @@ struct PlayerScreen: View {
         VStack(spacing: 12) {
             VStack(spacing: 8) {
                 header
-                // The Show link's message floats over the status strip instead of taking height, so the meters keep
-                // theirs (Eric's rule: meters stay tall and are never shrunk by a panel). It is dismissible and covers
-                // neither the header's Back and Settings nor the meters (unless it is taller than the strip).
                 PlayerStatusStrip(chips: PlayerChips.chips(for: state), tap: tap)
-                    .overlay(alignment: .top) { ShowLinkMessageView() }
                 switchNotice
                 RestoreBanner(routing: routing, player: player)
             }
@@ -180,6 +176,7 @@ struct PlayerScreen: View {
                              jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
                     .frame(maxWidth: 560)
                     .padding(.horizontal, 16)
+                    .overlay(alignment: .top) { linkBanner.padding(.horizontal, 16) }
             }
             .padding(.bottom, 8)
         }
@@ -198,7 +195,6 @@ struct PlayerScreen: View {
             HStack(alignment: .top, spacing: 8) {
                 VStack(spacing: 4) {
                     switchNotice
-                    ShowLinkMessageView()
                     RestoreBanner(routing: routing, player: player)
                     meters
                 }
@@ -215,12 +211,24 @@ struct PlayerScreen: View {
                     }
                     TransportColumn(player: player, isCurrent: isCurrent, isReading: isReading,
                                     jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
+                        .overlay(alignment: .top) { linkBanner }
                 }
                 .frame(width: 216)
                 .padding(.bottom, 4)
             }
             .padding(.horizontal, 8)
         }
+    }
+
+    /// The Show link's message, on the player: pinned just above the transport controls, drawn over what is there and
+    /// taking no layout height, so the meters keep theirs (Eric, 2026-12-20: meters stay tall and no panel shrinks or
+    /// covers them). It grows upward from the transport, so Close and the action are never pushed off the screen; it
+    /// covers the clock, the progress bar or the Markers while it shows. The name stops at 3 lines. VoiceOver reads it
+    /// before the transport.
+    private var linkBanner: some View {
+        ShowLinkMessageView(maxLines: 3)
+            .alignmentGuide(.top) { $0[.bottom] + 8 }
+            .accessibilitySortPriority(1)
     }
 
     // MARK: - Pieces

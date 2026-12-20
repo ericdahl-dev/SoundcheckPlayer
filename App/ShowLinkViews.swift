@@ -120,6 +120,9 @@ final class ShowLinkCenter {
 /// stays within the screen.
 /// Names are shown with `Text(verbatim:)`, never read as Markdown, and cleaned by `ShowLinkWording.displayName`.
 struct ShowLinkMessageView: View {
+    /// The most lines the message's text takes before its tail is cut; nil wraps without a limit. The player sets 3, so a
+    /// banner over its controls stays short.
+    var maxLines: Int?
     /// In a sheet, an action closes the sheet first, so what it opens isn't hidden under it.
     var inSheet = false
     @Environment(ShowLinkCenter.self) private var center: ShowLinkCenter?
@@ -194,11 +197,13 @@ struct ShowLinkMessageView: View {
         VStack(alignment: .leading, spacing: 4) {
             if case .offer(let name) = message {
                 Text(verbatim: ShowLinkWording.displayName(name)).font(.callout.weight(.medium))
-                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading).lineLimit(maxLines).truncationMode(.tail)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: ShowLinkWording.fromShowRecorder).font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(verbatim: line).font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: line).font(.callout.weight(.medium)).lineLimit(maxLines).truncationMode(.tail)
+                    .fixedSize(horizontal: false, vertical: true)
                 if case .notFound(_, .chooseShowRecorderFolder) = message {
                     Text(verbatim: Self.showRecorderHint).font(.footnote)
                         .fixedSize(horizontal: false, vertical: true)
