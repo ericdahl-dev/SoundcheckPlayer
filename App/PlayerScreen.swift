@@ -144,6 +144,7 @@ struct PlayerScreen: View {
             case .markers: MarkersSheet(markers: content.markers, player: player, isCurrent: isCurrent)
             }
         }
+        .countsAsOpen(sheet != nil)
     }
 
     // MARK: - Layouts

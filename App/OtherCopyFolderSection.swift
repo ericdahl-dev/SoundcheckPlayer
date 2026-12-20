@@ -29,6 +29,7 @@ struct OtherCopyFolderSection: View {
             if case .success(let url) = result { library.chooseOther(url) }
         }
         .folderPickerStart(.otherCopy, in: library)
+        .countsAsOpen(choosing)
     }
 
     private var kind: String { missing == .drive ? "Drive" : "Device" }

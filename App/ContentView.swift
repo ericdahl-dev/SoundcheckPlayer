@@ -1,6 +1,8 @@
 import Appearance
+import Availability
 import MixerLink
 import MixerSwitch
+import ShowLink
 import Shows
 import ShowTakes
 import StemFolder
@@ -18,12 +20,30 @@ struct ContentView: View {
     @State private var routing = MixerRouting()
     @State private var choosingFolder = false
     @State private var showingSettings = false
+    /// The Show list's screens, opened by a row or by a Show link from ShowRecorder.
+    @State private var path: [ShowRoute] = []
+    @State private var openSheets = OpenSheets()
+    /// The newest Show link, and a count that moves with each one so only the newest is handled.
+    @State private var pendingLink: ShowLinkRequest?
+    @State private var linkSerial = 0
+    /// What the last link left at the top of the list: it couldn't be read, its Show isn't here, or the hint.
+    @State private var linkNote: ShowLinkOutcome?
+    /// The Show the last link asked for while something played or was open (decision 1).
+    @State private var offeredShow: String?
+    /// Whether the list, or a Show's Take list from it, is the screen on top. Anything pushed past them, such as the
+    /// player screen, counts as busy, so a link never moves the screen out from under it.
+    @State private var rootShown = false
+    @State private var takesShown = false
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if library.hasFolder {
                     List {
+                        if let linkNote {
+                            ShowLinkNoteSection(note: linkNote, folderName: library.folderName,
+                                                changeFolder: { choosingFolder = true }, close: { self.linkNote = nil })
+                        }
                         if let note = library.emptyNote {
                             if library.isLoading {
                                 ProgressView("Looking for Stems…")
@@ -58,7 +78,7 @@ struct ContentView: View {
                         } else if !library.shows.isEmpty {
                             Section("ShowRecorder Shows") {
                                 ForEach(library.shows) { show in
-                                    NavigationLink(show.name) { TakesView(show: show, library: library, player: player, routing: routing) }
+                                    NavigationLink(show.name, value: ShowRoute(name: show.name))
                                 }
                             }
                         }
@@ -75,6 +95,19 @@ struct ContentView: View {
                     }
                 }
             }
+            .onAppear { rootShown = true }
+            .onDisappear { rootShown = false }
+            .navigationDestination(for: ShowRoute.self) { route in
+                Group {
+                    if let show = library.shows.first(where: { $0.name == route.name }) {
+                        TakesView(show: show, library: library, player: player, routing: routing)
+                    } else {
+                        Text(ShowLinkWording.gone).foregroundStyle(.secondary)
+                    }
+                }
+                .onAppear { takesShown = true }
+                .onDisappear { takesShown = false }
+            }
             .navigationTitle("SoundcheckPlayer")
             .toolbar {
                 if library.hasFolder {
@@ -87,7 +120,10 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showingSettings) { SettingsSheet(routing: routing) }
             .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
-                if case .success(let url) = result { library.choose(url) }
+                if case .success(let url) = result {
+                    linkNote = nil
+                    library.choose(url)
+                }
             }
             .folderPickerStart(.folder, in: library)
             .task { await library.reload() }
@@ -100,7 +136,66 @@ struct ContentView: View {
                 }
             }
         }
+        // Outside the stack, so it shows over a pushed Take list or player screen too.
+        .safeAreaInset(edge: .top) {
+            if let offeredShow {
+                ShowLinkBanner(name: offeredShow, show: { openFromLink(offeredShow) }, close: { self.offeredShow = nil })
+            }
+        }
+        .environment(openSheets)
+        .onOpenURL { receive($0) }
+        .task(id: linkSerial) { await handleLink() }
         .appearanceRoot()
+    }
+
+    /// A link that opened the app. With the link off in this build, coming to the front is all it does (decision 7).
+    private func receive(_ url: URL) {
+        guard ShowRecorderLinkAvailability.incomingOnInThisBuild else { return }
+        let request = ShowLink.parse(url)
+        guard request != .foreground else { return }
+        pendingLink = request
+        linkSerial += 1
+    }
+
+    /// Reads the folder again, read only, since ShowRecorder may have recorded the Show seconds ago, then does what
+    /// `ShowLink.outcome` says. A newer link cancels this one. A link never plays, switches the Mixer or writes.
+    private func handleLink() async {
+        guard let request = pendingLink else { return }
+        await library.reload()
+        guard !Task.isCancelled else { return }
+        pendingLink = nil
+        let outcome = ShowLink.outcome(
+            for: request, incomingOn: ShowRecorderLinkAvailability.incomingOnInThisBuild, hasFolder: library.hasFolder,
+            listed: library.shows.map(\.name), aloneShow: library.aloneTakes != nil,
+            missingCopy: library.missingCopy != nil, isBusy: isBusy)
+        switch outcome {
+        case .nothing, .noFolder:
+            break
+        case .malformedNote, .showRecorderHint, .notFound:
+            linkNote = outcome
+        case .open(let show):
+            openFromLink(show)
+        case .offer(let show):
+            offeredShow = show
+        }
+    }
+
+    /// Opens a Show's Take list in place of whatever list screen is on top.
+    private func openFromLink(_ show: String) {
+        offeredShow = nil
+        linkNote = nil
+        path = [ShowRoute(name: show)]
+    }
+
+    /// Something a link must leave alone (decision 1): a Take or Stems loaded, even paused; a start or Restore running;
+    /// a sheet, picker or dialog open; or a screen past the Show lists, such as the player screen.
+    private var isBusy: Bool {
+        let starting = switch routing.flow.step {
+        case .reading?, .asking?: true
+        default: false
+        }
+        return player.takeFolder != nil || starting || routing.isRestoring || showingSettings || choosingFolder
+            || openSheets.isAnyOpen || !(rootShown || takesShown)
     }
 
     /// The first screen, before a folder is chosen: what the app does and where to start.
@@ -132,13 +227,12 @@ struct ContentView: View {
         #endif
     }
 
-    /// Where ShowRecorder keeps its Shows on this platform.
+    /// Where ShowRecorder keeps its Shows on this platform. The words are `ShowLinkWording`'s, shared with a link's hint.
     private static var showRecorderHint: String {
         #if os(macOS)
-        return "Recording with ShowRecorder? Choose its Drive folder to play its Shows too."
+        return ShowLinkWording.showRecorderHint(onMac: true, onPad: false)
         #else
-        let place = UIDevice.current.userInterfaceIdiom == .pad ? "On My iPad" : "On My iPhone"
-        return "Recording with ShowRecorder? Choose \(place) › ShowRecorder, or its Drive folder, to play its Shows too."
+        return ShowLinkWording.showRecorderHint(onMac: false, onPad: UIDevice.current.userInterfaceIdiom == .pad)
         #endif
     }
 }
@@ -266,6 +360,7 @@ struct StemFolderView: View {
             .sheet(isPresented: $showingChannels, onDismiss: { Task { assignments = await library.assignments(for: folder) } }) {
                 ChannelMappingScreen(folder: folder, library: library, outputCount: player.snapshot.output?.channelCount)
             }
+            .countsAsOpen(showingChannels)
             .task { assignments = await library.assignments(for: folder) }
     }
 
@@ -390,6 +485,7 @@ struct RestoreBanner: View {
             } message: {
                 Text(SwitchWording.forgetDetail(pending))
             }
+            .countsAsOpen(isAskingToForget)
         }
     }
 }
