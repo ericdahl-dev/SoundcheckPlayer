@@ -222,7 +222,7 @@ The sound has to be audio Eric has the right to publish. The fixture Takes or a 
 | Stored on the device | The chosen folders (bookmarks), the mixer's address, a pending Restore, the appearance, the Mac's output and saved channels. All in UserDefaults; none leaves the device. | `App/ShowsLibrary.swift`, `App/MixerRouting.swift`, `App/AppearanceStyle.swift`, `App/MacOutputs.swift`, `StemFolder/ChannelMapping.swift` |
 | Written to the user's files | `SoundcheckPlayer.json` in a folder of Stems. | ADR 0001 |
 | Linked to identity, or used for tracking | Nothing is collected, so no to both. | |
-| Purchases | No StoreKit code. This changes if #26 adds a purchase. | search of `App/`, `Packages/` |
+| Purchases | No purchases. The planned "Get ShowRecorder" button (iOS) shows ShowRecorder's App Store page in Apple's own `SKStoreProductViewController`: a tap only, and Apple's sheet makes Apple's requests, not the app. The app sends nothing, so the label stays "Data Not Collected". This changes if #26 adds a purchase. | the cross-link design note; `App/` once the button lands |
 
 What this does not cover, and what I could not tell:
 

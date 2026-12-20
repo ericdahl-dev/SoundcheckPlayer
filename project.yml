@@ -77,6 +77,16 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.music
         NSLocalNetworkUsageDescription: SoundcheckPlayer switches your mixer's inputs to USB for playback, over the local network.
+        # ShowRecorder's links open a Show here (soundcheckplayer://show?name=...). Acting on one is gated by
+        # ShowRecorderLinkAvailability; in the App Store build a link only brings the app to the front.
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.ericdahl.SoundcheckPlayer
+            CFBundleURLSchemes:
+              - soundcheckplayer
+        # Lets the app ask only whether ShowRecorder is installed (canOpenURL). The Mac ignores it: this Info.plist is
+        # shared by the iOS and macOS destinations, and the Mac looks the app up by bundle ID instead.
+        LSApplicationQueriesSchemes:
+          - showrecorder
         UILaunchScreen: {}
         # Playback keeps going with the screen locked (#6).
         UIBackgroundModes:
