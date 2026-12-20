@@ -82,6 +82,19 @@ struct ShowLinkParseTests {
         #expect(ShowLink.parse(link(name)) == .malformed)
     }
 
+    /// The app gets a `URL`, not text, so this pins what `URL(string:)` does with a bad escape before the parser sees
+    /// it. Observed on Linux (Swift 6.4.3) and expected on macOS 26, which share swift-foundation's URL parser:
+    /// `URL(string:)` accepts the text and encodes the stray "%" as "%25", so `%ZZ` arrives as the literal name "%ZZ".
+    /// That only fails to match a listed Show (not found), which is safe. The parser's own `.malformed` for `%ZZ`
+    /// above covers a Foundation that passes the text through unchanged.
+    @Test("A bad escape through URL(string:) arrives as the literal name, so it is not found rather than malformed")
+    func badEscapeThroughURL() throws {
+        let url = try #require(URL(string: link("%ZZ")))
+        #expect(url.absoluteString == link("%25ZZ"))
+        #expect(ShowLink.parse(url) == .show(name: "%ZZ"))
+        #expect(ShowLink.resolve(name: "%ZZ", in: ["2026-12-19 Show"]) == nil)
+    }
+
     @Test("A bad escape in a parameter we ignore is malformed too")
     func badEscapeElsewhere() {
         #expect(ShowLink.parse(link("x&source=%ZZ")) == .malformed)
@@ -214,6 +227,19 @@ struct ShowLinkParseTests {
           arguments: ["a%00b", "%00", "a%07b", "a%7Fb", "a%0Ab", "a%0Db", "a%09b", "a%C2%85b", "a%C2%9Fb"])
     func controlCharacters(name: String) {
         #expect(ShowLink.parse(link(name)) == .malformed)
+    }
+
+    @Test("Bidirectional controls and line or paragraph separators are malformed",
+          arguments: ["a%E2%80%A8b", "a%E2%80%A9b", "a%E2%80%AAb", "a%E2%80%ABb", "a%E2%80%ACb", "a%E2%80%ADb",
+                      "a%E2%80%AEb", "a%E2%81%A6b", "a%E2%81%A7b", "a%E2%81%A8b", "a%E2%81%A9b"])
+    func bidiAndSeparators(name: String) {
+        #expect(ShowLink.parse(link(name)) == .malformed)
+    }
+
+    @Test("Other format characters, such as a zero-width joiner in an emoji, are still accepted")
+    func zeroWidthJoinerAccepted() {
+        // A family emoji is joined by U+200D. Only the display strips format characters; the parser keeps them.
+        #expect(ShowLink.parse(link("a%F0%9F%91%A9%E2%80%8D%F0%9F%91%A7b")) == .show(name: "a\u{1F469}\u{200D}\u{1F467}b"))
     }
 
     @Test("A name that starts with a dot is malformed", arguments: [".", "..", ".hidden", "%2E", "%2E%2E", "..%2Fx",

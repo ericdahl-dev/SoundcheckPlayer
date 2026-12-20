@@ -79,14 +79,25 @@ public enum ShowLink {
     }
 
     /// Whether a decoded name can be a Show's folder: not empty, at most 255 UTF-8 bytes, no "/", no control
-    /// character (Unicode category Cc, NUL and U+007F included), and no leading dot, which covers "." and "..".
-    /// Everything else is allowed, since a user can rename a folder outside ShowRecorder. Checked by Unicode scalar, not
-    /// by Character, so a combining mark after the dot can't hide it.
+    /// character (Unicode category Cc, NUL and U+007F included), no bidirectional control or line or paragraph
+    /// separator (`isRefused`), and no leading dot, which covers "." and "..". Everything else is allowed, since a user
+    /// can rename a folder outside ShowRecorder. Checked by Unicode scalar, not by Character, so a combining mark after
+    /// the dot can't hide it.
     static func isFolderName(_ name: String) -> Bool {
         !name.isEmpty
             && name.utf8.count <= maxNameBytes
             && name.unicodeScalars.first != "."
-            && !name.unicodeScalars.contains { $0 == "/" || $0.properties.generalCategory == .control }
+            && !name.unicodeScalars.contains { $0 == "/" || $0.properties.generalCategory == .control || isRefused($0) }
+    }
+
+    /// Characters that can make a name read differently from what it is: U+2028 and U+2029 (line and paragraph
+    /// separators, categories Zl and Zp), U+202A to U+202E (bidirectional embeddings and overrides) and U+2066 to
+    /// U+2069 (bidirectional isolates). No Show folder ShowRecorder writes has them.
+    static func isRefused(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x2028...0x202E, 0x2066...0x2069: true
+        default: false
+        }
     }
 
     /// Percent-decodes once. Nil for a "%" not followed by two hex digits, or bytes that aren't UTF-8. A "+" stays "+".
