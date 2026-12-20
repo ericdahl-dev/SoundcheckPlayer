@@ -19,7 +19,8 @@ struct ContentView: View {
     @State private var player = Player()
     @State private var routing = MixerRouting()
     /// Which folder the one folder picker is choosing: the main folder, or the Copy it lacks (a "not found" note's
-    /// next step). One picker, since two `fileImporter`s on nested views can keep each other from showing.
+    /// next step, or `OtherCopyFolderSection`'s buttons). One picker, the only `fileImporter` in the app, since two on
+    /// nested views can keep each other from showing.
     @State private var choosing = false
     @State private var choosingFor = FolderChoice.main
     @State private var showingSettings = false
@@ -82,7 +83,7 @@ struct ContentView: View {
                             }
                         }
                         if let missing = library.missingCopy {
-                            OtherCopyFolderSection(library: library, missing: missing)
+                            OtherCopyFolderSection(library: library, missing: missing) { choose(.otherCopy) }
                         }
                     }
                     .refreshable { await library.reload() }
@@ -187,23 +188,28 @@ struct ContentView: View {
     }
 
     /// Reads the folder again, read only, since ShowRecorder may have recorded the Show seconds ago, then does what
-    /// `ShowLink.outcome` says. A newer link cancels this one, and the library keeps only its newest reload's results.
+    /// `ShowLink.outcome` says. The reload returns only once a read begun after this call is on screen. A newer link
+    /// takes over: this one then stops without a word, and leaves `pendingLink`, which is the newer one's, alone.
     /// While busy, a Show already listed is offered from the list as it is, without reading a Drive during playback.
     /// A link never plays, switches the Mixer or writes.
     private func handleLink() async {
         guard let request = pendingLink else { return }
+        let serial = linkSerial
         var alreadyListed = false
         if case .show(let name) = request {
             alreadyListed = ShowLink.resolve(name: name, in: library.shows.map(\.name)) != nil
         }
         if !(isBusy && alreadyListed) {
             await library.reload()
-            guard !Task.isCancelled else { return }
         }
+        // The task's cancellation may not have landed yet when a newer link came during the reload, so the serial is
+        // checked too.
+        guard serial == linkSerial, !Task.isCancelled else { return }
         pendingLink = nil
         let outcome = ShowLink.outcome(
             for: request, incomingOn: ShowRecorderLinkAvailability.incomingOnInThisBuild, hasFolder: library.hasFolder,
-            listed: library.shows.map(\.name), missingCopy: library.missingCopy != nil, isBusy: isBusy)
+            listed: library.shows.map(\.name), missingCopy: library.missingCopy != nil,
+            otherCopyChosen: library.otherFolderName != nil, isBusy: isBusy)
         switch outcome {
         case .nothing:
             break

@@ -16,10 +16,11 @@ struct ShowLinkOutcomeTests {
         hasFolder: Bool = true,
         listed: [String]? = nil,
         missingCopy: Bool = false,
+        otherCopyChosen: Bool = false,
         isBusy: Bool = false
     ) -> ShowLinkOutcome {
         ShowLink.outcome(for: request, incomingOn: incomingOn, hasFolder: hasFolder, listed: listed ?? [other, show],
-                         missingCopy: missingCopy, isBusy: isBusy)
+                         missingCopy: missingCopy, otherCopyChosen: otherCopyChosen, isBusy: isBusy)
     }
 
     // Availability (decision 7): in the App Store build a link only brings the app to the front.
@@ -73,9 +74,10 @@ struct ShowLinkOutcomeTests {
         #expect(outcome(.malformed, hasFolder: false, listed: []) == .nothing)
     }
 
-    @Test("Once a folder is chosen, the remembered Show opens if it's listed, by the busy rules, or is not found")
-    func rememberedAfterFolderChosen() {
-        // The app asks again with the same request after the folder is chosen and read.
+    @Test("With a folder chosen, the same Show request opens if listed, is offered while busy, or is not found")
+    func sameRequestWithFolder() {
+        // Only the outcome for the request once a folder is chosen. That the app remembers the request and asks again
+        // after the folder is read is ContentView's, checked on a device, not here.
         #expect(outcome(.show(name: show)) == .open(show: show))
         #expect(outcome(.show(name: show), isBusy: true) == .offer(show: show))
         #expect(outcome(.show(name: "Nope")) == .notFound(name: "Nope", next: .changeFolder))
@@ -132,6 +134,13 @@ struct ShowLinkOutcomeTests {
     @Test("Not found in a folder that lacks one ShowRecorder Copy offers the other Copy's folder")
     func notFoundMissingCopy() {
         #expect(outcome(.show(name: "Nope"), missingCopy: true) == .notFound(name: "Nope", next: .chooseOtherCopy))
+    }
+
+    @Test("Not found in a folder that lacks one Copy, with that Copy's folder chosen too, offers Change folder")
+    func notFoundOtherCopyChosen() {
+        // Both Copies are read then, so the Show is in neither: another folder might have it.
+        #expect(outcome(.show(name: "Nope"), missingCopy: true, otherCopyChosen: true)
+                == .notFound(name: "Nope", next: .changeFolder))
     }
 
     @Test("Not found in a folder with both Copies offers Change folder")

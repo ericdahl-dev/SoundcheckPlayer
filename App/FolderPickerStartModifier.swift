@@ -15,16 +15,23 @@ extension View {
 private struct FolderPickerStartModifier: ViewModifier {
     let picker: FolderPickerStart.Picker
     let library: ShowsLibrary
-    @State private var start: URL?
+    /// Where each picker starts, worked out ahead. One picker serves both folders, and the list sets which one in the
+    /// same moment it opens the picker, too soon for a start worked out then: so both are ready, and `picker` only
+    /// picks one (Reality Checker, #207).
+    @State private var starts: [FolderPickerStart.Picker: URL] = [:]
 
     func body(content: Content) -> some View {
         content
             // Nil, the value until a folder is remembered and found, leaves the picker to the system.
-            .fileDialogDefaultDirectory(start)
-            // Every choice ends in a reload, so the start is worked out again whenever the remembered folders change.
+            .fileDialogDefaultDirectory(starts[picker])
+            // Every choice ends in a reload, so the starts are worked out again whenever the remembered folders change.
             .task(id: library.isLoading) {
                 guard !library.isLoading else { return }
-                start = await library.pickerStart(for: picker)
+                var found: [FolderPickerStart.Picker: URL] = [:]
+                for each in [FolderPickerStart.Picker.folder, .otherCopy] {
+                    found[each] = await library.pickerStart(for: each)
+                }
+                starts = found
             }
     }
 }

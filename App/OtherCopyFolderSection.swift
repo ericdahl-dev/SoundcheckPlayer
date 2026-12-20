@@ -7,29 +7,27 @@ import UIKit
 
 /// The optional second folder, for the ShowRecorder Copy the chosen folder lacks (#46): on an iPhone, On My iPhone ›
 /// ShowRecorder and the Drive are separate places. With both, a Take whose Copy has Gaps plays from the other Copy.
-/// Shown only when the chosen folder holds one ShowRecorder Copy, never for a folder of Stems from a DAW.
+/// Shown only when the chosen folder holds one ShowRecorder Copy, never for a folder of Stems from a DAW. Its buttons
+/// open the list's one folder picker, through `choose`: two `fileImporter`s on nested views can keep each other from
+/// showing.
 struct OtherCopyFolderSection: View {
     let library: ShowsLibrary
     let missing: DestinationKind
-    @State private var choosing = false
+    /// Opens the list's folder picker for this folder.
+    let choose: () -> Void
 
     var body: some View {
         Section {
             if let name = library.otherFolderName {
                 LabeledContent("ShowRecorder's \(kind) folder", value: name)
-                Button("Choose another") { choosing = true }
+                Button("Choose another") { choose() }
                 Button("Stop using it", role: .destructive) { library.forgetOther() }
             } else {
-                Button("Also use ShowRecorder's \(kind) folder") { choosing = true }
+                Button("Also use ShowRecorder's \(kind) folder") { choose() }
             }
         } footer: {
             Text(footer)
         }
-        .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { result in
-            if case .success(let url) = result { library.chooseOther(url) }
-        }
-        .folderPickerStart(.otherCopy, in: library)
-        .countsAsOpen(choosing)
     }
 
     private var kind: String { missing == .drive ? "Drive" : "Device" }

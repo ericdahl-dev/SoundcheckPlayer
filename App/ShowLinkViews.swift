@@ -147,12 +147,12 @@ struct ShowLinkMessageView: View {
                         if inSheet { dismiss() }
                         center.perform(next.action)
                     } label: {
-                        Text(next.title).lineLimit(1).fixedSize()
+                        // The 44 pt is on the label, inside the Button, so the whole height taps; a frame outside the
+                        // Button only adds space around it. Regular size, since the label sets the height now.
+                        Text(next.title).lineLimit(1).fixedSize().frame(minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.bordered)
-                    .controlSize(.large)
                     .tint(tones.text(.alertInfo))
-                    .frame(minHeight: 44)
                 }
             }
             .foregroundStyle(tones.text(.alertInfo))

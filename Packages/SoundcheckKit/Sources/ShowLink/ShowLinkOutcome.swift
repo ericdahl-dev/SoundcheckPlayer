@@ -35,10 +35,12 @@ extension ShowLink {
     /// - `listed`: the Show names the library listed after reading the folder again. Matched with `resolve` only. When
     ///   one Show or one Take was picked, it is that one Show, which opens like any other so its Takes are read again.
     /// - `missingCopy`: the folder holds one ShowRecorder Copy and lacks the other.
+    /// - `otherCopyChosen`: the second folder, for the Copy the first lacks (#46), is chosen and was read, so both
+    ///   Copies were looked in. A Show in neither is then a Change folder case, not a missing Copy's.
     /// - `isBusy`: something is loaded or starting in the player, a start or Restore is running, a sheet or picker is
     ///   open, or the player screen is showing.
     public static func outcome(for request: ShowLinkRequest, incomingOn: Bool, hasFolder: Bool, listed: [String],
-                               missingCopy: Bool, isBusy: Bool) -> ShowLinkOutcome {
+                               missingCopy: Bool, otherCopyChosen: Bool, isBusy: Bool) -> ShowLinkOutcome {
         guard incomingOn else { return .nothing }
         let name: String
         switch request {
@@ -51,7 +53,7 @@ extension ShowLink {
             return isBusy ? .offer(show: found) : .open(show: found)
         }
         let next: ShowLinkNextStep = listed.isEmpty ? .chooseShowRecorderFolder
-            : missingCopy ? .chooseOtherCopy : .changeFolder
+            : missingCopy && !otherCopyChosen ? .chooseOtherCopy : .changeFolder
         return .notFound(name: name, next: next)
     }
 }
