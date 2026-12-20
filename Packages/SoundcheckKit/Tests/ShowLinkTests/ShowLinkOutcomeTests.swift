@@ -201,6 +201,7 @@ struct ShowLinkWordingTests {
     func banner() {
         #expect(ShowLinkWording.sent(name: "2026-12-19 Show") == "ShowRecorder sent \"2026-12-19 Show\".")
         #expect(ShowLinkWording.showItsTakes == "Show its Takes")
+        #expect(ShowLinkWording.fromShowRecorder == "From ShowRecorder")
     }
 
     @Test("A Show opened from a link that has since left the folder says so")

@@ -92,6 +92,9 @@ public enum ShowLinkWording {
         "ShowRecorder sent \"\(displayName(name))\"."
     }
 
+    /// The smaller line under a Show's name on the banner.
+    public static let fromShowRecorder = "From ShowRecorder"
+
     /// A link that came before any folder was chosen.
     public static func waitingForFolder(name: String) -> String {
         "To open \"\(displayName(name))\", choose the folder it's in."

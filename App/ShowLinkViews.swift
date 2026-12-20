@@ -115,7 +115,7 @@ final class ShowLinkCenter {
 }
 
 /// The Show link's message, in the alert slot of the list, a Show's Take list and the player screen, and at the top of
-/// a sheet. Two rows: the icon, the line and Close; then its action, at least 44 pt high. Text wraps rather than being cut
+/// a sheet. Two rows: the icon, the text and Close (the icon and Close above the text at the accessibility sizes); then its action, at least 44 pt high. Text wraps rather than being cut
 /// (the name is already capped by `displayName`), and nothing has a fixed width, so at the largest text sizes the banner
 /// stays within the screen.
 /// Names are shown with `Text(verbatim:)`, never read as Markdown, and cleaned by `ShowLinkWording.displayName`.
@@ -125,25 +125,28 @@ struct ShowLinkMessageView: View {
     @Environment(ShowLinkCenter.self) private var center: ShowLinkCenter?
     @Environment(\.appearanceMode) private var mode
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if let center, let message = center.message, let line = center.line {
             let tones = Tones(mode: mode)
+            // At accessibility text sizes the icon and Close sit in a row of their own above the text, so the text has the
+            // whole width; otherwise the icon sits beside it. Either way nothing here has a width of its own.
+            let stacked = dynamicTypeSize.isAccessibilitySize
             VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: icon(message)).accessibilityHidden(true).padding(.top, 12)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: line).font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
-                        if case .notFound(_, .chooseShowRecorderFolder) = message {
-                            Text(verbatim: Self.showRecorderHint).font(.footnote)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                if stacked {
+                    HStack(alignment: .top, spacing: 8) {
+                        iconView(message)
+                        Spacer(minLength: 0)
+                        closeButton(center)
                     }
-                    .padding(.top, 12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Button { center.clear() } label: { Image(systemName: "xmark").tapTarget() }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel("Close")
+                    messageText(message, line: line)
+                } else {
+                    HStack(alignment: .top, spacing: 8) {
+                        iconView(message)
+                        messageText(message, line: line)
+                        closeButton(center)
+                    }
                 }
                 if let next = button(message, center: center) {
                     Button {
@@ -166,6 +169,41 @@ struct ShowLinkMessageView: View {
             .frame(maxWidth: 640, alignment: .leading)
             .background(tones.fill(.alertInfo), in: RoundedRectangle(cornerRadius: 10))
         }
+    }
+
+    private func iconView(_ message: ShowLinkOutcome) -> some View {
+        Image(systemName: icon(message)).accessibilityHidden(true).padding(.top, 12)
+    }
+
+    private func closeButton(_ center: ShowLinkCenter) -> some View {
+        Button { center.clear() } label: { Image(systemName: "xmark").tapTarget() }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Close")
+    }
+
+    /// The message's text. A Show sent by ShowRecorder has the Show's name first, wrapping to as many lines as it needs
+    /// (it is capped at 60 characters), and "From ShowRecorder" under it in a smaller style, so a long name is never
+    /// cut by the app's name in front of it. The same layout at every size. VoiceOver reads one sentence, the line.
+    @ViewBuilder
+    private func messageText(_ message: ShowLinkOutcome, line: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if case .offer(let name) = message {
+                Text(verbatim: ShowLinkWording.displayName(name)).font(.callout.weight(.medium))
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: ShowLinkWording.fromShowRecorder).font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(verbatim: line).font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+                if case .notFound(_, .chooseShowRecorderFolder) = message {
+                    Text(verbatim: Self.showRecorderHint).font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.top, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(line)
     }
 
     /// A warning for a link that can't be followed; a link for a Show sent; a folder for one waiting on a folder.
