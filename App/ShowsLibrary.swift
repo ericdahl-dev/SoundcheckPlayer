@@ -2,6 +2,7 @@ import AVFAudio
 import Destinations
 import Foundation
 import Observation
+import ShowLink
 import Shows
 import ShowTakes
 import StemFolder
@@ -66,30 +67,20 @@ final class ShowsLibrary {
         Task { await reload() }
     }
 
-    /// The reload under way, so the next one waits for it: reads run one at a time (Eric's review, 2026-12-20).
-    @ObservationIgnored private var lastReload: Task<Void, Never>?
-    /// Counts reloads, so only the newest one's results are kept.
-    @ObservationIgnored private var reloadGeneration = 0
+    /// Reads run one at a time, in the order asked (Eric's review, 2026-12-20).
+    @ObservationIgnored private let reads = SerialReads()
 
-    /// Reads the folder again. Reloads run one at a time, in the order asked, and a reload that a newer one has
-    /// overtaken keeps nothing it read: a Show link's reload, a folder choice's and a pull to refresh can't overlap or
-    /// leave an older listing on screen.
+    /// Reads the folder again. Reloads run one at a time, in the order asked, so a Show link's reload, a folder
+    /// choice's and a pull to refresh can't overlap. Each one applies what it read, and none is skipped for a newer one:
+    /// it returns only once its own read, begun after the call, is on screen, so a Show link is never decided on an
+    /// older listing (Reality Checker, #207). A read that follows applies after it, so the newest listing stays.
     func reload() async {
-        reloadGeneration += 1
-        let generation = reloadGeneration
-        let previous = lastReload
-        let task = Task {
-            await previous?.value
-            await read(generation: generation)
-        }
-        lastReload = task
-        await task.value
+        await reads.run { await self.read() }
     }
 
-    private func read(generation: Int) async {
-        guard generation == reloadGeneration else { return }  // a newer reload is queued; it reads instead
+    private func read() async {
         isLoading = true
-        defer { if generation == reloadGeneration { isLoading = false } }
+        defer { isLoading = false }
         let (store, otherStore) = (store, otherStore)
         let found: (shows: [ShowSummary], folders: [StemFolderSummary], name: String?, missing: DestinationKind?, other: String?,
                     alone: [ShowTake]?, note: String?)
@@ -105,7 +96,6 @@ final class ShowsLibrary {
                 return (folder.shows(), stems, name, missing, otherName,
                         folder.aloneTakes(), folder.emptyNote(named: name, hasStems: !stems.isEmpty))
             }.value
-        guard generation == reloadGeneration else { return }
         shows = found.shows
         stemFolders = found.folders
         aloneTakes = found.alone
