@@ -130,7 +130,7 @@ struct ContentView: View {
             // On each list, with the Show link's message; the player screen has both in its alert slot (#36, #67).
             .safeAreaInset(edge: .top) {
                 VStack(spacing: 8) {
-                    ShowLinkMessageView()
+                    ShowLinkMessageView(player: player)
                     RestoreBanner(routing: routing, player: player)
                 }
                 .padding(.horizontal)
@@ -266,11 +266,12 @@ struct ContentView: View {
                 .multilineTextAlignment(.center).foregroundStyle(.secondary)
             Text(Self.showRecorderHint)
                 .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
-            ShowRecorderButton(player: player).font(.footnote)
             Button("Choose folder") { choose(.main) }.buttonStyle(.borderedProminent)
             // After the button, so VoiceOver reads it right after "Choose folder".
             Text(Self.folderPickerHint)
                 .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+            // Below the picker's hint, which stays right after "Choose folder" (Eric's review, 2026-12-20).
+            ShowRecorderButton(player: player).font(.footnote)
         }
         .padding(24)
         .frame(maxWidth: 520)
@@ -354,7 +355,7 @@ struct TakeList: View {
         .navigationTitle(show)
         .safeAreaInset(edge: .top) {
             VStack(spacing: 8) {
-                ShowLinkMessageView()
+                ShowLinkMessageView(player: player)
                 RestoreBanner(routing: routing, player: player)
             }
             .padding(.horizontal)

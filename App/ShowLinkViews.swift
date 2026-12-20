@@ -128,6 +128,8 @@ final class ShowLinkCenter {
 /// whole fits (`messageText`).
 /// Names are shown with `Text(verbatim:)`, never read as Markdown, and cleaned by `ShowLinkWording.displayName`.
 struct ShowLinkMessageView: View {
+    /// For the "Open ShowRecorder" button on a "not found" note (ob2, 2026-12-20). Nil in a sheet, which has no player.
+    var player: Player?
     /// The most lines the name takes before its tail is cut. Nil, on the list and in sheets, wraps without a limit and
     /// the banner takes its natural height; set, on the player (3), the banner fits the height it is offered.
     var maxLines: Int?
@@ -194,21 +196,19 @@ struct ShowLinkMessageView: View {
                     .fixedSize(horizontal: false, vertical: !fitsOffer)
                 }
                 if let next = button(message, center: center) {
-                    Button {
-                        if inSheet { dismiss() }
-                        center.perform(next.action)
-                    } label: {
-                        // The 44 pt is on the label, inside the Button, so the whole height taps; a frame outside the
-                        // Button only adds space around it. Regular size, since the label sets the height now. It wraps
-                        // at large text sizes instead of pushing the banner past the screen's edges.
-                        Text(next.title).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                            .frame(minHeight: 44).contentShape(Rectangle())
+                    // Side by side when they fit, else one under the other; always one under the other at the
+                    // accessibility text sizes (after the cap), where each button may wrap.
+                    Group {
+                        if stacked {
+                            VStack(alignment: .leading, spacing: 4) { actions(next, center: center, tones: tones) }
+                        } else {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 12) { actions(next, center: center, tones: tones) }
+                                VStack(alignment: .leading, spacing: 4) { actions(next, center: center, tones: tones) }
+                            }
+                        }
                     }
-                    .buttonStyle(.bordered)
-                    .tint(tones.text(.alertInfo))
-                    // Its text size is capped, so a long press shows it larger.
-                    .accessibilityShowsLargeContentViewer()
-                    // Laid out first and never squeezed, so on the player the text gives way, not the action.
+                    // Laid out first and never squeezed, so on the player the text gives way, not the actions.
                     .fixedSize(horizontal: false, vertical: true)
                     .layoutPriority(1)
                     .accessibilitySortPriority(stacked ? 2 : 0)
@@ -301,6 +301,28 @@ struct ShowLinkMessageView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func actions(_ next: (title: String, action: ShowLinkAction), center: ShowLinkCenter, tones: Tones) -> some View {
+        Button {
+            if inSheet { dismiss() }
+            center.perform(next.action)
+        } label: {
+            // The 44 pt is on the label, inside the Button, so the whole height taps; a frame outside the Button only
+            // adds space around it. Regular size, since the label sets the height now. It wraps at large text sizes
+            // instead of pushing the banner past the screen's edges.
+            Text(next.title).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.bordered)
+        .tint(tones.text(.alertInfo))
+        // Its text size is capped, so a long press shows it larger.
+        .accessibilityShowsLargeContentViewer()
+        // A Show ShowRecorder sent that isn't here: ShowRecorder itself is one more next step.
+        if case .notFound = center.message, let player {
+            ShowRecorderButton(player: player).font(.callout.weight(.medium)).tint(tones.text(.alertInfo)).fixedSize()
         }
     }
 

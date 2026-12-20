@@ -38,8 +38,14 @@ struct ShowRecorderStoreLinkTests {
         #expect(ShowLinkWording.getShowRecorder == "Get ShowRecorder")
     }
 
-    @Test("While playing, the button says why it is off")
-    func notWhilePlaying() {
-        #expect(ShowLinkWording.notWhilePlaying == "Not while playing")
+    @Test("While playing, the button says what to do to use it")
+    func pauseToOpen() {
+        #expect(ShowLinkWording.pauseToOpen == "Pause to open ShowRecorder")
+    }
+
+    @Test("When the App Store page can't load, the note says so and what to check, with no web address")
+    func storeFailed() {
+        #expect(ShowLinkWording.storeFailed == "Couldn't open the App Store. Check your internet connection and try again.")
+        #expect(!ShowLinkWording.storeFailed.contains("http"))
     }
 }

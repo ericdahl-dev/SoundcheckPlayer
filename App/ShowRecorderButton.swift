@@ -9,14 +9,16 @@ import AppKit
 #endif
 
 /// "Open ShowRecorder" when it is installed, "Get ShowRecorder" when it isn't (the SR <-> SP cross-link). Which one,
-/// or neither, is `ShowRecorderLinkAvailability`'s call. It is off while a Take plays, with the reason under it
-/// (decision 2): ShowRecorder in front could interrupt the soundcheck's audio. It sends nothing (decision 4): Apple's
-/// store sheet makes its own requests, and the campaign token is how App Store Connect counts the visit.
+/// or neither, is `ShowRecorderLinkAvailability`'s call. It is off while a Take plays, with "Pause to open ShowRecorder"
+/// under it (decision 2): ShowRecorder in front could interrupt the soundcheck's audio. It sends nothing (decision 4):
+/// Apple's store page makes its own requests, and the campaign token is how App Store Connect counts the visit.
 struct ShowRecorderButton: View {
     let player: Player
     @State private var installed = ShowRecorderApp.isInstalled
-    @State private var showingStore = false
+    /// The App Store page couldn't load: say so under the button until the next tap.
+    @State private var storeFailed = false
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(OpenSheets.self) private var sheets: OpenSheets?
 
     var body: some View {
         let control = ShowRecorderLinkAvailability.decide(
@@ -26,12 +28,17 @@ struct ShowRecorderButton: View {
         VStack(spacing: 4) {
             switch control {
             case .open:
-                Button(ShowLinkWording.openShowRecorder) { ShowRecorderApp.open() }
+                Button { ShowRecorderApp.open() } label: { Text(ShowLinkWording.openShowRecorder).tapTarget() }
                     .disabled(player.isPlaying)
             case .get:
                 #if os(iOS)
-                Button(ShowLinkWording.getShowRecorder) { showingStore = true }
-                    .disabled(player.isPlaying)
+                Button {
+                    storeFailed = false
+                    ShowRecorderStorePage.present(sheets: sheets, failed: { storeFailed = true })
+                } label: {
+                    Text(ShowLinkWording.getShowRecorder).tapTarget()
+                }
+                .disabled(player.isPlaying)
                 #else
                 // The Mac has no in-app product page; "Get" is hidden there (decision 6).
                 EmptyView()
@@ -40,7 +47,10 @@ struct ShowRecorderButton: View {
                 EmptyView()
             }
             if control != .hidden, player.isPlaying {
-                Text(ShowLinkWording.notWhilePlaying).font(.footnote).foregroundStyle(.secondary)
+                Text(ShowLinkWording.pauseToOpen).font(.footnote).foregroundStyle(.secondary)
+            }
+            if control == .get, storeFailed {
+                Text(ShowLinkWording.storeFailed).font(.footnote).multilineTextAlignment(.center)
             }
         }
         .buttonStyle(.borderless)
@@ -49,10 +59,6 @@ struct ShowRecorderButton: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { installed = ShowRecorderApp.isInstalled }
         }
-        #if os(iOS)
-        .sheet(isPresented: $showingStore) { ShowRecorderStoreSheet(close: { showingStore = false }).ignoresSafeArea() }
-        .countsAsOpen(showingStore)
-        #endif
     }
 }
 
@@ -91,35 +97,70 @@ enum ShowRecorderApp {
 }
 
 #if os(iOS)
-/// ShowRecorder's App Store page in Apple's own sheet, so SoundcheckPlayer stays open underneath. If the page can't load
-/// the sheet closes.
-private struct ShowRecorderStoreSheet: UIViewControllerRepresentable {
-    let close: () -> Void
+/// ShowRecorder's App Store page, in Apple's own `SKStoreProductViewController`, which Apple says can't be embedded.
+/// So it is loaded first, then presented modally from the top view controller of the active window, never as a
+/// SwiftUI sheet's view, and dismissed from `productViewControllerDidFinish`. From the tap until it is dismissed it
+/// counts as an open sheet, so a Show link never moves the screen under it (Reality Checker, #208). If the page can't
+/// load, `failed` says so; there is no web fallback (ob2, 2026-12-20).
+@MainActor
+enum ShowRecorderStorePage {
+    /// One ID in `OpenSheets` for the page, whichever button opened it.
+    private static let openID = UUID()
+    /// Counts taps, so a load that finishes after a newer tap is dropped.
+    private static var request = 0
+    /// The page's delegate, held while the page is up: the controller keeps only a weak reference.
+    private static var delegate: Delegate?
 
-    func makeCoordinator() -> Coordinator { Coordinator(close: close) }
-
-    func makeUIViewController(context: Context) -> SKStoreProductViewController {
+    static func present(sheets: OpenSheets?, failed: @escaping @MainActor () -> Void) {
+        request += 1
+        let mine = request
+        sheets?.set(openID, open: true)
         let controller = SKStoreProductViewController()
-        controller.delegate = context.coordinator
+        let delegate = Delegate { sheets?.set(openID, open: false) }
+        Self.delegate = delegate
+        controller.delegate = delegate
         let parameters: [String: Any] = [
             SKStoreProductParameterITunesItemIdentifier: ShowRecorderStoreLink.itunesItemIdentifier,
             SKStoreProductParameterCampaignToken: ShowRecorderStoreLink.campaignToken,
             SKStoreProductParameterProviderToken: ShowRecorderStoreLink.providerToken,
         ]
-        let close = context.coordinator.close
         Task {
-            do { try await controller.loadProduct(withParameters: parameters) } catch { close() }
+            var loaded = true
+            do { try await controller.loadProduct(withParameters: parameters) } catch { loaded = false }
+            // A newer tap took over: this load is dropped, and the newer one holds the open state.
+            guard mine == request else { return }
+            // The operator left the app while it loaded, or there is nothing to present from: drop it.
+            guard loaded, UIApplication.shared.applicationState == .active, let top = topViewController() else {
+                sheets?.set(openID, open: false)
+                Self.delegate = nil
+                if !loaded { failed() }
+                return
+            }
+            top.present(controller, animated: true)
         }
-        return controller
     }
 
-    func updateUIViewController(_ controller: SKStoreProductViewController, context: Context) {}
+    /// The view controller on top in the active window scene: a SwiftUI sheet's, when one is up.
+    private static func topViewController() -> UIViewController? {
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }
+        var top = scene?.keyWindow?.rootViewController
+        while let presented = top?.presentedViewController, !presented.isBeingDismissed { top = presented }
+        return top
+    }
 
-    final class Coordinator: NSObject, SKStoreProductViewControllerDelegate {
-        let close: () -> Void
-        init(close: @escaping () -> Void) { self.close = close }
+    final class Delegate: NSObject, SKStoreProductViewControllerDelegate {
+        let finished: @MainActor () -> Void
+        init(finished: @escaping @MainActor () -> Void) { self.finished = finished }
 
-        func productViewControllerDidFinish(_ controller: SKStoreProductViewController) { close() }
+        func productViewControllerDidFinish(_ viewController: SKStoreProductViewController) {
+            MainActor.assumeIsolated {
+                viewController.dismiss(animated: true)
+                finished()
+                ShowRecorderStorePage.delegate = nil
+            }
+        }
     }
 }
 #endif

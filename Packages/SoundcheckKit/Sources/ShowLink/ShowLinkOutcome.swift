@@ -128,9 +128,12 @@ public enum ShowLinkWording {
     /// The button when it isn't (iOS only).
     public static let getShowRecorder = "Get ShowRecorder"
 
-    /// Why the button is off while SoundcheckPlayer plays: ShowRecorder in front could interrupt the soundcheck's audio
-    /// (decision 2).
-    public static let notWhilePlaying = "Not while playing"
+    /// Under the button while SoundcheckPlayer plays, when it is off: ShowRecorder in front could interrupt the
+    /// soundcheck's audio (decision 2). Says what to do rather than only that it is off (Eric's review, 2026-12-20).
+    public static let pauseToOpen = "Pause to open ShowRecorder"
+
+    /// Under the button when ShowRecorder's App Store page couldn't load. There is no web fallback (ob2, 2026-12-20).
+    public static let storeFailed = "Couldn't open the App Store. Check your internet connection and try again."
 
     /// A Show's Take list opened from a link, for a Show that has left the folder since.
     public static let gone = "That Show isn't in this folder now."
