@@ -103,12 +103,13 @@ final class ShowLinkCenter {
 
     /// The message's line, as shown and announced.
     var line: String? {
-        switch message {
+        guard let message else { return nil }
+        return switch message {
         case .offer(let name): ShowLinkWording.sent(name: name)
         case .malformedNote: ShowLinkWording.malformed
         case .notFound(let name, _): ShowLinkWording.notFound(name: name, folder: folderName)
         case .waitingForFolder(let name): ShowLinkWording.waitingForFolder(name: name)
-        case .nothing, .open, nil: nil
+        case .nothing, .open: nil
         }
     }
 }
@@ -173,11 +174,13 @@ struct ShowLinkMessageView: View {
 
     private func button(_ message: ShowLinkOutcome, center: ShowLinkCenter) -> (title: String, action: ShowLinkAction)? {
         switch message {
-        case .offer(let name): (ShowLinkWording.showItsTakes, .showTakes(name))
+        case .offer(let name):
+            return (ShowLinkWording.showItsTakes, ShowLinkAction.showTakes(name))
         case .notFound(_, let next):
-            (ShowLinkWording.nextStep(next, missingDrive: center.missingDrive),
-             next == .chooseOtherCopy ? .chooseOtherCopy : .changeFolder)
-        default: nil
+            let action: ShowLinkAction = next == .chooseOtherCopy ? .chooseOtherCopy : .changeFolder
+            return (ShowLinkWording.nextStep(next, missingDrive: center.missingDrive), action)
+        default:
+            return nil
         }
     }
 

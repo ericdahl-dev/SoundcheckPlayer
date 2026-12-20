@@ -192,10 +192,9 @@ struct ContentView: View {
     /// A link never plays, switches the Mixer or writes.
     private func handleLink() async {
         guard let request = pendingLink else { return }
-        let alreadyListed = if case .show(let name) = request {
-            ShowLink.resolve(name: name, in: library.shows.map(\.name)) != nil
-        } else {
-            false
+        var alreadyListed = false
+        if case .show(let name) = request {
+            alreadyListed = ShowLink.resolve(name: name, in: library.shows.map(\.name)) != nil
         }
         if !(isBusy && alreadyListed) {
             await library.reload()
