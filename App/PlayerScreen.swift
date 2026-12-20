@@ -67,6 +67,10 @@ struct PlayerScreen: View {
     @State private var scrubFrame: Int?
     /// The transport's height, so the Show link's banner sits just above it (`linkBanner`).
     @State private var transportHeight: CGFloat = 0
+    /// The height of the stack the banner is drawn over, the transport included, so it never grows past its top.
+    @State private var bannerStackHeight: CGFloat = 0
+    /// The banner's natural height, so it takes only that while it fits and scrolls once it doesn't.
+    @State private var bannerHeight: CGFloat = 0
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.appearanceMode) private var mode
     @Environment(\.dismiss) private var dismiss
@@ -180,6 +184,7 @@ struct PlayerScreen: View {
                     .padding(.horizontal, 16)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { transportHeight = $0 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bannerStackHeight = $0 }
             .overlay(alignment: .bottom) { linkBanner.frame(maxWidth: 560).padding(.horizontal, 16) }
             .padding(.bottom, 8)
         }
@@ -217,6 +222,7 @@ struct PlayerScreen: View {
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { transportHeight = $0 }
                 }
                 .frame(width: 216)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bannerStackHeight = $0 }
                 .overlay(alignment: .bottom) { linkBanner }
                 .padding(.bottom, 4)
             }
@@ -231,15 +237,18 @@ struct PlayerScreen: View {
     ///
     /// It is an overlay on the stack that holds the Markers, the clock and the transport (in landscape, the 216 pt column
     /// beside the meters), so it can't grow past that stack's top: never over the meters, the header's Back and Settings,
-    /// or off the screen. The name stops at 3 lines, or at 1 when 3 don't fit; at the largest text sizes in landscape,
-    /// where even that may not fit, it scrolls, so Close and the action stay reachable (Reality Checker, #207).
+    /// or off the screen. The name stops at 3 lines. Where even that doesn't fit, as in landscape at the largest text
+    /// sizes, the banner takes the height there is and scrolls, so Close and the action stay reachable (Reality Checker,
+    /// #207). One message view, not one per size, so state inside it (such as a note it adds) is kept.
     private var linkBanner: some View {
-        VStack(spacing: 0) {
-            ViewThatFits(in: .vertical) {
+        let room = max(bannerStackHeight - transportHeight - 8, 0)
+        return VStack(spacing: 0) {
+            ScrollView {
                 ShowLinkMessageView(maxLines: 3)
-                ShowLinkMessageView(maxLines: 1)
-                ScrollView { ShowLinkMessageView(maxLines: 1) }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bannerHeight = $0 }
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(bannerHeight, room))
             Color.clear.frame(height: transportHeight + 8).allowsHitTesting(false)
         }
         .accessibilitySortPriority(1)
