@@ -144,7 +144,9 @@ struct ShowLinkMessageView: View {
     /// The largest text size the banner uses. The player's room above the transport is about 195 to 217 pt high
     /// (Simulator, #206), and on a landscape iPhone a 216 pt wide column with 178 pt above the transport: XXXL keeps the
     /// icon beside the text and the action on one line there, and Large on the landscape iPhone leaves room for the name
-    /// over the action. Elsewhere AX1 keeps the worst "not found" note, with both buttons, within an iPhone's height.
+    /// over the action. Elsewhere AX1 (XXXL on a landscape iPhone) bounds the "not found" note: by estimate, not yet
+    /// measured, the longest (a 60-character name and folder, the hint, every button and note) stays within the room
+    /// under an iPhone 17 Pro's navigation bar, about 610 of 700 pt in portrait and 320 of 335 pt in landscape.
     private var typeCap: DynamicTypeSize {
         let compactHeight = verticalSizeClass == .compact
         if fitsOffer { return compactHeight ? .large : .xxxLarge }
