@@ -356,10 +356,10 @@ struct ShowLinkMessageView: View {
     }
 }
 
-/// The banner's buttons in a row when their natural widths fit the width offered, else in a column, where each is
-/// offered the banner's width, free to wrap, and placed at its own natural width at the leading edge. Unlike `ViewThatFits`, which builds a copy of its content for each arrangement, the
-/// buttons exist once, so state inside one (ShowRecorderButton's "Couldn't open the App Store" note) is kept when the
-/// arrangement changes.
+/// The banner's buttons in a row, top-aligned, when their natural widths fit the width offered, else in a column, where
+/// each is offered the banner's width, free to wrap, and placed at its own natural width at the leading edge. Unlike
+/// `ViewThatFits`, which builds a copy of its content for each arrangement, the buttons exist once, so state inside one
+/// (ShowRecorderButton's "Couldn't open the App Store" note) is kept when the arrangement changes.
 struct ShowLinkActionsLayout: Layout {
     /// Always a column, as at the accessibility text sizes.
     var column = false
@@ -382,9 +382,9 @@ struct ShowLinkActionsLayout: Layout {
         if let row = rowSizes(shown, width: bounds.width) {
             var x = bounds.minX
             for (subview, size) in zip(shown, row) {
-                // Each button centered in the row, not at its top.
-                let rowHeight = bounds.height
-                subview.place(at: CGPoint(x: x, y: bounds.minY + (rowHeight - size.height) / 2), proposal: ProposedViewSize(size))
+                // At the row's top, not centered: a button with a note under it (ShowRecorderButton's pause or App Store
+                // note) is taller, and centering moved the button beside it down from its neighbor.
+                subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(size))
                 x += size.width + rowSpacing
             }
             return
