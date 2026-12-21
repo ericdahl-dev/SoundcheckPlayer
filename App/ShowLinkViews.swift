@@ -197,17 +197,9 @@ struct ShowLinkMessageView: View {
                 }
                 if let next = button(message, center: center) {
                     // Side by side when they fit, else one under the other; always one under the other at the
-                    // accessibility text sizes (after the cap), where each button may wrap.
-                    Group {
-                        if stacked {
-                            VStack(alignment: .leading, spacing: 4) { actions(next, center: center, tones: tones) }
-                        } else {
-                            ViewThatFits(in: .horizontal) {
-                                HStack(spacing: 12) { actions(next, center: center, tones: tones) }
-                                VStack(alignment: .leading, spacing: 4) { actions(next, center: center, tones: tones) }
-                            }
-                        }
-                    }
+                    // accessibility text sizes (after the cap), where each button may wrap. One set of buttons either
+                    // way, so the store note inside ShowRecorderButton outlives a change of arrangement.
+                    ShowLinkActionsLayout(column: stacked) { actions(next, center: center, tones: tones) }
                     // Laid out first and never squeezed, so on the player the text gives way, not the actions.
                     .fixedSize(horizontal: false, vertical: true)
                     .layoutPriority(1)
@@ -357,6 +349,56 @@ struct ShowLinkMessageView: View {
         #else
         return ShowLinkWording.showRecorderHint(onMac: false, onPad: UIDevice.current.userInterfaceIdiom == .pad)
         #endif
+    }
+}
+
+/// The banner's buttons in a row when their natural widths fit the width offered, else in a column, each as wide as
+/// the banner and free to wrap. Unlike `ViewThatFits`, which builds a copy of its content for each arrangement, the
+/// buttons exist once, so state inside one (ShowRecorderButton's "Couldn't open the App Store" note) is kept when the
+/// arrangement changes.
+struct ShowLinkActionsLayout: Layout {
+    /// Always a column, as at the accessibility text sizes.
+    var column = false
+    var rowSpacing: CGFloat = 12
+    var columnSpacing: CGFloat = 4
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let shown = subviews.filter { $0.sizeThatFits(.unspecified) != .zero }
+        if let row = rowSizes(shown, width: proposal.width) {
+            return CGSize(width: row.map(\.width).reduce(0, +) + rowSpacing * CGFloat(max(row.count - 1, 0)),
+                          height: row.map(\.height).max() ?? 0)
+        }
+        let sizes = shown.map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) }
+        return CGSize(width: proposal.width ?? sizes.map(\.width).max() ?? 0,
+                      height: sizes.map(\.height).reduce(0, +) + columnSpacing * CGFloat(max(sizes.count - 1, 0)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let shown = subviews.filter { $0.sizeThatFits(.unspecified) != .zero }
+        if let row = rowSizes(shown, width: bounds.width) {
+            var x = bounds.minX
+            for (subview, size) in zip(shown, row) {
+                subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(size))
+                x += size.width + rowSpacing
+            }
+            return
+        }
+        var y = bounds.minY
+        for subview in shown {
+            let width = ProposedViewSize(width: bounds.width, height: nil)
+            let height = subview.sizeThatFits(width).height
+            subview.place(at: CGPoint(x: bounds.minX, y: y), proposal: ProposedViewSize(width: bounds.width, height: height))
+            y += height + columnSpacing
+        }
+    }
+
+    /// The buttons' natural sizes when they fit side by side in `width`, else nil.
+    private func rowSizes(_ shown: [LayoutSubview], width: CGFloat?) -> [CGSize]? {
+        guard !column else { return nil }
+        let sizes = shown.map { $0.sizeThatFits(.unspecified) }
+        guard let width else { return sizes }
+        let total = sizes.map(\.width).reduce(0, +) + rowSpacing * CGFloat(max(sizes.count - 1, 0))
+        return total <= width ? sizes : nil
     }
 }
 
