@@ -121,6 +121,12 @@ jobs:
             MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             2>&1 | tee "$RUNNER_TEMP/archive.log"
 
+      - name: Check the Mac entitlements on the archive
+        if: matrix.platform == 'macos'
+        run: |
+          app="$(ls -d "$RUNNER_TEMP"/SoundcheckPlayer.xcarchive/Products/Applications/*.app | head -n 1)"
+          scripts/check_mac_entitlements.sh "$app"
+
       - name: Upload to TestFlight
         run: |
           set -o pipefail
