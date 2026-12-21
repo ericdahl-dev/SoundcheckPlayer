@@ -120,7 +120,8 @@ final class ShowLinkCenter {
 ///
 /// Its text size stops at a cap (`typeCap`), since it is a passing note drawn over or above the screen: on the list and
 /// in sheets AX1 (XXXL on a landscape iPhone), so its height is bounded and its buttons stay on the screen at the
-/// largest sizes; on the player XXXL (XXL on a landscape iPhone), so it fits the room above the transport.
+/// largest sizes; on the player XXXL (Large on a landscape iPhone, whose narrow column fits no more), so it fits the
+/// room above the transport.
 ///
 /// On the list and in sheets text wraps rather than being cut (the name and folder are capped by `displayName`). On the
 /// player (`maxLines` set) the banner fits the height it is given instead: the action keeps its full height and is laid
@@ -145,23 +146,33 @@ struct ShowLinkMessageView: View {
     /// Fits the height it is offered (the player) rather than taking its natural height.
     private var fitsOffer: Bool { maxLines != nil }
 
+    /// The player's banner on a landscape iPhone, in the 216 pt column above the transport (iPhone SE and iPhone 17 Pro
+    /// alike). There the text beside Close had about 110 pt, so the Show's or folder's name was cut (Simulator, #206,
+    /// 587cb2d): the banner leaves out its icon, which VoiceOver never read, and shortens a long action
+    /// (`ShowLinkWording.nextStep(_:missingDrive:short:)`), so the note's line has the room.
+    private var narrowPlayer: Bool { fitsOffer && verticalSizeClass == .compact }
+
     /// The largest text size the banner uses.
     ///
     /// On the player the banner is at least Close's 44 pt row, 8 pt, the action, and 8 pt, plus the 8 pt the player
     /// leaves under it to clear the transport (`PlayerScreen.linkBanner`); the text row can shrink to Close's height
     /// (`messageText`), so it fits wherever the action does. Estimates (Simulator, #206): the room above the transport
-    /// is about 141 pt in portrait for a Take with no Markers (195 with Markers, more at larger sizes), and 178 pt in a
-    /// landscape iPhone's 216 pt column. Portrait, XXXL: the longest action ("Also use ShowRecorder's Device folder")
-    /// takes 2 lines, a 72 pt button, so at least 140 pt with the padding, 1 pt inside 141. Landscape, XXL: it takes 3
-    /// lines in the 180 pt label, a 95 pt button, so at least 163 pt of 178; XXXL would be about 169 pt, too close to
-    /// count on.
+    /// is about 141 pt in portrait for a Take with no Markers (195 with Markers, more at larger sizes). Portrait, XXXL:
+    /// the longest action ("Also use ShowRecorder's Device folder") takes 2 lines, a 72 pt button, so at least 140 pt
+    /// with the padding, 1 pt inside 141.
+    ///
+    /// A landscape iPhone's 216 pt column gives the banner about 152 pt (measured on an iPhone SE, 587cb2d): 12 pt over
+    /// the text, a one-line action of about 58 pt, and 8 pt between, which leaves room for 3 lines of text and no more.
+    /// At XXL a 3-line note cut the Show's name ("Friday Night Residency at the Blue H..."), and the not-found line
+    /// ("Couldn't find "Nope" in ShowRecorder Drive.") needs 4 lines even with the icon left out, so the cap there is
+    /// Large, where the offer's name was measured whole in 3 lines beside the icon (`narrowPlayer`).
     ///
     /// Elsewhere AX1 (XXXL on a landscape iPhone) bounds the "not found" note: by estimate, not yet measured, the longest
     /// (a 60-character name and folder, the hint, every button and note) stays within the room under an iPhone 17 Pro's
     /// navigation bar, about 610 of 700 pt in portrait and 320 of 335 pt in landscape.
     private var typeCap: DynamicTypeSize {
         let compactHeight = verticalSizeClass == .compact
-        if fitsOffer { return compactHeight ? .xxLarge : .xxxLarge }
+        if fitsOffer { return compactHeight ? .large : .xxxLarge }
         return compactHeight ? .xxxLarge : .accessibility1
     }
 
@@ -190,7 +201,8 @@ struct ShowLinkMessageView: View {
                     messageText(message, line: line).accessibilitySortPriority(3)
                 } else {
                     HStack(alignment: .top, spacing: 8) {
-                        iconView(message)
+                        // Left out in the narrow column, so the note's line has its width (`narrowPlayer`).
+                        if !narrowPlayer { iconView(message) }
                         messageText(message, line: line)
                         closeButton(center)
                     }
@@ -298,7 +310,8 @@ struct ShowLinkMessageView: View {
     }
 
     @ViewBuilder
-    private func actions(_ next: (title: String, action: ShowLinkAction), center: ShowLinkCenter, tones: Tones) -> some View {
+    private func actions(_ next: (title: String, fullTitle: String, action: ShowLinkAction), center: ShowLinkCenter,
+                         tones: Tones) -> some View {
         Button {
             if inSheet { dismiss() }
             center.perform(next.action)
@@ -309,6 +322,9 @@ struct ShowLinkMessageView: View {
             Text(next.title).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 44).contentShape(Rectangle())
         }
+        // A shortened title (`narrowPlayer`) is still read in full, and Voice Control answers to either.
+        .accessibilityLabel(next.fullTitle)
+        .accessibilityInputLabels(next.title == next.fullTitle ? [next.title] : [next.title, next.fullTitle])
         .buttonStyle(.bordered)
         .tint(tones.text(.alertInfo))
         // Its text size is capped, so a long press shows it larger.
@@ -332,16 +348,19 @@ struct ShowLinkMessageView: View {
         }
     }
 
-    private func button(_ message: ShowLinkOutcome, center: ShowLinkCenter) -> (title: String, action: ShowLinkAction)? {
+    /// The action's title as shown, its full wording (the same unless shortened for the narrow column), and what it does.
+    private func button(_ message: ShowLinkOutcome, center: ShowLinkCenter)
+        -> (title: String, fullTitle: String, action: ShowLinkAction)? {
         switch message {
         case .offer(let name):
-            return (ShowLinkWording.showItsTakes, ShowLinkAction.showTakes(name))
+            return (ShowLinkWording.showItsTakes, ShowLinkWording.showItsTakes, ShowLinkAction.showTakes(name))
         case .notFound(_, let next):
             let action: ShowLinkAction = next == .chooseOtherCopy ? .chooseOtherCopy : .changeFolder
-            return (ShowLinkWording.nextStep(next, missingDrive: center.missingDrive), action)
+            let full = ShowLinkWording.nextStep(next, missingDrive: center.missingDrive)
+            return (ShowLinkWording.nextStep(next, missingDrive: center.missingDrive, short: narrowPlayer), full, action)
         case .waitingForFolder:
             // The same folder picker as "Change folder".
-            return (ShowLinkWording.chooseFolder, ShowLinkAction.changeFolder)
+            return (ShowLinkWording.chooseFolder, ShowLinkWording.chooseFolder, ShowLinkAction.changeFolder)
         default:
             return nil
         }

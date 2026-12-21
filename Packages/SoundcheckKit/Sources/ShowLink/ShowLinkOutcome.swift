@@ -111,11 +111,15 @@ public enum ShowLinkWording {
         "To open \"\(displayName(name))\", choose the folder it's in."
     }
 
-    /// The button for a "not found" note's next step. `missingDrive` says which Copy the folder lacks.
-    public static func nextStep(_ step: ShowLinkNextStep, missingDrive: Bool) -> String {
+    /// The button for a "not found" note's next step. `missingDrive` says which Copy the folder lacks. `short` is for
+    /// the player's banner in a landscape iPhone's narrow column, where the full "Also use ShowRecorder's ... folder"
+    /// took three lines and left the note's own line too little room: there it is one line, and the full wording stays
+    /// its VoiceOver label.
+    public static func nextStep(_ step: ShowLinkNextStep, missingDrive: Bool, short: Bool = false) -> String {
+        let copy = missingDrive ? "Drive" : "Device"
         switch step {
-        case .changeFolder, .chooseShowRecorderFolder: "Change folder"
-        case .chooseOtherCopy: "Also use ShowRecorder's \(missingDrive ? "Drive" : "Device") folder"
+        case .changeFolder, .chooseShowRecorderFolder: return "Change folder"
+        case .chooseOtherCopy: return short ? "Add \(copy) folder" : "Also use ShowRecorder's \(copy) folder"
         }
     }
 
