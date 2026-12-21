@@ -69,6 +69,10 @@ struct PlayerScreen: View {
     @Environment(\.appearanceMode) private var mode
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isPresented) private var isPushed
+    @Environment(ShowLinkCenter.self) private var linkCenter: ShowLinkCenter?
+
+    /// A Show link's banner is showing over the rows above the transport (`linkBanner`).
+    private var linkBannerShown: Bool { linkCenter?.line != nil }
 
     private var flow: StartFlow { routing.flow }
     private var isCurrent: Bool { player.takeFolder == content.folder }
@@ -168,7 +172,12 @@ struct PlayerScreen: View {
                 // The Markers, the progress line, the clock and the Take line: the room the link's banner may cover.
                 VStack(spacing: 10) {
                     if !content.markers.isEmpty {
-                        MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame)
+                        if linkBannerShown {
+                            // Its place, empty while the banner shows (`linkBanner`).
+                            Color.clear.frame(height: 44).accessibilityHidden(true)
+                        } else {
+                            MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame)
+                        }
                     }
                     MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 10)
                         .padding(.horizontal, 16)
@@ -209,7 +218,8 @@ struct PlayerScreen: View {
                             clockText(size: 22)
                         }
                         MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 8)
-                        if !content.markers.isEmpty {
+                        // While the banner shows, the Markers' place is empty (`linkBanner`); it is flexible either way.
+                        if !content.markers.isEmpty, !linkBannerShown {
                             MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame, vertical: true)
                         } else {
                             Spacer(minLength: 0)
@@ -237,6 +247,11 @@ struct PlayerScreen: View {
     /// its text cut (`ShowLinkMessageView.maxLines`), so Close and the action stay on screen without scrolling. No
     /// measured heights: an earlier version measured the stack and scrolled the banner, and at the largest text sizes
     /// the action ended three scroll pages down, out of reach (Simulator, #206).
+    ///
+    /// While it shows, the Markers' strip is taken out and its place left empty, the same size. The strip is a scroll
+    /// view, and in the Simulator (#206, 3bd859e) the parts of the banner drawn over it took no taps: "Show its Takes" on
+    /// a landscape iPhone at the largest size, and Close in portrait. With nothing under the banner but plain rows, every
+    /// part of it takes taps. The strip scrolls back to the current Marker when it returns.
     private var linkBanner: some View {
         ShowLinkMessageView(maxLines: 3)
             .accessibilitySortPriority(1)
@@ -744,6 +759,10 @@ private struct MarkerStrip: View {
             .frame(maxHeight: vertical ? .infinity : 44)
             .onChange(of: here) { _, index in
                 if let index { withAnimation { reader.scrollTo(index, anchor: vertical ? .top : .leading) } }
+            }
+            // It is taken out while a Show link's banner shows: back, it starts at the current Marker.
+            .onAppear {
+                if let here { reader.scrollTo(here, anchor: vertical ? .top : .leading) }
             }
         }
     }
