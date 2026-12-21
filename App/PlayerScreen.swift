@@ -179,15 +179,17 @@ struct PlayerScreen: View {
                             MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame)
                         }
                     }
-                    MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 10)
+                    MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 10,
+                                   covered: linkBannerShown)
                         .padding(.horizontal, 16)
                         .coveredByLinkBanner(linkBannerShown)
                     clockRow(size: 44).coveredByLinkBanner(linkBannerShown)
                     contextRow.padding(.horizontal, 16).coveredByLinkBanner(linkBannerShown)
                 }
                 .overlay(alignment: .bottom) { linkBanner.frame(maxWidth: 560).padding(.horizontal, 16) }
-                // Over the transport's circles, which draw outside the row's frame.
-                .zIndex(1)
+                // While the banner shows, over the transport's circles, which draw outside the row's frame. Otherwise in
+                // its usual place, so the transport takes its taps as before.
+                .zIndex(linkBannerShown ? 1 : 0)
                 TransportRow(player: player, isCurrent: isCurrent, isReading: isReading,
                              jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
                     .frame(maxWidth: 560)
@@ -221,7 +223,8 @@ struct PlayerScreen: View {
                             clockText(size: 22)
                         }
                         .coveredByLinkBanner(linkBannerShown)
-                        MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 8)
+                        MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 8,
+                                       covered: linkBannerShown)
                             .coveredByLinkBanner(linkBannerShown)
                         // While the banner shows, the Markers' place is empty (`linkBanner`); it is flexible either way.
                         if !content.markers.isEmpty, !linkBannerShown {
@@ -232,8 +235,8 @@ struct PlayerScreen: View {
                     }
                     // Fills the column, so no row content peeks out at the banner's corner.
                     .overlay(alignment: .bottom) { linkBanner.frame(maxWidth: .infinity) }
-                    // Over the transport's circles, which draw outside the column's frame.
-                    .zIndex(1)
+                    // While the banner shows, over the transport's circles, which draw outside the column's frame.
+                    .zIndex(linkBannerShown ? 1 : 0)
                     TransportColumn(player: player, isCurrent: isCurrent, isReading: isReading,
                                     jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
                 }
@@ -251,8 +254,10 @@ struct PlayerScreen: View {
     /// It is an overlay on the stack of those rows, which ends just above the transport (in landscape, the part of the
     /// 216 pt column above it). An overlay never changes the size of what it is on, and that stack's height comes from
     /// its rows alone, so the banner can't take height from the meters. The overlay offers the banner that stack's size;
-    /// the banner takes its natural height when it fits and otherwise fits the offer, its action laid out first and
-    /// its text cut (`ShowLinkMessageView.maxLines`), so Close and the action stay on screen without scrolling. No
+    /// the banner takes its natural height when it fits and otherwise fits the offer, its action laid out first and its
+    /// text taking what is left: whole when it fits, cut only as the last resort (`ShowLinkMessageView.messageText`),
+    /// so it never grows past that stack and Close and the action stay on screen without scrolling. The 8 pt under it
+    /// is padding, inside what the overlay offers, not an offset. No
     /// measured heights: an earlier version measured the stack and scrolled the banner, and at the largest text sizes
     /// the action ended three scroll pages down, out of reach (Simulator, #206).
     ///
@@ -791,6 +796,9 @@ private struct MarkerProgress: View {
     /// How far the 44 pt touch area reaches past the 14 pt line into the stack's spacing above and below, so the line
     /// takes no more room than its spacing allows.
     var overhang: CGFloat = 0
+    /// A Show link's banner covers the line (`PlayerScreen.linkBanner`). The line then takes no touches, so a drag
+    /// under way never ends; covering it drops the drag, so the clock follows playback again.
+    var covered = false
     @State private var touch: PlayheadScrub.Touch?
     /// The Marker a drag has snapped to, for the haptic.
     @State private var snapped: Int?
@@ -841,6 +849,12 @@ private struct MarkerProgress: View {
         #if os(iOS)
         .sensoryFeedback(.impact(weight: .light), trigger: snapped) { _, new in new != nil }
         #endif
+        .onChange(of: covered) { _, covered in
+            guard covered else { return }
+            touch = nil
+            scrubFrame = nil
+            snapped = nil
+        }
     }
 
     private func moved(from start: CGFloat, to x: CGFloat, width: CGFloat) {

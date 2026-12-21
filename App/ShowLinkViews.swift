@@ -124,7 +124,8 @@ final class ShowLinkCenter {
 ///
 /// On the list and in sheets text wraps rather than being cut (the name and folder are capped by `displayName`). On the
 /// player (`maxLines` set) the banner fits the height it is given instead: the action keeps its full height and is laid
-/// out first, and the text takes what is left, the name at most `maxLines` lines, cut at its tail.
+/// out first, and the text takes what is left, the name at most `maxLines` lines, cut at its tail only when nothing
+/// whole fits (`messageText`).
 /// Names are shown with `Text(verbatim:)`, never read as Markdown, and cleaned by `ShowLinkWording.displayName`.
 struct ShowLinkMessageView: View {
     /// The most lines the name takes before its tail is cut. Nil, on the list and in sheets, wraps without a limit and
@@ -143,12 +144,14 @@ struct ShowLinkMessageView: View {
 
     /// The largest text size the banner uses.
     ///
-    /// On the player the banner is at least Close's 44 pt row, 8 pt, the action, and 8 pt (the text row shrinks to
-    /// Close's height, `messageText`), so it fits wherever the action does. Estimates (Simulator, #206): the room above
-    /// the transport is about 141 pt in portrait for a Take with no Markers (195 with Markers, more at larger sizes), and
-    /// 178 pt in a landscape iPhone's 216 pt column. Portrait, XXXL: the longest action ("Also use ShowRecorder's Device
-    /// folder") takes 2 lines, a 72 pt button, so at most 132 pt. Landscape, XXL: it takes 3 lines in the 180 pt label,
-    /// a 95 pt button, so at most 155 pt; XXXL would be about 161 pt, too close to 178 to count on.
+    /// On the player the banner is at least Close's 44 pt row, 8 pt, the action, and 8 pt, plus the 8 pt the player
+    /// leaves under it to clear the transport (`PlayerScreen.linkBanner`); the text row can shrink to Close's height
+    /// (`messageText`), so it fits wherever the action does. Estimates (Simulator, #206): the room above the transport
+    /// is about 141 pt in portrait for a Take with no Markers (195 with Markers, more at larger sizes), and 178 pt in a
+    /// landscape iPhone's 216 pt column. Portrait, XXXL: the longest action ("Also use ShowRecorder's Device folder")
+    /// takes 2 lines, a 72 pt button, so at least 140 pt with the padding, 1 pt inside 141. Landscape, XXL: it takes 3
+    /// lines in the 180 pt label, a 95 pt button, so at least 163 pt of 178; XXXL would be about 169 pt, too close to
+    /// count on.
     ///
     /// Elsewhere AX1 (XXXL on a landscape iPhone) bounds the "not found" note: by estimate, not yet measured, the longest
     /// (a 60-character name and folder, the hint, every button and note) stays within the room under an iPhone 17 Pro's
@@ -237,20 +240,22 @@ struct ShowLinkMessageView: View {
     /// characters), and "From ShowRecorder" under it in a smaller style, so a long name is never cut by the app's name in
     /// front of it. The same layout at every size. VoiceOver reads one sentence, the line.
     ///
-    /// On the player the text fits the height left after the action: the name up to `maxLines` lines with the smaller
-    /// line under it (cut to one line, two for the hint) when that fits, else the name alone, cut at its tail. So the
-    /// text row is never taller than Close (44 pt) unless there is room, whatever the size. The text has no state, so
-    /// its two arrangements can be two copies.
+    /// On the player the text never grows past the height left after the action (Eric: nothing draws over the meters
+    /// or the header). It tries, in order: the line (up to `maxLines`) with the smaller line under it, both whole; the
+    /// line alone, whole up to `maxLines`; and last the line alone, cut at its tail to the height it is given. Only the
+    /// last can be cut, and it always fits, so a Show's or folder's name shows in full whenever there is room for it.
+    /// The text has no state, so its arrangements can be copies.
     @ViewBuilder
     private func messageText(_ message: ShowLinkOutcome, line: String) -> some View {
         Group {
             if fitsOffer {
                 ViewThatFits(in: .vertical) {
-                    textLines(message, line: line, secondary: true)
-                    textLines(message, line: line, secondary: false)
+                    textLines(message, line: line, secondary: true, cut: false)
+                    textLines(message, line: line, secondary: false, cut: false)
+                    textLines(message, line: line, secondary: false, cut: true)
                 }
             } else {
-                textLines(message, line: line, secondary: true)
+                textLines(message, line: line, secondary: true, cut: false)
             }
         }
         .padding(.top, 12)
@@ -266,12 +271,11 @@ struct ShowLinkMessageView: View {
         if case .notFound(_, .chooseShowRecorderFolder) = message { true } else { false }
     }
 
-    /// The text's lines, with or without the smaller line under the first ("From ShowRecorder" or the hint).
-    private func textLines(_ message: ShowLinkOutcome, line: String, secondary: Bool) -> some View {
-        let natural = !fitsOffer
-        // The last arrangement (the name alone) takes the lines its cap allows, so the text isn't cut short of
-        // `maxLines` for want of the row's 44 pt; the banner may then run a few points over the room it was offered.
-        let full = natural || !secondary
+    /// The text's lines, with or without the smaller line under the first ("From ShowRecorder" or the hint). With `cut`
+    /// false they take their full height (the first line at most `maxLines` lines), so `ViewThatFits` takes them only
+    /// when they fit; with `cut` true the first line takes the height it is given, cut at its tail.
+    private func textLines(_ message: ShowLinkOutcome, line: String, secondary: Bool, cut: Bool) -> some View {
+        let full = !cut
         let tones = Tones(mode: mode)
         return VStack(alignment: .leading, spacing: 4) {
             if case .offer(let name) = message {
@@ -283,9 +287,8 @@ struct ShowLinkMessageView: View {
                     .layoutPriority(1)
                 if lines.count > 1 {
                     // The banner's own text color, a little lighter (6.4:1 on the Dark and System fill, 9.3:1 on
-                    // Sunlight's; `.secondary` was dimmer). It may wrap to two lines, never cut.
+                    // Sunlight's; `.secondary` was dimmer). It wraps, and is never cut: whole or not shown.
                     Text(verbatim: lines[1]).font(.footnote).foregroundStyle(tones.text(.alertInfo).opacity(0.85))
-                        .lineLimit(natural ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
@@ -293,9 +296,9 @@ struct ShowLinkMessageView: View {
                     .fixedSize(horizontal: false, vertical: full)
                     .layoutPriority(1)
                 if secondary, case .notFound(_, .chooseShowRecorderFolder) = message {
+                    // Whole or not shown, like "From ShowRecorder"; VoiceOver reads it either way.
                     Text(verbatim: Self.showRecorderHint).font(.footnote)
-                        .lineLimit(natural ? nil : 2)
-                        .fixedSize(horizontal: false, vertical: natural)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
