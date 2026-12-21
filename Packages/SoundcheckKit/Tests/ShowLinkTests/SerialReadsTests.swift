@@ -52,7 +52,10 @@ struct SerialReadsTests {
         await settle { log.contains("first starts") }
 
         disk = 2  // ShowRecorder recorded the Show after the first read began
+        // Each later caller is asked for only once the one before it has called `run` (its "asks" and its call happen
+        // in one step on the main actor), so the order asked never depends on how many yields a task needs.
         let second = Task { @MainActor in
+            log.append("second asks")
             await reads.run {
                 log.append("second starts")
                 shown = disk
@@ -60,8 +63,9 @@ struct SerialReadsTests {
             }
             log.append("second returns, showing \(shown)")
         }
-        await settle { false }
+        await settle { log.contains("second asks") }
         let third = Task { @MainActor in
+            log.append("third asks")
             await reads.run {
                 log.append("third starts")
                 shown = disk
@@ -69,7 +73,8 @@ struct SerialReadsTests {
             }
             log.append("third returns, showing \(shown)")
         }
-        await settle { false }
+        await settle { log.contains("third asks") }
+        #expect(reads.pending == 3)
         #expect(!log.contains("second starts"), "the second read waits for the first")
 
         gate.open()
@@ -77,7 +82,7 @@ struct SerialReadsTests {
         await second.value
         await third.value
         // The reads ran one after the other, each applied in full.
-        #expect(log.filter { !$0.contains("returns") }
+        #expect(log.filter { !$0.contains("returns") && !$0.contains("asks") }
                 == ["first starts", "first applied", "second starts", "second applied", "third starts", "third applied"])
         // Each caller went on only after its own read applied, so it saw that read or a newer one, never an older one.
         for name in ["first", "second", "third"] {
@@ -120,13 +125,17 @@ struct SerialReadsTests {
         await settle { started }
         #expect(reads.pending == 1)
 
-        let second = Task { @MainActor in await reads.run { await Task.yield() } }
-        await settle { false }
+        // The second read is held by a gate of its own, so it is still to finish when the first caller returns,
+        // however the tasks are scheduled. (Held only by a yield, it could finish first; seen once in CI.)
+        let gate2 = Gate()
+        let second = Task { @MainActor in await reads.run { await gate2.wait() } }
+        await settle { reads.pending == 2 }
         #expect(reads.pending == 2)
 
         gate.open()
         await first.value
-        #expect(pendingWhenFirstReturned.map { $0 >= 1 } == true, "the second read was still to finish")
+        #expect(pendingWhenFirstReturned == 1, "the second read was still to finish")
+        gate2.open()
         await second.value
         #expect(reads.pending == 0)
     }
