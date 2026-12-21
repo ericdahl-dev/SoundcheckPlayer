@@ -9,18 +9,17 @@ set -euo pipefail
 
 target="${1:?usage: check_mac_entitlements.sh <signed .app or entitlements XML file>}"
 if [ -d "$target" ]; then
-  xml="$(codesign -d --entitlements - --xml "$target" 2>/dev/null)"
+  xml="$(codesign -d --entitlements - --xml "$target")"
 else
   xml="$(cat "$target")"
 fi
 
-echo "Entitlements found in $target:"
-printf '%s\n' "$xml" | grep -o 'com\.apple\.[A-Za-z0-9._-]*</key><[a-z]*/>' | sed 's#</key>#  #' || true
-
 flat="$(printf '%s' "$xml" | tr -d '[:space:]')"
+echo "Entitlements found in $target:"
+grep -o 'com\.apple\.[A-Za-z0-9._-]*</key><[a-z]*/>' <<<"$flat" | sed 's#</key>#  #' || true
 missing=0
 for key in com.apple.security.app-sandbox com.apple.security.network.client com.apple.security.network.server; do
-  if ! printf '%s' "$flat" | grep -q "<key>$key</key><true/>"; then
+  if ! grep -q "<key>$key</key><true/>" <<<"$flat"; then
     echo "::error::Mac app is not signed with $key = true"
     missing=1
   fi
