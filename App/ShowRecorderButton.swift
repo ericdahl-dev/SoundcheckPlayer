@@ -14,6 +14,9 @@ import AppKit
 /// Apple's store page makes its own requests, and the campaign token is how App Store Connect counts the visit.
 struct ShowRecorderButton: View {
     let player: Player
+    /// The most lines each note under the button takes; nil wraps them in full. The player's link banner sets 1, so a
+    /// "not found" note with this button stays close to the room above the transport.
+    var noteLines: Int?
     @State private var installed = ShowRecorderApp.isInstalled
     /// The App Store page couldn't load: say so under the button until the next tap.
     @State private var storeFailed = false
@@ -50,12 +53,14 @@ struct ShowRecorderButton: View {
             }
             if control != .hidden, player.isPlaying {
                 Text(ShowLinkWording.pauseToOpen).font(.footnote).foregroundStyle(.secondary)
+                    .lineLimit(noteLines)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if control == .get, storeFailed {
                 // Primary, with a warning icon, so it reads as a problem; wrapped, never cut to one line.
                 Label {
                     Text(ShowLinkWording.storeFailed).multilineTextAlignment(.leading)
+                        .lineLimit(noteLines)
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: "exclamationmark.triangle")

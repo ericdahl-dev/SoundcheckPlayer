@@ -315,7 +315,10 @@ struct ShowLinkMessageView: View {
         // A Show ShowRecorder sent that isn't here: ShowRecorder itself is one more next step.
         if case .notFound? = center.message, let player {
             // Not fixedSize as a whole: the store failure note under the button has to wrap to the banner's width.
-            ShowRecorderButton(player: player).font(.callout.weight(.medium)).tint(tones.text(.alertInfo))
+            // On the player, and on a landscape iPhone, each note under it takes one line (VoiceOver still reads it all),
+            // so the banner stays near the room above the transport, and within the landscape list's height.
+            ShowRecorderButton(player: player, noteLines: fitsOffer || verticalSizeClass == .compact ? 1 : nil)
+                .font(.callout.weight(.medium)).tint(tones.text(.alertInfo))
         }
     }
 
