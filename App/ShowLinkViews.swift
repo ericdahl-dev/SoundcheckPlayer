@@ -149,7 +149,8 @@ struct ShowLinkMessageView: View {
     /// The player's banner on a landscape iPhone, in the 216 pt column above the transport (iPhone SE and iPhone 17 Pro
     /// alike). There the text beside Close had about 110 pt, so the Show's or folder's name was cut (Simulator, #206,
     /// 587cb2d): the banner leaves out its icon, which VoiceOver never read, and shortens a long action
-    /// (`ShowLinkWording.nextStep(_:missingDrive:short:)`), so the note's line has the room.
+    /// (`ShowLinkWording.nextStep(_:missingDrive:short:)`), so the note's line has more room: short
+    /// names show whole, while a long Show or folder name can still be cut at its tail.
     private var narrowPlayer: Bool { fitsOffer && verticalSizeClass == .compact }
 
     /// The largest text size the banner uses.
@@ -248,7 +249,8 @@ struct ShowLinkMessageView: View {
     /// On the player the text never grows past the height left after the action (Eric: nothing draws over the meters
     /// or the header). It tries, in order: the line (up to `maxLines`) with the smaller line under it, both whole; the
     /// line alone, whole up to `maxLines`; and last the line alone, cut at its tail to the height it is given. Only the
-    /// last can be cut, and it always fits, so a Show's or folder's name shows in full whenever there is room for it.
+    /// last can be cut, and it always fits, so a Show's or folder's name shows whole whenever there is room for it; a
+    /// long one can still be cut at its tail.
     /// The text has no state, so its arrangements can be copies.
     @ViewBuilder
     private func messageText(_ message: ShowLinkOutcome, line: String) -> some View {
@@ -322,8 +324,10 @@ struct ShowLinkMessageView: View {
             Text(next.title).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 44).contentShape(Rectangle())
         }
-        // A shortened title (`narrowPlayer`) is still read in full, and Voice Control answers to either.
-        .accessibilityLabel(next.fullTitle)
+        // The label is the visible title (WCAG 2.5.3); a shortened title (`narrowPlayer`) gets its full wording as the
+        // hint, and Voice Control answers to either.
+        .accessibilityLabel(next.title)
+        .accessibilityHint(next.title == next.fullTitle ? "" : next.fullTitle)
         .accessibilityInputLabels(next.title == next.fullTitle ? [next.title] : [next.title, next.fullTitle])
         .buttonStyle(.bordered)
         .tint(tones.text(.alertInfo))

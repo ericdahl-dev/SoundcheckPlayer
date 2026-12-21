@@ -193,7 +193,7 @@ struct ShowLinkWordingTests {
     ])
     func nextStepShort(step: ShowLinkNextStep, missingDrive: Bool, title: String) {
         #expect(ShowLinkWording.nextStep(step, missingDrive: missingDrive, short: true) == title)
-        // Short enough for one line at Large in the column's button (about 155 pt): at most 18 characters.
+        // Short enough for one line at Large in the column's action row (about 204 pt wide): at most 18 characters.
         #expect(title.count <= 18)
     }
 
