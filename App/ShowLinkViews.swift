@@ -120,7 +120,7 @@ final class ShowLinkCenter {
 ///
 /// Its text size stops at a cap (`typeCap`), since it is a passing note drawn over or above the screen: on the list and
 /// in sheets AX1 (XXXL on a landscape iPhone), so its height is bounded and its buttons stay on the screen at the
-/// largest sizes; on the player XXXL (Large on a landscape iPhone), so it fits the room above the transport.
+/// largest sizes; on the player XXXL (XXL on a landscape iPhone), so it fits the room above the transport.
 ///
 /// On the list and in sheets text wraps rather than being cut (the name and folder are capped by `displayName`). On the
 /// player (`maxLines` set) the banner fits the height it is given instead: the action keeps its full height and is laid
@@ -141,15 +141,21 @@ struct ShowLinkMessageView: View {
     /// Fits the height it is offered (the player) rather than taking its natural height.
     private var fitsOffer: Bool { maxLines != nil }
 
-    /// The largest text size the banner uses. The player's room above the transport is about 195 to 217 pt high
-    /// (Simulator, #206), and on a landscape iPhone a 216 pt wide column with 178 pt above the transport: XXXL keeps the
-    /// icon beside the text and the action on one line there, and Large on the landscape iPhone leaves room for the name
-    /// over the action. Elsewhere AX1 (XXXL on a landscape iPhone) bounds the "not found" note: by estimate, not yet
-    /// measured, the longest (a 60-character name and folder, the hint, every button and note) stays within the room
-    /// under an iPhone 17 Pro's navigation bar, about 610 of 700 pt in portrait and 320 of 335 pt in landscape.
+    /// The largest text size the banner uses.
+    ///
+    /// On the player the banner is at least Close's 44 pt row, 8 pt, the action, and 8 pt (the text row shrinks to
+    /// Close's height, `messageText`), so it fits wherever the action does. Estimates (Simulator, #206): the room above
+    /// the transport is about 141 pt in portrait for a Take with no Markers (195 with Markers, more at larger sizes), and
+    /// 178 pt in a landscape iPhone's 216 pt column. Portrait, XXXL: the longest action ("Also use ShowRecorder's Device
+    /// folder") takes 2 lines, a 72 pt button, so at most 132 pt. Landscape, XXL: it takes 3 lines in the 180 pt label,
+    /// a 95 pt button, so at most 155 pt; XXXL would be about 161 pt, too close to 178 to count on.
+    ///
+    /// Elsewhere AX1 (XXXL on a landscape iPhone) bounds the "not found" note: by estimate, not yet measured, the longest
+    /// (a 60-character name and folder, the hint, every button and note) stays within the room under an iPhone 17 Pro's
+    /// navigation bar, about 610 of 700 pt in portrait and 320 of 335 pt in landscape.
     private var typeCap: DynamicTypeSize {
         let compactHeight = verticalSizeClass == .compact
-        if fitsOffer { return compactHeight ? .large : .xxxLarge }
+        if fitsOffer { return compactHeight ? .xxLarge : .xxxLarge }
         return compactHeight ? .xxxLarge : .accessibility1
     }
 
@@ -193,6 +199,8 @@ struct ShowLinkMessageView: View {
                     }
                     .buttonStyle(.bordered)
                     .tint(tones.text(.alertInfo))
+                    // Its text size is capped, so a long press shows it larger.
+                    .accessibilityShowsLargeContentViewer()
                     // Laid out first and never squeezed, so on the player the text gives way, not the action.
                     .fixedSize(horizontal: false, vertical: true)
                     .layoutPriority(1)
@@ -216,39 +224,60 @@ struct ShowLinkMessageView: View {
         Button { center.clear() } label: { Image(systemName: "xmark").tapTarget() }
             .buttonStyle(.borderless)
             .accessibilityLabel("Close")
+            .accessibilityShowsLargeContentViewer()
     }
 
     /// The message's text. A Show sent by ShowRecorder has the Show's name first, wrapping (it is capped at 60
     /// characters), and "From ShowRecorder" under it in a smaller style, so a long name is never cut by the app's name in
-    /// front of it. The same layout at every size. VoiceOver reads one sentence, the line. On the player the name is
-    /// sized first and stops at `maxLines`; the smaller line under it gives way first, to one line (two for the hint).
+    /// front of it. The same layout at every size. VoiceOver reads one sentence, the line.
+    ///
+    /// On the player the text fits the height left after the action: the name up to `maxLines` lines with the smaller
+    /// line under it (cut to one line, two for the hint) when that fits, else the name alone, cut at its tail. So the
+    /// text row is never taller than Close (44 pt) unless there is room, whatever the size. The text has no state, so
+    /// its two arrangements can be two copies.
     @ViewBuilder
     private func messageText(_ message: ShowLinkOutcome, line: String) -> some View {
-        let natural = !fitsOffer
-        VStack(alignment: .leading, spacing: 4) {
-            if case .offer(let name) = message {
-                Text(verbatim: ShowLinkWording.displayName(name)).font(.callout.weight(.medium))
-                    .multilineTextAlignment(.leading).lineLimit(maxLines).truncationMode(.tail)
-                    .fixedSize(horizontal: false, vertical: natural)
-                    .layoutPriority(1)
-                Text(verbatim: ShowLinkWording.fromShowRecorder).font(.footnote).foregroundStyle(.secondary)
-                    .lineLimit(natural ? nil : 1)
-                    .fixedSize(horizontal: false, vertical: natural)
-            } else {
-                Text(verbatim: line).font(.callout.weight(.medium)).lineLimit(maxLines).truncationMode(.tail)
-                    .fixedSize(horizontal: false, vertical: natural)
-                    .layoutPriority(1)
-                if case .notFound(_, .chooseShowRecorderFolder) = message {
-                    Text(verbatim: Self.showRecorderHint).font(.footnote)
-                        .lineLimit(natural ? nil : 2)
-                        .fixedSize(horizontal: false, vertical: natural)
+        Group {
+            if fitsOffer {
+                ViewThatFits(in: .vertical) {
+                    textLines(message, line: line, secondary: true)
+                    textLines(message, line: line, secondary: false)
                 }
+            } else {
+                textLines(message, line: line, secondary: true)
             }
         }
         .padding(.top, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(line)
+    }
+
+    /// The text's lines, with or without the smaller line under the first ("From ShowRecorder" or the hint).
+    private func textLines(_ message: ShowLinkOutcome, line: String, secondary: Bool) -> some View {
+        let natural = !fitsOffer
+        return VStack(alignment: .leading, spacing: 4) {
+            if case .offer(let name) = message {
+                Text(verbatim: ShowLinkWording.displayName(name)).font(.callout.weight(.medium))
+                    .multilineTextAlignment(.leading).lineLimit(maxLines).truncationMode(.tail)
+                    .fixedSize(horizontal: false, vertical: natural)
+                    .layoutPriority(1)
+                if secondary {
+                    Text(verbatim: ShowLinkWording.fromShowRecorder).font(.footnote).foregroundStyle(.secondary)
+                        .lineLimit(natural ? nil : 1)
+                        .fixedSize(horizontal: false, vertical: natural)
+                }
+            } else {
+                Text(verbatim: line).font(.callout.weight(.medium)).lineLimit(maxLines).truncationMode(.tail)
+                    .fixedSize(horizontal: false, vertical: natural)
+                    .layoutPriority(1)
+                if secondary, case .notFound(_, .chooseShowRecorderFolder) = message {
+                    Text(verbatim: Self.showRecorderHint).font(.footnote)
+                        .lineLimit(natural ? nil : 2)
+                        .fixedSize(horizontal: false, vertical: natural)
+                }
+            }
+        }
     }
 
     /// A warning for a link that can't be followed; a link for a Show sent; a folder for one waiting on a folder.
