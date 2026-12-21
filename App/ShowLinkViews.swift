@@ -254,8 +254,9 @@ struct ShowLinkMessageView: View {
     /// cut at its tail to the height it is given (at most `maxLines` lines). A Show sent keeps its name to `maxLines`
     /// lines in every candidate; any other line is whole in as many lines as fit. Only the last can be cut, and it
     /// always fits, so the Show's and folder's names show whole whenever there is room for them; a long one can still
-    /// be cut at its tail. In a landscape iPhone's narrow column the full "not found" line takes 4 lines: on an iPhone
-    /// 17 Pro they fit, on an iPhone SE the shorter line shows (Simulator, #206, ffed94d). VoiceOver reads the full line.
+    /// be cut at its tail. In a landscape iPhone's narrow column the full "not found" line takes 4 lines, and an iPhone
+    /// SE and an iPhone 17 Pro both show the shorter line, whole in 3 lines; a 60-character name is cut with an ellipsis
+    /// within 3 lines (Simulator, #206, e7569a9). VoiceOver reads the full line.
     /// The text has no state, so its arrangements can be copies.
     @ViewBuilder
     private func messageText(_ message: ShowLinkOutcome, line: String) -> some View {
