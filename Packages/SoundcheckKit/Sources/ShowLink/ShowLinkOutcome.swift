@@ -87,6 +87,13 @@ public enum ShowLinkWording {
         "Couldn't find \"\(displayName(name))\" in \(folder.map(displayName) ?? "this folder")."
     }
 
+    /// The "not found" line in fewer words, for the player's banner when the full line doesn't fit whole: in a
+    /// landscape iPhone SE's narrow column the full line needs 4 lines and there is room for 3 (Simulator, #206). It
+    /// keeps the Show and the folder; the full line stays the VoiceOver label.
+    public static func notFoundShort(name: String, folder: String?) -> String {
+        "No \"\(displayName(name))\" in \(folder.map(displayName) ?? "this folder")."
+    }
+
     /// The banner's line while something plays or is open.
     public static func sent(name: String) -> String {
         "ShowRecorder sent \"\(displayName(name))\"."

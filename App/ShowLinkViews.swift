@@ -132,8 +132,9 @@ struct ShowLinkMessageView: View {
     /// For the "Open ShowRecorder" button on a "not found" note (ob2, 2026-12-20). Nil in a sheet, which has no player,
     /// and on the player screen, whose banner has no room for it (Eric, 2026-12-20, choice A).
     var player: Player?
-    /// The most lines the name takes before its tail is cut. Nil, on the list and in sheets, wraps without a limit and
-    /// the banner takes its natural height; set, on the player (3), the banner fits the height it is offered.
+    /// The most lines a Show sent's name takes, and the most a cut line takes (`messageText`). Nil, on the list and in
+    /// sheets, wraps without a limit and the banner takes its natural height; set, on the player (3), the banner fits
+    /// the height it is offered.
     var maxLines: Int?
     /// In a sheet, an action closes the sheet first, so what it opens isn't hidden under it.
     var inSheet = false
@@ -164,9 +165,10 @@ struct ShowLinkMessageView: View {
     ///
     /// A landscape iPhone's 216 pt column gives the banner about 152 pt (measured on an iPhone SE, 587cb2d): 12 pt over
     /// the text, a one-line action of about 58 pt, and 8 pt between, which leaves room for 3 lines of text and no more.
-    /// At XXL a 3-line note cut the Show's name ("Friday Night Residency at the Blue H..."), and the not-found line
-    /// ("Couldn't find "Nope" in ShowRecorder Drive.") needs 4 lines even with the icon left out, so the cap there is
-    /// Large, where the offer's name was measured whole in 3 lines beside the icon (`narrowPlayer`).
+    /// At XXL a 3-line note cut the Show's name ("Friday Night Residency at the Blue H..."), so the cap there is Large,
+    /// where the offer's name was measured whole in 3 lines beside the icon (`narrowPlayer`). The not-found line
+    /// ("Couldn't find "Nope" in ShowRecorder Drive.") needs 4 lines even at Large: it shows whole where they fit and
+    /// in its shorter wording where they don't (`messageText`).
     ///
     /// Elsewhere AX1 (XXXL on a landscape iPhone) bounds the "not found" note: by estimate, not yet measured, the longest
     /// (a 60-character name and folder, the hint, every button and note) stays within the room under an iPhone 17 Pro's
@@ -247,19 +249,24 @@ struct ShowLinkMessageView: View {
     /// front of it. The same layout at every size. VoiceOver reads one sentence, the line.
     ///
     /// On the player the text never grows past the height left after the action (Eric: nothing draws over the meters
-    /// or the header). It tries, in order: the line (up to `maxLines`) with the smaller line under it, both whole; the
-    /// line alone, whole up to `maxLines`; and last the line alone, cut at its tail to the height it is given. Only the
-    /// last can be cut, and it always fits, so a Show's or folder's name shows whole whenever there is room for it; a
-    /// long one can still be cut at its tail.
+    /// or the header). It tries, in order: the line with the smaller line under it, both whole; the line alone, whole;
+    /// for "not found", its shorter line (`ShowLinkWording.notFoundShort`), whole; and last the shortest line there is,
+    /// cut at its tail to the height it is given (at most `maxLines` lines). A Show sent keeps its name to `maxLines`
+    /// lines in every candidate; any other line is whole in as many lines as fit. Only the last can be cut, and it
+    /// always fits, so the Show's and folder's names show whole whenever there is room for them; a long one can still
+    /// be cut at its tail. In a landscape iPhone's narrow column the full "not found" line takes 4 lines: on an iPhone
+    /// 17 Pro they fit, on an iPhone SE the shorter line shows (Simulator, #206, ffed94d). VoiceOver reads the full line.
     /// The text has no state, so its arrangements can be copies.
     @ViewBuilder
     private func messageText(_ message: ShowLinkOutcome, line: String) -> some View {
         Group {
             if fitsOffer {
+                let short = shortLine(message)
                 ViewThatFits(in: .vertical) {
                     textLines(message, line: line, secondary: true, cut: false)
                     textLines(message, line: line, secondary: false, cut: false)
-                    textLines(message, line: line, secondary: false, cut: true)
+                    if let short { textLines(message, line: short, secondary: false, cut: false) }
+                    textLines(message, line: short ?? line, secondary: false, cut: true)
                 }
             } else {
                 textLines(message, line: line, secondary: true, cut: false)
@@ -274,13 +281,20 @@ struct ShowLinkMessageView: View {
         .accessibilityLabel(hasHint(message) ? "\(line) \(Self.showRecorderHint)" : line)
     }
 
+    /// The "not found" line in fewer words, tried on the player before the line is cut. Nil for any other message.
+    private func shortLine(_ message: ShowLinkOutcome) -> String? {
+        guard case .notFound(let name, _) = message else { return nil }
+        return ShowLinkWording.notFoundShort(name: name, folder: center?.folderName)
+    }
+
     private func hasHint(_ message: ShowLinkOutcome) -> Bool {
         if case .notFound(_, .chooseShowRecorderFolder) = message { true } else { false }
     }
 
     /// The text's lines, with or without the smaller line under the first ("From ShowRecorder" or the hint). With `cut`
-    /// false they take their full height (the first line at most `maxLines` lines), so `ViewThatFits` takes them only
-    /// when they fit; with `cut` true the first line takes the height it is given, cut at its tail.
+    /// false they take their full height (a Show sent's name at most `maxLines` lines, any other line whole), so
+    /// `ViewThatFits` takes them only when they fit; with `cut` true the first line takes the height it is given, at
+    /// most `maxLines` lines, cut at its tail.
     private func textLines(_ message: ShowLinkOutcome, line: String, secondary: Bool, cut: Bool) -> some View {
         let full = !cut
         let tones = Tones(mode: mode)
@@ -299,7 +313,10 @@ struct ShowLinkMessageView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                Text(verbatim: line).font(.callout.weight(.medium)).lineLimit(maxLines).truncationMode(.tail)
+                // Whole means whole: a line limit here would cut a "whole" candidate and let it fit, so only the cut
+                // one has it ("Couldn't find "Nope" in ShowRecorder Dri..." on a landscape iPhone, #206, ffed94d).
+                Text(verbatim: line).font(.callout.weight(.medium)).lineLimit(cut ? maxLines : nil)
+                    .truncationMode(.tail)
                     .fixedSize(horizontal: false, vertical: full)
                     .layoutPriority(1)
                 if secondary, case .notFound(_, .chooseShowRecorderFolder) = message {
