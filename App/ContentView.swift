@@ -31,6 +31,10 @@ struct ContentView: View {
     @State private var stackID = 0
     @State private var openSheets = OpenSheets()
     @State private var linkCenter = ShowLinkCenter()
+    /// A "not found" note is showing, with its own ShowRecorder button.
+    private var notFoundShown: Bool {
+        if case .notFound? = linkCenter.message { true } else { false }
+    }
     /// The newest Show link, and a count that moves with each one so only the newest is handled.
     @State private var pendingLink: ShowLinkRequest?
     @State private var linkSerial = 0
@@ -83,7 +87,8 @@ struct ContentView: View {
                             } header: {
                                 Text("ShowRecorder Shows")
                             } footer: {
-                                ShowRecorderButton(player: player)
+                                // The "not found" banner above has its own; one at a time (Eric, 2026-12-21).
+                                if !notFoundShown { ShowRecorderButton(player: player) }
                             }
                         }
                         if let missing = library.missingCopy {

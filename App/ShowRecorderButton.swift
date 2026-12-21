@@ -55,7 +55,8 @@ struct ShowRecorderButton: View {
                 EmptyView()
             }
             if control != .hidden, player.isPlaying {
-                Text(ShowLinkWording.pauseToOpen).font(.footnote).foregroundStyle(.secondary)
+                // Not dimmed: only the buttons are disabled while a Take plays, and the note says why.
+                Text(ShowLinkWording.pauseToOpen).font(.footnote)
                     .lineLimit(noteLines)
                     .fixedSize(horizontal: false, vertical: true)
             }

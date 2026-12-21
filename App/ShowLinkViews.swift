@@ -382,7 +382,9 @@ struct ShowLinkActionsLayout: Layout {
         if let row = rowSizes(shown, width: bounds.width) {
             var x = bounds.minX
             for (subview, size) in zip(shown, row) {
-                subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(size))
+                // Each button centered in the row, not at its top.
+                let rowHeight = bounds.height
+                subview.place(at: CGPoint(x: x, y: bounds.minY + (rowHeight - size.height) / 2), proposal: ProposedViewSize(size))
                 x += size.width + rowSpacing
             }
             return
