@@ -267,8 +267,12 @@ struct PlayerScreen: View {
     /// view, and in the Simulator (#206, 3bd859e) the parts of the banner drawn over it took no taps: "Show its Takes" on
     /// a landscape iPhone at the largest size, and Close in portrait. With nothing under the banner but plain rows, every
     /// part of it takes taps. The strip scrolls back to the current Marker when it returns.
+    ///
+    /// No player is passed, so a "not found" note here has no ShowRecorder button (Eric, 2026-12-20, choice A): with it
+    /// and its notes the banner could not fit the room above the transport. The list, a Show's Take list and the
+    /// welcome screen keep it.
     private var linkBanner: some View {
-        ShowLinkMessageView(player: player, maxLines: 3)
+        ShowLinkMessageView(maxLines: 3)
             // Clear of the transport circles, which draw outside TransportRow's frame.
             .padding(.bottom, 8)
             .accessibilitySortPriority(1)

@@ -128,7 +128,8 @@ final class ShowLinkCenter {
 /// whole fits (`messageText`).
 /// Names are shown with `Text(verbatim:)`, never read as Markdown, and cleaned by `ShowLinkWording.displayName`.
 struct ShowLinkMessageView: View {
-    /// For the "Open ShowRecorder" button on a "not found" note (ob2, 2026-12-20). Nil in a sheet, which has no player.
+    /// For the "Open ShowRecorder" button on a "not found" note (ob2, 2026-12-20). Nil in a sheet, which has no player,
+    /// and on the player screen, whose banner has no room for it (Eric, 2026-12-20, choice A).
     var player: Player?
     /// The most lines the name takes before its tail is cut. Nil, on the list and in sheets, wraps without a limit and
     /// the banner takes its natural height; set, on the player (3), the banner fits the height it is offered.
@@ -315,9 +316,9 @@ struct ShowLinkMessageView: View {
         // A Show ShowRecorder sent that isn't here: ShowRecorder itself is one more next step.
         if case .notFound? = center.message, let player {
             // Not fixedSize as a whole: the store failure note under the button has to wrap to the banner's width.
-            // On the player, and on a landscape iPhone, each note under it takes one line (VoiceOver still reads it all),
-            // so the banner stays near the room above the transport, and within the landscape list's height.
-            ShowRecorderButton(player: player, noteLines: fitsOffer || verticalSizeClass == .compact ? 1 : nil)
+            // On a landscape iPhone each note under it takes one line (VoiceOver still reads it all), so the list's
+            // banner stays within the screen's height.
+            ShowRecorderButton(player: player, noteLines: verticalSizeClass == .compact ? 1 : nil)
                 .font(.callout.weight(.medium)).tint(tones.text(.alertInfo))
         }
     }
@@ -355,8 +356,8 @@ struct ShowLinkMessageView: View {
     }
 }
 
-/// The banner's buttons in a row when their natural widths fit the width offered, else in a column, each as wide as
-/// the banner and free to wrap. Unlike `ViewThatFits`, which builds a copy of its content for each arrangement, the
+/// The banner's buttons in a row when their natural widths fit the width offered, else in a column, where each is
+/// offered the banner's width, free to wrap, and placed at its own natural width at the leading edge. Unlike `ViewThatFits`, which builds a copy of its content for each arrangement, the
 /// buttons exist once, so state inside one (ShowRecorderButton's "Couldn't open the App Store" note) is kept when the
 /// arrangement changes.
 struct ShowLinkActionsLayout: Layout {

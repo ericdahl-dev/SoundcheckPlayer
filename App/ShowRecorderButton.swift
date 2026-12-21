@@ -14,8 +14,8 @@ import AppKit
 /// Apple's store page makes its own requests, and the campaign token is how App Store Connect counts the visit.
 struct ShowRecorderButton: View {
     let player: Player
-    /// The most lines each note under the button takes; nil wraps them in full. The player's link banner sets 1, so a
-    /// "not found" note with this button stays close to the room above the transport.
+    /// The most lines each note under the button takes; nil wraps them in full. A Show link's banner on a landscape
+    /// iPhone sets 1, so a "not found" note with this button stays within the screen's height.
     var noteLines: Int?
     @State private var installed = ShowRecorderApp.isInstalled
     /// The App Store page couldn't load: say so under the button until the next tap.
@@ -34,6 +34,8 @@ struct ShowRecorderButton: View {
                 Button { ShowRecorderApp.open() } label: { Text(ShowLinkWording.openShowRecorder).multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true).tapTarget() }
                     .disabled(player.isPlaying)
+                    // In a Show link's banner its text size is capped, so a long press shows it larger.
+                    .accessibilityShowsLargeContentViewer()
             case .get:
                 #if os(iOS)
                 Button {
@@ -44,6 +46,7 @@ struct ShowRecorderButton: View {
                         .fixedSize(horizontal: false, vertical: true).tapTarget()
                 }
                 .disabled(player.isPlaying)
+                .accessibilityShowsLargeContentViewer()
                 #else
                 // The Mac has no in-app product page; "Get" is hidden there (decision 6).
                 EmptyView()
