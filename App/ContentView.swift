@@ -35,6 +35,10 @@ struct ContentView: View {
     private var notFoundShown: Bool {
         if case .notFound? = linkCenter.message { true } else { false }
     }
+    /// The "not found" note's own button is "Also use ShowRecorder's ... folder".
+    private var offersOtherCopy: Bool {
+        if case .notFound(_, .chooseOtherCopy)? = linkCenter.message { true } else { false }
+    }
     /// The newest Show link, and a count that moves with each one so only the newest is handled.
     @State private var pendingLink: ShowLinkRequest?
     @State private var linkSerial = 0
@@ -91,7 +95,8 @@ struct ContentView: View {
                                 if !notFoundShown { ShowRecorderButton(player: player) }
                             }
                         }
-                        if let missing = library.missingCopy {
+                        // The banner above offers the same button; one at a time, as with the footer. Back on Close.
+                        if let missing = library.missingCopy, !offersOtherCopy {
                             OtherCopyFolderSection(library: library, missing: missing) { choose(.otherCopy) }
                         }
                     }
