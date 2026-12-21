@@ -65,12 +65,6 @@ struct PlayerScreen: View {
     @State private var sheet: PlayerSheet?
     /// Where a drag on the progress line would land, while the finger is down (#75): the clock and the head follow it.
     @State private var scrubFrame: Int?
-    /// The transport's height, so the Show link's banner sits just above it (`linkBanner`).
-    @State private var transportHeight: CGFloat = 0
-    /// The height of the stack the banner is drawn over, the transport included, so it never grows past its top.
-    @State private var bannerStackHeight: CGFloat = 0
-    /// The banner's natural height, so it takes only that while it fits and scrolls once it doesn't.
-    @State private var bannerHeight: CGFloat = 0
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.appearanceMode) private var mode
     @Environment(\.dismiss) private var dismiss
@@ -171,21 +165,22 @@ struct PlayerScreen: View {
             .padding(.horizontal, 16)
             meters
             VStack(spacing: 10) {
-                if !content.markers.isEmpty {
-                    MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame)
+                // The Markers, the progress line, the clock and the Take line: the room the link's banner may cover.
+                VStack(spacing: 10) {
+                    if !content.markers.isEmpty {
+                        MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame)
+                    }
+                    MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 10)
+                        .padding(.horizontal, 16)
+                    clockRow(size: 44)
+                    contextRow.padding(.horizontal, 16)
                 }
-                MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 10)
-                    .padding(.horizontal, 16)
-                clockRow(size: 44)
-                contextRow.padding(.horizontal, 16)
+                .overlay(alignment: .bottom) { linkBanner.frame(maxWidth: 560).padding(.horizontal, 16) }
                 TransportRow(player: player, isCurrent: isCurrent, isReading: isReading,
                              jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
                     .frame(maxWidth: 560)
                     .padding(.horizontal, 16)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { transportHeight = $0 }
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bannerStackHeight = $0 }
-            .overlay(alignment: .bottom) { linkBanner.frame(maxWidth: 560).padding(.horizontal, 16) }
             .padding(.bottom, 8)
         }
         .padding(.top, 4)
@@ -207,23 +202,24 @@ struct PlayerScreen: View {
                     meters
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(content.title).font(.headline).lineLimit(1)
-                        clockText(size: 22)
+                    // The title and clock, the progress line and the Markers: the room the link's banner may cover.
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(content.title).font(.headline).lineLimit(1)
+                            clockText(size: 22)
+                        }
+                        MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 8)
+                        if !content.markers.isEmpty {
+                            MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame, vertical: true)
+                        } else {
+                            Spacer(minLength: 0)
+                        }
                     }
-                    MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 8)
-                    if !content.markers.isEmpty {
-                        MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame, vertical: true)
-                    } else {
-                        Spacer(minLength: 0)
-                    }
+                    .overlay(alignment: .bottom) { linkBanner }
                     TransportColumn(player: player, isCurrent: isCurrent, isReading: isReading,
                                     jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { transportHeight = $0 }
                 }
                 .frame(width: 216)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bannerStackHeight = $0 }
-                .overlay(alignment: .bottom) { linkBanner }
                 .padding(.bottom, 4)
             }
             .padding(.horizontal, 8)
@@ -231,27 +227,19 @@ struct PlayerScreen: View {
     }
 
     /// The Show link's message, on the player: pinned just above the transport controls, drawn over what is there and
-    /// taking no layout height, so the meters keep theirs (Eric, 2026-12-20: meters stay tall and no panel shrinks or
-    /// covers them). It grows upward from the transport, so Close and the action are never pushed off the screen; it
-    /// covers the clock, the progress bar or the Markers while it shows. VoiceOver reads it before the transport.
+    /// taking no layout height, so the meters keep theirs (Eric, 2026-12-20, option A). It covers the Markers, the
+    /// progress line, the clock and the Take line while it shows. VoiceOver reads it before the transport.
     ///
-    /// It is an overlay on the stack that holds the Markers, the clock and the transport (in landscape, the 216 pt column
-    /// beside the meters), so it can't grow past that stack's top: never over the meters, the header's Back and Settings,
-    /// or off the screen. The name stops at 3 lines. Where even that doesn't fit, as in landscape at the largest text
-    /// sizes, the banner takes the height there is and scrolls, so Close and the action stay reachable (Reality Checker,
-    /// #207). One message view, not one per size, so state inside it (such as a note it adds) is kept.
+    /// It is an overlay on the stack of those rows, which ends just above the transport (in landscape, the part of the
+    /// 216 pt column above it). An overlay never changes the size of what it is on, and that stack's height comes from
+    /// its rows alone, so the banner can't take height from the meters. The overlay offers the banner that stack's size;
+    /// the banner takes its natural height when it fits and otherwise fits the offer, its action laid out first and
+    /// its text cut (`ShowLinkMessageView.maxLines`), so Close and the action stay on screen without scrolling. No
+    /// measured heights: an earlier version measured the stack and scrolled the banner, and at the largest text sizes
+    /// the action ended three scroll pages down, out of reach (Simulator, #206).
     private var linkBanner: some View {
-        let room = max(bannerStackHeight - transportHeight - 8, 0)
-        return VStack(spacing: 0) {
-            ScrollView {
-                ShowLinkMessageView(maxLines: 3)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bannerHeight = $0 }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(height: min(bannerHeight, room))
-            Color.clear.frame(height: transportHeight + 8).allowsHitTesting(false)
-        }
-        .accessibilitySortPriority(1)
+        ShowLinkMessageView(maxLines: 3)
+            .accessibilitySortPriority(1)
     }
 
     // MARK: - Pieces

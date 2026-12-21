@@ -115,13 +115,20 @@ final class ShowLinkCenter {
 }
 
 /// The Show link's message, in the alert slot of the list, a Show's Take list and the player screen, and at the top of
-/// a sheet. Two rows: the icon, the text and Close (the icon and Close above the text at the accessibility sizes); then its action, at least 44 pt high. Text wraps rather than being cut
-/// (the name is already capped by `displayName`), and nothing has a fixed width, so at the largest text sizes the banner
-/// stays within the screen.
+/// a sheet. Two rows: the icon, the text and Close (the icon and Close above the text at the accessibility sizes); then
+/// its action, at least 44 pt high. Nothing has a fixed width, so the banner stays within the screen.
+///
+/// Its text size stops at a cap (`typeCap`), since it is a passing note drawn over or above the screen: on the list and
+/// in sheets AX1 (XXXL on a landscape iPhone), so its height is bounded and its buttons stay on the screen at the
+/// largest sizes; on the player XXXL (Large on a landscape iPhone), so it fits the room above the transport.
+///
+/// On the list and in sheets text wraps rather than being cut (the name and folder are capped by `displayName`). On the
+/// player (`maxLines` set) the banner fits the height it is given instead: the action keeps its full height and is laid
+/// out first, and the text takes what is left, the name at most `maxLines` lines, cut at its tail.
 /// Names are shown with `Text(verbatim:)`, never read as Markdown, and cleaned by `ShowLinkWording.displayName`.
 struct ShowLinkMessageView: View {
-    /// The most lines the message's text takes before its tail is cut; nil wraps without a limit. The player sets 3, so a
-    /// banner over its controls stays short.
+    /// The most lines the name takes before its tail is cut. Nil, on the list and in sheets, wraps without a limit and
+    /// the banner takes its natural height; set, on the player (3), the banner fits the height it is offered.
     var maxLines: Int?
     /// In a sheet, an action closes the sheet first, so what it opens isn't hidden under it.
     var inSheet = false
@@ -129,16 +136,32 @@ struct ShowLinkMessageView: View {
     @Environment(\.appearanceMode) private var mode
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// Fits the height it is offered (the player) rather than taking its natural height.
+    private var fitsOffer: Bool { maxLines != nil }
+
+    /// The largest text size the banner uses. The player's room above the transport is about 195 to 217 pt high
+    /// (Simulator, #206), and on a landscape iPhone a 216 pt wide column with 178 pt above the transport: XXXL keeps the
+    /// icon beside the text and the action on one line there, and Large on the landscape iPhone leaves room for the name
+    /// over the action. Elsewhere AX1 keeps the worst "not found" note, with both buttons, within an iPhone's height.
+    private var typeCap: DynamicTypeSize {
+        let compactHeight = verticalSizeClass == .compact
+        if fitsOffer { return compactHeight ? .large : .xxxLarge }
+        return compactHeight ? .xxxLarge : .accessibility1
+    }
 
     var body: some View {
         if let center, let message = center.message, let line = center.line {
             let tones = Tones(mode: mode)
+            let cap = typeCap
             // At accessibility text sizes the icon and Close sit in a row of their own above the text, so the text has the
-            // whole width; otherwise the icon sits beside it. Either way nothing here has a width of its own.
-            let stacked = dynamicTypeSize.isAccessibilitySize
+            // whole width; otherwise the icon sits beside it. Either way nothing here has a width of its own. The size
+            // read here is uncapped, so the cap is applied to it too.
+            let stacked = min(dynamicTypeSize, cap).isAccessibilitySize
             VStack(alignment: .leading, spacing: 8) {
                 // Each row takes its natural height, never more: on the Mac a flexible child had stretched the first row,
-                // leaving a gap above the button.
+                // leaving a gap above the button. On the player the text row may take less, and cuts its text.
                 if stacked {
                     HStack(alignment: .top, spacing: 8) {
                         iconView(message)
@@ -153,7 +176,7 @@ struct ShowLinkMessageView: View {
                         messageText(message, line: line)
                         closeButton(center)
                     }
-                    .fixedSize(horizontal: false, vertical: true)
+                    .fixedSize(horizontal: false, vertical: !fitsOffer)
                 }
                 if let next = button(message, center: center) {
                     Button {
@@ -168,14 +191,18 @@ struct ShowLinkMessageView: View {
                     }
                     .buttonStyle(.bordered)
                     .tint(tones.text(.alertInfo))
+                    // Laid out first and never squeezed, so on the player the text gives way, not the action.
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
                 }
             }
             .foregroundStyle(tones.text(.alertInfo))
             .padding(.leading, 12)
             .padding(.bottom, 8)
-            .fixedSize(horizontal: false, vertical: true)
+            .fixedSize(horizontal: false, vertical: !fitsOffer)
             .frame(maxWidth: 640, alignment: .leading)
             .background(tones.fill(.alertInfo), in: RoundedRectangle(cornerRadius: 10))
+            .dynamicTypeSize(...cap)
         }
     }
 
@@ -189,24 +216,30 @@ struct ShowLinkMessageView: View {
             .accessibilityLabel("Close")
     }
 
-    /// The message's text. A Show sent by ShowRecorder has the Show's name first, wrapping to as many lines as it needs
-    /// (it is capped at 60 characters), and "From ShowRecorder" under it in a smaller style, so a long name is never
-    /// cut by the app's name in front of it. The same layout at every size. VoiceOver reads one sentence, the line.
+    /// The message's text. A Show sent by ShowRecorder has the Show's name first, wrapping (it is capped at 60
+    /// characters), and "From ShowRecorder" under it in a smaller style, so a long name is never cut by the app's name in
+    /// front of it. The same layout at every size. VoiceOver reads one sentence, the line. On the player the name is
+    /// sized first and stops at `maxLines`; the smaller line under it gives way first, to one line (two for the hint).
     @ViewBuilder
     private func messageText(_ message: ShowLinkOutcome, line: String) -> some View {
+        let natural = !fitsOffer
         VStack(alignment: .leading, spacing: 4) {
             if case .offer(let name) = message {
                 Text(verbatim: ShowLinkWording.displayName(name)).font(.callout.weight(.medium))
                     .multilineTextAlignment(.leading).lineLimit(maxLines).truncationMode(.tail)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .fixedSize(horizontal: false, vertical: natural)
+                    .layoutPriority(1)
                 Text(verbatim: ShowLinkWording.fromShowRecorder).font(.footnote).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(natural ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: natural)
             } else {
                 Text(verbatim: line).font(.callout.weight(.medium)).lineLimit(maxLines).truncationMode(.tail)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .fixedSize(horizontal: false, vertical: natural)
+                    .layoutPriority(1)
                 if case .notFound(_, .chooseShowRecorderFolder) = message {
                     Text(verbatim: Self.showRecorderHint).font(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(natural ? nil : 2)
+                        .fixedSize(horizontal: false, vertical: natural)
                 }
             }
         }
