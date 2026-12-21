@@ -5,7 +5,7 @@ import ShowLink
 /// The library's reloads (a Show link's, a folder choice's, a pull to refresh): one at a time, in the order asked, and
 /// each caller goes on only once its own read has been applied, so a link is never decided on an older listing.
 @MainActor
-@Suite("Folder reads run one at a time")
+@Suite("Folder reads run one at a time", .timeLimit(.minutes(1)))
 struct SerialReadsTests {
     /// Holds a read until the test lets it go.
     @MainActor

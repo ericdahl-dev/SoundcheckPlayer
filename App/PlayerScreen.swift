@@ -257,9 +257,9 @@ struct PlayerScreen: View {
     /// the banner takes its natural height when it fits and otherwise fits the offer, its action laid out first and its
     /// text taking what is left: whole when it fits, cut only as the last resort (`ShowLinkMessageView.messageText`),
     /// so it never grows past that stack and Close and the action stay on screen without scrolling. The 8 pt under it
-    /// is padding, inside what the overlay offers, not an offset. No
-    /// measured heights: an earlier version measured the stack and scrolled the banner, and at the largest text sizes
-    /// the action ended three scroll pages down, out of reach (Simulator, #206).
+    /// is padding, inside what the overlay offers, not an offset. No measured heights: an earlier version measured
+    /// the stack and scrolled the banner, and at the largest text sizes the action ended three scroll pages down, out
+    /// of reach (Simulator, #206).
     ///
     /// The rows it covers are invisible, keeping their size, and hidden from VoiceOver, while it shows (Eric, 2026-12-21).
     ///
@@ -858,7 +858,7 @@ private struct MarkerProgress: View {
     }
 
     private func moved(from start: CGFloat, to x: CGFloat, width: CGFloat) {
-        guard isCurrent else { return }
+        guard isCurrent, !covered else { return }
         var now = touch ?? PlayheadScrub.Touch(startX: start)
         now.move(to: x)
         touch = now
@@ -873,7 +873,7 @@ private struct MarkerProgress: View {
             scrubFrame = nil
             snapped = nil
         }
-        guard isCurrent else { return }
+        guard isCurrent, !covered else { return }
         let target = (touch ?? PlayheadScrub.Touch(startX: start)).release(at: x, width: width, length: length, markers: markers)
         player.jump(toFrame: target.frame)
     }
