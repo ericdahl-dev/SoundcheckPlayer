@@ -181,10 +181,13 @@ struct PlayerScreen: View {
                     }
                     MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 10)
                         .padding(.horizontal, 16)
-                    clockRow(size: 44)
-                    contextRow.padding(.horizontal, 16)
+                        .coveredByLinkBanner(linkBannerShown)
+                    clockRow(size: 44).coveredByLinkBanner(linkBannerShown)
+                    contextRow.padding(.horizontal, 16).coveredByLinkBanner(linkBannerShown)
                 }
                 .overlay(alignment: .bottom) { linkBanner.frame(maxWidth: 560).padding(.horizontal, 16) }
+                // Over the transport's circles, which draw outside the row's frame.
+                .zIndex(1)
                 TransportRow(player: player, isCurrent: isCurrent, isReading: isReading,
                              jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
                     .frame(maxWidth: 560)
@@ -217,7 +220,9 @@ struct PlayerScreen: View {
                             Text(content.title).font(.headline).lineLimit(1)
                             clockText(size: 22)
                         }
+                        .coveredByLinkBanner(linkBannerShown)
                         MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 8)
+                            .coveredByLinkBanner(linkBannerShown)
                         // While the banner shows, the Markers' place is empty (`linkBanner`); it is flexible either way.
                         if !content.markers.isEmpty, !linkBannerShown {
                             MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame, vertical: true)
@@ -225,7 +230,10 @@ struct PlayerScreen: View {
                             Spacer(minLength: 0)
                         }
                     }
-                    .overlay(alignment: .bottom) { linkBanner }
+                    // Fills the column, so no row content peeks out at the banner's corner.
+                    .overlay(alignment: .bottom) { linkBanner.frame(maxWidth: .infinity) }
+                    // Over the transport's circles, which draw outside the column's frame.
+                    .zIndex(1)
                     TransportColumn(player: player, isCurrent: isCurrent, isReading: isReading,
                                     jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
                 }
@@ -248,12 +256,16 @@ struct PlayerScreen: View {
     /// measured heights: an earlier version measured the stack and scrolled the banner, and at the largest text sizes
     /// the action ended three scroll pages down, out of reach (Simulator, #206).
     ///
+    /// The rows it covers are invisible, keeping their size, and hidden from VoiceOver, while it shows (Eric, 2026-12-21).
+    ///
     /// While it shows, the Markers' strip is taken out and its place left empty, the same size. The strip is a scroll
     /// view, and in the Simulator (#206, 3bd859e) the parts of the banner drawn over it took no taps: "Show its Takes" on
     /// a landscape iPhone at the largest size, and Close in portrait. With nothing under the banner but plain rows, every
     /// part of it takes taps. The strip scrolls back to the current Marker when it returns.
     private var linkBanner: some View {
         ShowLinkMessageView(maxLines: 3)
+            // Clear of the transport circles, which draw outside TransportRow's frame.
+            .padding(.bottom, 8)
             .accessibilitySortPriority(1)
     }
 
@@ -1243,5 +1255,13 @@ struct MiniPlayerBar: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 4)
         }
+    }
+}
+
+private extension View {
+    /// A row under the Show link's banner: invisible but the same size, so nothing moves and the meters keep their
+    /// height, out of VoiceOver's order and untappable, while the banner shows.
+    func coveredByLinkBanner(_ shown: Bool) -> some View {
+        opacity(shown ? 0 : 1).allowsHitTesting(!shown).accessibilityHidden(shown)
     }
 }

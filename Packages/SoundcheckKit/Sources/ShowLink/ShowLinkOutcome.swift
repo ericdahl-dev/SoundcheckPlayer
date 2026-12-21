@@ -95,6 +95,17 @@ public enum ShowLinkWording {
     /// The smaller line under a Show's name on the banner.
     public static let fromShowRecorder = "From ShowRecorder"
 
+    /// The text for a Show sent, in the order the banner tries them: the name with "From ShowRecorder" under it, then the
+    /// name alone when there is no room. The source line is never cut: it is there whole or not at all. Each is a list of
+    /// lines, the name first.
+    public static func offerCandidates(name: String) -> [[String]] {
+        let shown = displayName(name)
+        return [[shown, fromShowRecorder], [shown]]
+    }
+
+    /// The action on a link that came before any folder was chosen: it opens the folder picker.
+    public static let chooseFolder = "Choose folder"
+
     /// A link that came before any folder was chosen.
     public static func waitingForFolder(name: String) -> String {
         "To open \"\(displayName(name))\", choose the folder it's in."

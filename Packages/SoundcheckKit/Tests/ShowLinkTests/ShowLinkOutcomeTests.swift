@@ -204,6 +204,19 @@ struct ShowLinkWordingTests {
         #expect(ShowLinkWording.fromShowRecorder == "From ShowRecorder")
     }
 
+    @Test("The banner's text for a Show sent is tried with the source line first, then the name alone, never a cut source")
+    func offerCandidates() {
+        let candidates = ShowLinkWording.offerCandidates(name: "2026-12-19 Show")
+        #expect(candidates == [["2026-12-19 Show", "From ShowRecorder"], ["2026-12-19 Show"]])
+        // The name is cleaned as everywhere else.
+        #expect(ShowLinkWording.offerCandidates(name: "A\u{202E}B").first?.first == "AB")
+    }
+
+    @Test("A link that waits for a folder has an action that chooses one")
+    func chooseFolder() {
+        #expect(ShowLinkWording.chooseFolder == "Choose folder")
+    }
+
     @Test("A Show opened from a link that has since left the folder says so")
     func gone() {
         #expect(ShowLinkWording.gone == "That Show isn't in this folder now.")

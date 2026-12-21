@@ -159,6 +159,9 @@ struct ShowLinkMessageView: View {
         return compactHeight ? .xxxLarge : .accessibility1
     }
 
+    /// At accessibility text sizes (after the cap) the icon and Close sit above the text.
+    private var isStacked: Bool { min(dynamicTypeSize, typeCap).isAccessibilitySize }
+
     var body: some View {
         if let center, let message = center.message, let line = center.line {
             let tones = Tones(mode: mode)
@@ -166,7 +169,7 @@ struct ShowLinkMessageView: View {
             // At accessibility text sizes the icon and Close sit in a row of their own above the text, so the text has the
             // whole width; otherwise the icon sits beside it. Either way nothing here has a width of its own. The size
             // read here is uncapped, so the cap is applied to it too.
-            let stacked = min(dynamicTypeSize, cap).isAccessibilitySize
+            let stacked = isStacked
             VStack(alignment: .leading, spacing: 8) {
                 // Each row takes its natural height, never more: on the Mac a flexible child had stretched the first row,
                 // leaving a gap above the button. On the player the text row may take less, and cuts its text.
@@ -174,10 +177,11 @@ struct ShowLinkMessageView: View {
                     HStack(alignment: .top, spacing: 8) {
                         iconView(message)
                         Spacer(minLength: 0)
-                        closeButton(center)
+                        closeButton(center).accessibilitySortPriority(1)
                     }
                     .fixedSize(horizontal: false, vertical: true)
-                    messageText(message, line: line)
+                    // VoiceOver reads the message, then the actions, then Close (the sort priorities, 3, 2, 1).
+                    messageText(message, line: line).accessibilitySortPriority(3)
                 } else {
                     HStack(alignment: .top, spacing: 8) {
                         iconView(message)
@@ -204,8 +208,10 @@ struct ShowLinkMessageView: View {
                     // Laid out first and never squeezed, so on the player the text gives way, not the action.
                     .fixedSize(horizontal: false, vertical: true)
                     .layoutPriority(1)
+                    .accessibilitySortPriority(stacked ? 2 : 0)
                 }
             }
+            .accessibilityElement(children: .contain)
             .foregroundStyle(tones.text(.alertInfo))
             .padding(.leading, 12)
             .padding(.bottom, 8)
@@ -223,7 +229,7 @@ struct ShowLinkMessageView: View {
     private func closeButton(_ center: ShowLinkCenter) -> some View {
         Button { center.clear() } label: { Image(systemName: "xmark").tapTarget() }
             .buttonStyle(.borderless)
-            .accessibilityLabel("Close")
+            .accessibilityLabel("Close ShowRecorder note")
             .accessibilityShowsLargeContentViewer()
     }
 
@@ -248,28 +254,43 @@ struct ShowLinkMessageView: View {
             }
         }
         .padding(.top, 12)
+        // The stacked layout has no Close beside the text, so its trailing edge gets the leading edge's 12 pt.
+        .padding(.trailing, isStacked ? 12 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(line)
+        // The hint under a "not found" note is read too, whether or not it fits on screen.
+        .accessibilityLabel(hasHint(message) ? "\(line) \(Self.showRecorderHint)" : line)
+    }
+
+    private func hasHint(_ message: ShowLinkOutcome) -> Bool {
+        if case .notFound(_, .chooseShowRecorderFolder) = message { true } else { false }
     }
 
     /// The text's lines, with or without the smaller line under the first ("From ShowRecorder" or the hint).
     private func textLines(_ message: ShowLinkOutcome, line: String, secondary: Bool) -> some View {
         let natural = !fitsOffer
+        // The last arrangement (the name alone) takes the lines its cap allows, so the text isn't cut short of
+        // `maxLines` for want of the row's 44 pt; the banner may then run a few points over the room it was offered.
+        let full = natural || !secondary
+        let tones = Tones(mode: mode)
         return VStack(alignment: .leading, spacing: 4) {
             if case .offer(let name) = message {
-                Text(verbatim: ShowLinkWording.displayName(name)).font(.callout.weight(.medium))
+                // The candidates, in the order tried: the name with the source line, then the name alone.
+                let lines = ShowLinkWording.offerCandidates(name: name)[secondary ? 0 : 1]
+                Text(verbatim: lines[0]).font(.callout.weight(.medium))
                     .multilineTextAlignment(.leading).lineLimit(maxLines).truncationMode(.tail)
-                    .fixedSize(horizontal: false, vertical: natural)
+                    .fixedSize(horizontal: false, vertical: full)
                     .layoutPriority(1)
-                if secondary {
-                    Text(verbatim: ShowLinkWording.fromShowRecorder).font(.footnote).foregroundStyle(.secondary)
-                        .lineLimit(natural ? nil : 1)
-                        .fixedSize(horizontal: false, vertical: natural)
+                if lines.count > 1 {
+                    // The banner's own text color, a little lighter (6.4:1 on the Dark and System fill, 9.3:1 on
+                    // Sunlight's; `.secondary` was dimmer). It may wrap to two lines, never cut.
+                    Text(verbatim: lines[1]).font(.footnote).foregroundStyle(tones.text(.alertInfo).opacity(0.85))
+                        .lineLimit(natural ? nil : 2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 Text(verbatim: line).font(.callout.weight(.medium)).lineLimit(maxLines).truncationMode(.tail)
-                    .fixedSize(horizontal: false, vertical: natural)
+                    .fixedSize(horizontal: false, vertical: full)
                     .layoutPriority(1)
                 if secondary, case .notFound(_, .chooseShowRecorderFolder) = message {
                     Text(verbatim: Self.showRecorderHint).font(.footnote)
@@ -296,6 +317,9 @@ struct ShowLinkMessageView: View {
         case .notFound(_, let next):
             let action: ShowLinkAction = next == .chooseOtherCopy ? .chooseOtherCopy : .changeFolder
             return (ShowLinkWording.nextStep(next, missingDrive: center.missingDrive), action)
+        case .waitingForFolder:
+            // The same folder picker as "Change folder".
+            return (ShowLinkWording.chooseFolder, ShowLinkAction.changeFolder)
         default:
             return nil
         }
