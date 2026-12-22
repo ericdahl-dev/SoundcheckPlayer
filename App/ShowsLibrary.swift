@@ -2,6 +2,7 @@ import AVFAudio
 import Destinations
 import Foundation
 import Observation
+import ShowLink
 import Shows
 import ShowTakes
 import StemFolder
@@ -66,9 +67,22 @@ final class ShowsLibrary {
         Task { await reload() }
     }
 
+    /// Reads run one at a time, in the order asked (Eric's review, 2026-12-20).
+    @ObservationIgnored private let reads = SerialReads()
+
+    /// Reads the folder again. Reloads run one at a time, in the order asked, so a Show link's reload, a folder
+    /// choice's and a pull to refresh can't overlap. Each one applies what it read, and none is skipped for a newer one:
+    /// it returns only once its own read, begun after the call, is on screen, so a Show link is never decided on an
+    /// older listing (Reality Checker, #207). A read that follows applies after it, so the newest listing stays.
+    /// `isLoading` stays on from the first reload asked until the last one queued has applied, with no gap between
+    /// them, so a spinner, and the folder pickers' starts keyed on it, don't flicker off and on (Reality Checker, #207).
     func reload() async {
         isLoading = true
-        defer { isLoading = false }
+        await reads.run { await self.read() }
+        isLoading = reads.pending > 0
+    }
+
+    private func read() async {
         let (store, otherStore) = (store, otherStore)
         let found: (shows: [ShowSummary], folders: [StemFolderSummary], name: String?, missing: DestinationKind?, other: String?,
                     alone: [ShowTake]?, note: String?)

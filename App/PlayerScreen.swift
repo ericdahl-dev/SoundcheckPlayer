@@ -69,6 +69,10 @@ struct PlayerScreen: View {
     @Environment(\.appearanceMode) private var mode
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isPresented) private var isPushed
+    @Environment(ShowLinkCenter.self) private var linkCenter: ShowLinkCenter?
+
+    /// A Show link's banner is showing over the rows above the transport (`linkBanner`).
+    private var linkBannerShown: Bool { linkCenter?.line != nil }
 
     private var flow: StartFlow { routing.flow }
     private var isCurrent: Bool { player.takeFolder == content.folder }
@@ -134,16 +138,22 @@ struct PlayerScreen: View {
             #endif
         }
         .sheet(item: $sheet) { sheet in
-            switch sheet {
-            case .settings: SettingsSheet(routing: routing)
-            case .mixer:
-                MixerSheetView(routing: routing, sheet: mixerSheet, channels: { self.sheet = .channels })
-            case .channels:
-                ChannelsSheet(content: content, lanes: lanes, status: isCurrent ? player.status : nil,
-                              edit: editChannels.map { edit in { self.sheet = nil; edit() } })
-            case .markers: MarkersSheet(markers: content.markers, player: player, isCurrent: isCurrent)
+            Group {
+                switch sheet {
+                case .settings: SettingsSheet(routing: routing)
+                case .mixer:
+                    MixerSheetView(routing: routing, sheet: mixerSheet, channels: { self.sheet = .channels })
+                case .channels:
+                    ChannelsSheet(content: content, lanes: lanes, status: isCurrent ? player.status : nil,
+                                  edit: editChannels.map { edit in { self.sheet = nil; edit() } })
+                case .markers: MarkersSheet(markers: content.markers, player: player, isCurrent: isCurrent)
+                }
             }
+            .showLinkMessageInSheet()
         }
+        .countsAsOpen(sheet != nil)
+        // While this screen shows, a Show link offers its Show in the banner and never moves the screen (decision 1).
+        .countsAsOpenWhileShown()
     }
 
     // MARK: - Layouts
@@ -159,13 +169,27 @@ struct PlayerScreen: View {
             .padding(.horizontal, 16)
             meters
             VStack(spacing: 10) {
-                if !content.markers.isEmpty {
-                    MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame)
+                // The Markers, the progress line, the clock and the Take line: the room the link's banner may cover.
+                VStack(spacing: 10) {
+                    if !content.markers.isEmpty {
+                        if linkBannerShown {
+                            // Its place, empty while the banner shows (`linkBanner`).
+                            Color.clear.frame(height: 44).accessibilityHidden(true)
+                        } else {
+                            MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame)
+                        }
+                    }
+                    MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 10,
+                                   covered: linkBannerShown)
+                        .padding(.horizontal, 16)
+                        .coveredByLinkBanner(linkBannerShown)
+                    clockRow(size: 44).coveredByLinkBanner(linkBannerShown)
+                    contextRow.padding(.horizontal, 16).coveredByLinkBanner(linkBannerShown)
                 }
-                MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 10)
-                    .padding(.horizontal, 16)
-                clockRow(size: 44)
-                contextRow.padding(.horizontal, 16)
+                .overlay(alignment: .bottom) { linkBanner.frame(maxWidth: 560).padding(.horizontal, 16) }
+                // While the banner shows, over the transport's circles, which draw outside the row's frame. Otherwise in
+                // its usual place, so the transport takes its taps as before.
+                .zIndex(linkBannerShown ? 1 : 0)
                 TransportRow(player: player, isCurrent: isCurrent, isReading: isReading,
                              jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
                     .frame(maxWidth: 560)
@@ -192,16 +216,27 @@ struct PlayerScreen: View {
                     meters
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(content.title).font(.headline).lineLimit(1)
-                        clockText(size: 22)
+                    // The title and clock, the progress line and the Markers: the room the link's banner may cover.
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(content.title).font(.headline).lineLimit(1)
+                            clockText(size: 22)
+                        }
+                        .coveredByLinkBanner(linkBannerShown)
+                        MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 8,
+                                       covered: linkBannerShown)
+                            .coveredByLinkBanner(linkBannerShown)
+                        // While the banner shows, the Markers' place is empty (`linkBanner`); it is flexible either way.
+                        if !content.markers.isEmpty, !linkBannerShown {
+                            MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame, vertical: true)
+                        } else {
+                            Spacer(minLength: 0)
+                        }
                     }
-                    MarkerProgress(content: content, player: player, isCurrent: isCurrent, scrubFrame: $scrubFrame, overhang: 8)
-                    if !content.markers.isEmpty {
-                        MarkerStrip(markers: content.markers, player: player, isCurrent: isCurrent, scrubFrame: scrubFrame, vertical: true)
-                    } else {
-                        Spacer(minLength: 0)
-                    }
+                    // Fills the column, so no row content peeks out at the banner's corner.
+                    .overlay(alignment: .bottom) { linkBanner.frame(maxWidth: .infinity) }
+                    // While the banner shows, over the transport's circles, which draw outside the column's frame.
+                    .zIndex(linkBannerShown ? 1 : 0)
                     TransportColumn(player: player, isCurrent: isCurrent, isReading: isReading,
                                     jumps: TransportRules.markerJumps(markerCount: content.markers.count, isLoaded: isCurrent), play: play)
                 }
@@ -210,6 +245,33 @@ struct PlayerScreen: View {
             }
             .padding(.horizontal, 8)
         }
+    }
+
+    /// The Show link's message, on the player: pinned just above the transport controls, drawn over what is there and
+    /// taking no layout height, so the meters keep theirs (Eric, 2026-12-20, option A). It covers the Markers, the
+    /// progress line, the clock and the Take line while it shows. VoiceOver reads it before the transport.
+    ///
+    /// It is an overlay on the stack of those rows, which ends just above the transport (in landscape, the part of the
+    /// 216 pt column above it). An overlay never changes the size of what it is on, and that stack's height comes from
+    /// its rows alone, so the banner can't take height from the meters. The overlay offers the banner that stack's size;
+    /// the banner takes its natural height when it fits and otherwise fits the offer, its action laid out first and its
+    /// text taking what is left: whole when it fits, cut only as the last resort (`ShowLinkMessageView.messageText`),
+    /// so it never grows past that stack and Close and the action stay on screen without scrolling. The 8 pt under it
+    /// is padding, inside what the overlay offers, not an offset. No measured heights: an earlier version measured
+    /// the stack and scrolled the banner, and at the largest text sizes the action ended three scroll pages down, out
+    /// of reach (Simulator, #206).
+    ///
+    /// The rows it covers are invisible, keeping their size, and hidden from VoiceOver, while it shows (Eric, 2026-12-21).
+    ///
+    /// While it shows, the Markers' strip is taken out and its place left empty, the same size. The strip is a scroll
+    /// view, and in the Simulator (#206, 3bd859e) the parts of the banner drawn over it took no taps: "Show its Takes" on
+    /// a landscape iPhone at the largest size, and Close in portrait. With nothing under the banner but plain rows, every
+    /// part of it takes taps. The strip scrolls back to the current Marker when it returns.
+    private var linkBanner: some View {
+        ShowLinkMessageView(maxLines: 3)
+            // Clear of the transport circles, which draw outside TransportRow's frame.
+            .padding(.bottom, 8)
+            .accessibilitySortPriority(1)
     }
 
     // MARK: - Pieces
@@ -715,6 +777,10 @@ private struct MarkerStrip: View {
             .onChange(of: here) { _, index in
                 if let index { withAnimation { reader.scrollTo(index, anchor: vertical ? .top : .leading) } }
             }
+            // It is taken out while a Show link's banner shows: back, it starts at the current Marker.
+            .onAppear {
+                if let here { reader.scrollTo(here, anchor: vertical ? .top : .leading) }
+            }
         }
     }
 }
@@ -730,6 +796,9 @@ private struct MarkerProgress: View {
     /// How far the 44 pt touch area reaches past the 14 pt line into the stack's spacing above and below, so the line
     /// takes no more room than its spacing allows.
     var overhang: CGFloat = 0
+    /// A Show link's banner covers the line (`PlayerScreen.linkBanner`). The line then takes no touches, so a drag
+    /// under way never ends; covering it drops the drag, so the clock follows playback again.
+    var covered = false
     @State private var touch: PlayheadScrub.Touch?
     /// The Marker a drag has snapped to, for the haptic.
     @State private var snapped: Int?
@@ -780,10 +849,16 @@ private struct MarkerProgress: View {
         #if os(iOS)
         .sensoryFeedback(.impact(weight: .light), trigger: snapped) { _, new in new != nil }
         #endif
+        .onChange(of: covered) { _, covered in
+            guard covered else { return }
+            touch = nil
+            scrubFrame = nil
+            snapped = nil
+        }
     }
 
     private func moved(from start: CGFloat, to x: CGFloat, width: CGFloat) {
-        guard isCurrent else { return }
+        guard isCurrent, !covered else { return }
         var now = touch ?? PlayheadScrub.Touch(startX: start)
         now.move(to: x)
         touch = now
@@ -798,7 +873,7 @@ private struct MarkerProgress: View {
             scrubFrame = nil
             snapped = nil
         }
-        guard isCurrent else { return }
+        guard isCurrent, !covered else { return }
         let target = (touch ?? PlayheadScrub.Touch(startX: start)).release(at: x, width: width, length: length, markers: markers)
         player.jump(toFrame: target.frame)
     }
@@ -1194,5 +1269,13 @@ struct MiniPlayerBar: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 4)
         }
+    }
+}
+
+private extension View {
+    /// A row under the Show link's banner: invisible but the same size, so nothing moves and the meters keep their
+    /// height, out of VoiceOver's order and untappable, while the banner shows.
+    func coveredByLinkBanner(_ shown: Bool) -> some View {
+        opacity(shown ? 0 : 1).allowsHitTesting(!shown).accessibilityHidden(shown)
     }
 }

@@ -39,6 +39,11 @@ targets:
         product: StemFolder
       - package: SoundcheckKit
         product: MixerSwitch
+      # ShowRecorder's Show links (sp-crosslink): read and matched here, and gated by ShowRecorderLinkAvailability.
+      - package: SoundcheckKit
+        product: ShowLink
+      - package: SoundcheckKit
+        product: Availability
       - package: SoundcheckKit
         product: ShowTakes
       - package: SoundcheckKit
