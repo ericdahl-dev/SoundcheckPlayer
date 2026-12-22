@@ -29,8 +29,9 @@ public final class StartFlow {
     @ObservationIgnored private var loaded: StartStep?
     /// The notice of what's loaded is the hand-set list with no Mixer set up (#9).
     @ObservationIgnored private var loadedByHand = false
-    /// What's loaded was started with Play without switching, which holds until something else starts (#166).
-    @ObservationIgnored private var loadedDeclined = false
+    /// The Mixer set up when what's loaded started, and whether a switch was pending then (#166, #167).
+    @ObservationIgnored private var loadedHost: String?
+    @ObservationIgnored private var loadedSwitched = false
 
     public init(session: SwitchSession) {
         self.session = session
@@ -69,16 +70,19 @@ public final class StartFlow {
         }
     }
 
-    /// Play on what's loaded and paused (#166, #167). With a Mixer set up, no switch pending and Play without switching
-    /// not chosen for it, goes through `play` again (read, ask, switch), so a Restore or a Mixer set up since it
-    /// loaded is offered the switch. Otherwise `resume` at once, sending nothing. `resume` goes on from the position.
-    public func playAgain(_ folder: URL, stems: [[Int]], outputs: Int? = nil, previewMixing: Bool = false,
+    /// Play on what's loaded and paused (#166, #167). With no switch pending, goes through `play` again (read, ask,
+    /// switch) only when something changed since it started: a Mixer set up since (#167), a Restore since (#166), or
+    /// it started on the own speaker (#214). Otherwise `resume` at once, sending nothing, so Play without switching
+    /// holds for the rest of that play. `resume` goes on from the position.
+    public func playAgain(_ folder: URL, stems: [[Int]], outputs: Int? = nil,
                           resume: @escaping @MainActor () -> Void) async {
-        guard session.host != nil, session.pending == nil, !loadedDeclined else {
+        var ownSpeaker = false
+        if case .playing(_, let notice)? = loaded { ownSpeaker = notice == SwitchWording.ownSpeaker }
+        guard session.pending == nil, session.host != loadedHost || loadedSwitched || ownSpeaker else {
             resume()
             return
         }
-        await play(folder, stems: stems, outputs: outputs, previewMixing: previewMixing, start: resume)
+        await play(folder, stems: stems, outputs: outputs, start: resume)
     }
 
     /// Switches the inputs asked about, then plays, saying so when the Mixer doesn't confirm the switch.
@@ -103,7 +107,6 @@ public final class StartFlow {
         guard let asking else { return }
         self.asking = nil
         begin(asking.folder, notice: nil, asking.start)
-        loadedDeclined = true
     }
 
     /// Back to what's loaded, starting nothing.
@@ -124,7 +127,8 @@ public final class StartFlow {
     private func begin(_ folder: URL, notice: String?, byHand: Bool = false, _ start: @MainActor () -> Void) {
         start()
         loadedByHand = byHand
-        loadedDeclined = false
+        loadedHost = session.host
+        loadedSwitched = session.pending != nil
         step = .playing(folder, notice: notice)
         loaded = step
     }
