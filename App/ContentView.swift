@@ -596,6 +596,8 @@ struct MixerForm: View {
 /// The Mixer's address and Find Mixers, as sections of a form.
 struct MixerAddressSections: View {
     @Bindable var routing: MixerRouting
+    /// For Find mixers' retry: the Local Network prompt makes the scene inactive (#216).
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
                 Section(MixerRouting.addressHeading) {
@@ -611,6 +613,10 @@ struct MixerAddressSections: View {
                     Button("On the XR18's own Wi-Fi? Use \(MixerRouting.xr18WiFi)") { routing.address = MixerRouting.xr18WiFi }
                     Button(routing.isSearching ? "Finding mixers…" : "Find mixers") { Task { await routing.findMixers() } }
                         .disabled(routing.isSearching)
+                        .onAppear { routing.front.update(isFront: scenePhase == .active) }
+                        // A search waiting for the app to come back to the front ends without its retry.
+                        .onDisappear { routing.front.cancelWaiting() }
+                        .onChange(of: scenePhase) { _, phase in routing.front.update(isFront: phase == .active) }
                     ForEach(routing.found, id: \.host) { mixer in
                         Button("\(mixer.identity.networkName) (\(mixer.identity.model)) at \(mixer.host)") { routing.address = mixer.host }
                     }
