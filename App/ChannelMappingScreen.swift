@@ -8,6 +8,9 @@ struct ChannelMappingScreen: View {
     let library: ShowsLibrary
     /// The open interface's outputs; nil with none, so only channels past 32 are flagged.
     let outputCount: Int?
+    /// True while this folder is the loaded item (playing, paused or finished): it keeps the mapping it was loaded
+    /// with until another Take or folder is played, so the screen says so (#129).
+    let isLoaded: Bool
     @State private var mapping: StemMapping?
     @State private var channelCounts: [String: Int] = [:]
     @Environment(\.dismiss) private var dismiss
@@ -30,11 +33,10 @@ struct ChannelMappingScreen: View {
                                 flagged: Set(collisions.keys).union(mapping.channelsPastOutputs))
                         }
                     } footer: {
-                        // How the first guess was made, so a file on another number than its own isn't a surprise (UX-25).
-                        Text("A file numbered 5 plays on channel 5, a stereo file on two side by side. When the numbers are "
-                             + "track numbers, the files go in order from channel 1. Tap a file to change its channels. "
-                             + (outputCount.map { "Checked against the interface's \($0) outputs." }
-                                ?? "No interface needed: pick channels 1 to \(ChannelRules.defaultChannelLimit) now, and plug in at the gig."))
+                        VStack(alignment: .leading, spacing: 8) {
+                            if isLoaded { Text("This folder keeps its old channels until you play another Take or folder.") }
+                            guessNote
+                        }
                     }
                     Section {
                         Button("Reset to automatic") { change { await library.resetToAutomatic(folder) } }
@@ -47,6 +49,14 @@ struct ChannelMappingScreen: View {
             .toolbar { Button("Done") { dismiss() } }
             .task { await reload() }
         }
+    }
+
+    private var guessNote: some View {
+        // How the first guess was made, so a file on another number than its own isn't a surprise (UX-25).
+        Text("A file numbered 5 plays on channel 5, a stereo file on two side by side. When the numbers are "
+             + "track numbers, the files go in order from channel 1. Tap a file to change its channels. "
+             + (outputCount.map { "Checked against the interface's \($0) outputs." }
+                ?? "No interface needed: pick channels 1 to \(ChannelRules.defaultChannelLimit) now, and plug in at the gig."))
     }
 
     private func row(_ assignment: ChannelAssignment, in mapping: StemMapping, flagged: Set<Int>) -> some View {
