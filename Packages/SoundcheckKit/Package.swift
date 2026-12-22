@@ -11,6 +11,7 @@ let package = Package(
     products: [
         .library(name: "Playback", targets: ["Playback"]),
         .library(name: "StemFolder", targets: ["StemFolder"]),
+        .library(name: "Availability", targets: ["Availability"]),
         .library(name: "MixerSwitch", targets: ["MixerSwitch"]),
         .library(name: "HandSet", targets: ["HandSet"]),
         .library(name: "ShowTakes", targets: ["ShowTakes"]),
@@ -30,10 +31,14 @@ let package = Package(
         // is tested anywhere, with no device or mixer.
         .target(name: "StemFolder"),
         .testTarget(name: "StemFolderTests", dependencies: ["StemFolder"]),
+        // How widely a feature that ships hidden is offered (Debug, Debug + TestFlight, everyone), and whether this is a
+        // TestFlight build. Pure, so it builds and is tested anywhere.
+        .target(name: "Availability"),
+        .testTarget(name: "AvailabilityTests", dependencies: ["Availability"]),
         // Switching the Mixer's inputs to USB and back, confirmed by reading the Mixer again (#8; UX review,
         // 2026-12-02: a Restore that never reached the Mixer used to look done).
         // MixerLink needs Apple's Network framework, so on Linux these build empty and their tests run in macOS CI.
-        .target(name: "MixerSwitch", dependencies: ["HandSet", .product(name: "MixerLink", package: "ShowKit", condition: .when(platforms: apple))]),
+        .target(name: "MixerSwitch", dependencies: ["Availability", "HandSet", .product(name: "MixerLink", package: "ShowKit", condition: .when(platforms: apple))]),
         .testTarget(name: "MixerSwitchTests",
                     dependencies: ["MixerSwitch", .product(name: "MixerLink", package: "ShowKit", condition: .when(platforms: apple))]),
         // Which USB returns the operator sets by hand with no Mixer Link (#9): one rule for the start notice and the
