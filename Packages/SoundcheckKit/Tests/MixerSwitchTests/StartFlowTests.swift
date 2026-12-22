@@ -382,5 +382,51 @@ struct StartFlowTests {
         #expect(flow.step == loaded)
         #expect(await mixer.written.isEmpty)
     }
+
+    @Test("Play without switching on one Take doesn't carry over: a Restore after switching the next one asks again (#166)")
+    func playAgainDeclinedThenNewPlay() async {
+        let mixer = FakeMixer(onPreamps)
+        let session = SwitchSession(host: "fake", store: MemoryStore(), pause: .zero) { _ in mixer }
+        let flow = StartFlow(session: session)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        flow.playWithoutSwitching()
+        await flow.play(take2, stems: [[1, 2, 3, 4]], start: player.start(take2))
+        await flow.switchAndPlay()
+        _ = await session.restore()
+
+        let resumed = FakePlayer()
+        await flow.playAgain(take2, stems: [[1, 2, 3, 4]], resume: resumed.start(take2))
+        #expect(flow.step == .asking(take2, oneToFour))
+        #expect(resumed.started.isEmpty)
+    }
+
+    @Test("With nothing changed since Play, Play again resumes at once and doesn't read the Mixer",
+          arguments: [true, false])
+    func playAgainNothingChanged(answers: Bool) async {
+        // Not answering: "Mixer not found". Answering, with the inputs already on USB: nothing to switch.
+        let mixer = FakeMixer(oneToFour)
+        await mixer.set(answers: answers)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1, 2]], start: player.start(take1))
+        let step = flow.step
+        let traffic = await mixer.traffic
+
+        let resumed = FakePlayer()
+        await flow.playAgain(take1, stems: [[1, 2]], resume: resumed.start(take1))
+        #expect(resumed.started == [take1])
+        #expect(flow.step == step)
+        #expect(await mixer.traffic == traffic)
+    }
+
+    @Test("Played on the own speaker, Play again on the interface is offered the switch (#214)")
+    func playAgainAfterOwnSpeaker() async {
+        let flow = makeFlow(FakeMixer(onPreamps))
+        await flow.play(take1, stems: [[1, 2, 3, 4]], outputs: 2, start: player.start(take1))
+
+        let resumed = FakePlayer()
+        await flow.playAgain(take1, stems: [[1, 2, 3, 4]], outputs: 18, resume: resumed.start(take1))
+        #expect(flow.step == .asking(take1, oneToFour))
+        #expect(resumed.started.isEmpty)
+    }
 }
 #endif
