@@ -102,7 +102,8 @@ struct ContentView: View {
                     }
                     .refreshable { await library.reload() }
                 } else if let name = library.unreachableFolder {
-                    // A folder was chosen but its Drive is unplugged or still mounting: say so, not the welcome (#209).
+                    // A folder was chosen but can't be opened: a Drive unplugged or still mounting, or the folder moved or
+                    // deleted. Say so, not the welcome (#209).
                     ScrollView { unreachable(name).frame(maxWidth: .infinity) }
                 } else {
                     // The whole welcome when it fits; scrolling, not cut short, on a landscape iPhone (UX-38).
@@ -294,8 +295,8 @@ struct ContentView: View {
     /// reads the folder once more after it's plugged in.
     private func unreachable(_ name: String) -> some View {
         VStack(spacing: 16) {
-            Image(systemName: "externaldrive.badge.questionmark").font(.system(size: 48)).foregroundStyle(.tint)
-            Text("Can't reach \"\(name)\". Plug in the Drive, or choose another folder.")
+            Image(systemName: "folder.badge.questionmark").font(.system(size: 48)).foregroundStyle(.tint)
+            Text("Can't reach \"\(name)\". If it's on a Drive, plug it in and try again, or choose another folder.")
                 .multilineTextAlignment(.center)
             Button("Try again") { Task { await library.reload() } }.buttonStyle(.borderedProminent)
             Button("Choose another folder") { choose(.main) }

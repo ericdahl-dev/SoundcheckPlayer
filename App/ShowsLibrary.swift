@@ -24,8 +24,8 @@ final class ShowsLibrary {
     /// What to say when the folder gives nothing to play; nil when it does.
     private(set) var emptyNote: String?
     private(set) var folderName: String?
-    /// The remembered folder's name when it was chosen but can't be reached now: its Drive unplugged or still mounting
-    /// (#209). Nil when it can be read, or when none was chosen.
+    /// The remembered folder's name when it was chosen but can't be opened: a Drive unplugged or still mounting, or the
+    /// folder moved or deleted (#209). Nil when it can be read, or when none was chosen.
     private(set) var unreachableFolder: String?
     private(set) var problem: String?
     private(set) var isLoading = false
