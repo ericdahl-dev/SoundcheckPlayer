@@ -1236,11 +1236,14 @@ private struct MixerSheetView: View {
 }
 
 /// The bar at the foot of the Take and folder lists (#67): what's loaded, playing or paused, with Play/Pause; a tap
-/// goes back to its player screen.
+/// goes back to its player screen. Play on a paused item goes through the start flow as on the player screen (#222).
 struct MiniPlayerBar: View {
     let player: Player
     let routing: MixerRouting
     @Environment(\.appearanceMode) private var mode
+    /// This bar's Play is reading or asking, so its dialog shows the question. Lists under a pushed screen keep their
+    /// bar, so the others leave it alone.
+    @State private var asking = false
 
     var body: some View {
         if player.nowPlaying.shows(loaded: player.takeFolder), let content = player.nowPlaying.content {
@@ -1265,7 +1268,7 @@ struct MiniPlayerBar: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(content.title), \(line)")
                 .accessibilityHint("Opens the player")
-                Button { player.togglePause() } label: {
+                Button { play(content) } label: {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(tones.primary)
@@ -1273,6 +1276,7 @@ struct MiniPlayerBar: View {
                         .background(tones.quietFill, in: Circle())
                 }
                 .buttonStyle(.plain)
+                .disabled(routing.flow.step == .reading(content.folder))
                 .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
             }
             .padding(.leading, 14)
@@ -1281,6 +1285,27 @@ struct MiniPlayerBar: View {
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
             .padding(.horizontal, 16)
             .padding(.bottom, 4)
+            .modifier(StartDialog(flow: routing.flow, isActive: asking))
+            .onChange(of: routing.flow.step) { _, step in
+                if case .asking? = step {} else if case .reading? = step {} else { asking = false }
+            }
+        }
+    }
+
+    /// Pause, or a resume, at once. After a Restore or a Mixer set up since Play, the switch is offered first (#222).
+    private func play(_ content: PlayerContent) {
+        let flow = routing.flow
+        guard !player.isPlaying, flow.playAgainReads else {
+            player.togglePause()
+            return
+        }
+        asking = true
+        let player = player
+        Task {
+            await flow.playAgain(content.folder, stems: content.stems.map(\.usbChannels), outputs: player.outputsBeforePlay()) {
+                if player.takeFolder == content.folder, !player.isPlaying { player.togglePause() }
+            }
+            if case .asking? = flow.step {} else { asking = false }
         }
     }
 }

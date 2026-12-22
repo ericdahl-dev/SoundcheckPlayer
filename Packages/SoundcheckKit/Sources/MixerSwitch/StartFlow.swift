@@ -76,13 +76,19 @@ public final class StartFlow {
     /// holds for the rest of that play. `resume` goes on from the position.
     public func playAgain(_ folder: URL, stems: [[Int]], outputs: Int? = nil,
                           resume: @escaping @MainActor () -> Void) async {
-        var ownSpeaker = false
-        if case .playing(_, let notice)? = loaded { ownSpeaker = notice == SwitchWording.ownSpeaker }
-        guard session.pending == nil, session.host != loadedHost || loadedSwitched || ownSpeaker else {
+        guard playAgainReads else {
             resume()
             return
         }
         await play(folder, stems: stems, outputs: outputs, start: resume)
+    }
+
+    /// Whether `playAgain` reads the Mixer, and so may ask, rather than resuming at once. The mini player checks it
+    /// so a plain resume stays instant (#222). Not observed: read it when Play is tapped.
+    public var playAgainReads: Bool {
+        var ownSpeaker = false
+        if case .playing(_, let notice)? = loaded { ownSpeaker = notice == SwitchWording.ownSpeaker }
+        return session.pending == nil && (session.host != loadedHost || loadedSwitched || ownSpeaker)
     }
 
     /// Switches the inputs asked about, then plays, saying so when the Mixer doesn't confirm the switch.
