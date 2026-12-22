@@ -87,6 +87,13 @@ public enum ShowLinkWording {
         "Couldn't find \"\(displayName(name))\" in \(folder.map(displayName) ?? "this folder")."
     }
 
+    /// The "not found" line in fewer words, for the player's banner when the full line doesn't fit whole: in a
+    /// landscape iPhone SE's narrow column the full line needs 4 lines and there is room for 3 (Simulator, #206). It
+    /// keeps the Show and the folder; the full line stays the VoiceOver label.
+    public static func notFoundShort(name: String, folder: String?) -> String {
+        "No \"\(displayName(name))\" in \(folder.map(displayName) ?? "this folder")."
+    }
+
     /// The banner's line while something plays or is open.
     public static func sent(name: String) -> String {
         "ShowRecorder sent \"\(displayName(name))\"."
@@ -111,16 +118,33 @@ public enum ShowLinkWording {
         "To open \"\(displayName(name))\", choose the folder it's in."
     }
 
-    /// The button for a "not found" note's next step. `missingDrive` says which Copy the folder lacks.
-    public static func nextStep(_ step: ShowLinkNextStep, missingDrive: Bool) -> String {
+    /// The button for a "not found" note's next step. `missingDrive` says which Copy the folder lacks. `short` is for
+    /// the player's banner in a landscape iPhone's narrow column, where the full "Also use ShowRecorder's ... folder"
+    /// took three lines and left the note's own line too little room: there it is one line, and the full wording stays
+    /// its VoiceOver label.
+    public static func nextStep(_ step: ShowLinkNextStep, missingDrive: Bool, short: Bool = false) -> String {
+        let copy = missingDrive ? "Drive" : "Device"
         switch step {
-        case .changeFolder, .chooseShowRecorderFolder: "Change folder"
-        case .chooseOtherCopy: "Also use ShowRecorder's \(missingDrive ? "Drive" : "Device") folder"
+        case .changeFolder, .chooseShowRecorderFolder: return "Change folder"
+        case .chooseOtherCopy: return short ? "Add \(copy) folder" : "Also use ShowRecorder's \(copy) folder"
         }
     }
 
     /// The banner's action.
     public static let showItsTakes = "Show its Takes"
+
+    /// The button when ShowRecorder is installed.
+    public static let openShowRecorder = "Open ShowRecorder"
+
+    /// The button when it isn't (iOS only).
+    public static let getShowRecorder = "Get ShowRecorder"
+
+    /// Under the button while SoundcheckPlayer plays, when it is off: ShowRecorder in front could interrupt the
+    /// soundcheck's audio (decision 2). Says what to do rather than only that it is off (Eric's review, 2026-12-20).
+    public static let pauseToOpen = "Pause to open ShowRecorder"
+
+    /// Under the button when ShowRecorder's App Store page couldn't load. There is no web fallback (ob2, 2026-12-20).
+    public static let storeFailed = "Couldn't open the App Store. Check your internet connection and try again."
 
     /// A Show's Take list opened from a link, for a Show that has left the folder since.
     public static let gone = "That Show isn't in this folder now."

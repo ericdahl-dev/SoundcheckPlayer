@@ -31,6 +31,14 @@ struct ContentView: View {
     @State private var stackID = 0
     @State private var openSheets = OpenSheets()
     @State private var linkCenter = ShowLinkCenter()
+    /// A "not found" note is showing, with its own ShowRecorder button.
+    private var notFoundShown: Bool {
+        if case .notFound? = linkCenter.message { true } else { false }
+    }
+    /// The "not found" note's own button is "Also use ShowRecorder's ... folder".
+    private var offersOtherCopy: Bool {
+        if case .notFound(_, .chooseOtherCopy)? = linkCenter.message { true } else { false }
+    }
     /// The newest Show link, and a count that moves with each one so only the newest is handled.
     @State private var pendingLink: ShowLinkRequest?
     @State private var linkSerial = 0
@@ -76,13 +84,19 @@ struct ContentView: View {
                                 }
                             }
                         } else if !library.shows.isEmpty {
-                            Section("ShowRecorder Shows") {
+                            Section {
                                 ForEach(library.shows) { show in
                                     NavigationLink(show.name, value: ShowRoute(name: show.name))
                                 }
+                            } header: {
+                                Text("ShowRecorder Shows")
+                            } footer: {
+                                // The "not found" banner above has its own; one at a time (Eric, 2026-12-21).
+                                if !notFoundShown { ShowRecorderButton(player: player) }
                             }
                         }
-                        if let missing = library.missingCopy {
+                        // The banner above offers the same button; one at a time, as with the footer. Back on Close.
+                        if let missing = library.missingCopy, !offersOtherCopy {
                             OtherCopyFolderSection(library: library, missing: missing) { choose(.otherCopy) }
                         }
                     }
@@ -126,7 +140,7 @@ struct ContentView: View {
             // On each list, with the Show link's message; the player screen has both in its alert slot (#36, #67).
             .safeAreaInset(edge: .top) {
                 VStack(spacing: 8) {
-                    ShowLinkMessageView()
+                    ShowLinkMessageView(player: player)
                     RestoreBanner(routing: routing, player: player)
                 }
                 .padding(.horizontal)
@@ -266,6 +280,8 @@ struct ContentView: View {
             // After the button, so VoiceOver reads it right after "Choose folder".
             Text(Self.folderPickerHint)
                 .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
+            // Below the picker's hint, which stays right after "Choose folder" (Eric's review, 2026-12-20).
+            ShowRecorderButton(player: player).font(.footnote)
         }
         .padding(24)
         .frame(maxWidth: 520)
@@ -349,7 +365,7 @@ struct TakeList: View {
         .navigationTitle(show)
         .safeAreaInset(edge: .top) {
             VStack(spacing: 8) {
-                ShowLinkMessageView()
+                ShowLinkMessageView(player: player)
                 RestoreBanner(routing: routing, player: player)
             }
             .padding(.horizontal)

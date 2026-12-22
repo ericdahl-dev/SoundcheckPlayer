@@ -216,13 +216,13 @@ The sound has to be audio Eric has the right to publish. The fixture Takes or a 
 |---|---|---|
 | Analytics or crash-reporting SDKs | None. The only packages are SoundcheckKit and ShowKit, and ShowKit has no dependencies. | `project.yml`, `Packages/SoundcheckKit/Package.swift`, ShowKit `Package.swift` |
 | ShowKit's Telemetry module | Linked, because MixerLink depends on it, but never started. Nothing in the app creates a `Telemetry`, adds a sink or makes an install ID. | No match for "Telemetry" in `App/` or `Packages/`; ShowKit `Sources/Telemetry/Telemetry.swift` |
-| Internet requests | None. No `URLSession` and no web address in the app code. | search of `App/`, `Packages/` |
+| Internet requests | None from the app's own code: no `URLSession`, no web address. The one request is Apple's store sheet for "Get ShowRecorder" (see Purchases). | search of `App/`, `Packages/` |
 | Network use | UDP to the mixer on the local network only: OSC on port 10024 to the address the operator sets, and "Find mixers" asks each address on the current network. The Mac `network.server` entitlement only lets the app read the mixers' replies to Find mixers; it opens no listening service. | `App/MixerRouting.swift` (`xAirPort`, `findMixers`), `NSLocalNetworkUsageDescription` in `project.yml` |
-| Identifiers | None. `UIDevice` is read only to choose the words "On My iPad" or "On My iPhone". | `App/ContentView.swift:111`, `App/OtherCopyFolderSection.swift:42` |
+| Identifiers | None. `UIDevice` is read only to choose the words "On My iPad" or "On My iPhone". | `App/ContentView.swift` (`showRecorderHint`, the welcome screen), `App/ShowLinkViews.swift` (`ShowLinkMessageView.showRecorderHint`, a Show link's note), `App/OtherCopyFolderSection.swift` (`footer`) |
 | Stored on the device | The chosen folders (bookmarks), the mixer's address, a pending Restore, the appearance, the Mac's output and saved channels. All in UserDefaults; none leaves the device. | `App/ShowsLibrary.swift`, `App/MixerRouting.swift`, `App/AppearanceStyle.swift`, `App/MacOutputs.swift`, `StemFolder/ChannelMapping.swift` |
 | Written to the user's files | `SoundcheckPlayer.json` in a folder of Stems. | ADR 0001 |
 | Linked to identity, or used for tracking | Nothing is collected, so no to both. | |
-| Purchases | No purchases. The planned "Get ShowRecorder" button (iOS) shows ShowRecorder's App Store page in Apple's own `SKStoreProductViewController`: a tap only, and Apple's sheet makes Apple's requests, not the app. The app sends nothing, so the label stays "Data Not Collected". This changes if #26 adds a purchase. | the cross-link design note; `App/` once the button lands |
+| Purchases | No purchases. The "Get ShowRecorder" button (iOS only, shown when ShowRecorder isn't installed) shows ShowRecorder's App Store page in Apple's own `SKStoreProductViewController`: a tap only, and Apple's sheet makes Apple's requests, not the app. The app sends nothing, so the label stays "Data Not Collected". This changes if #26 adds a purchase. | the cross-link design note; `App/ShowRecorderButton.swift` |
 
 What this does not cover, and what I could not tell:
 

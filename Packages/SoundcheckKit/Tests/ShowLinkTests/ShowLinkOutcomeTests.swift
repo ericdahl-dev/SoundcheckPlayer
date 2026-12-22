@@ -185,6 +185,18 @@ struct ShowLinkWordingTests {
         #expect(ShowLinkWording.nextStep(step, missingDrive: missingDrive) == title)
     }
 
+    @Test("The next step's short buttons, one line on a landscape iPhone's player column", arguments: [
+        (ShowLinkNextStep.changeFolder, false, "Change folder"),
+        (ShowLinkNextStep.chooseShowRecorderFolder, false, "Change folder"),
+        (ShowLinkNextStep.chooseOtherCopy, true, "Add Drive folder"),
+        (ShowLinkNextStep.chooseOtherCopy, false, "Add Device folder"),
+    ])
+    func nextStepShort(step: ShowLinkNextStep, missingDrive: Bool, title: String) {
+        #expect(ShowLinkWording.nextStep(step, missingDrive: missingDrive, short: true) == title)
+        // Short enough for one line at Large in the column's action row (about 204 pt wide): at most 18 characters.
+        #expect(title.count <= 18)
+    }
+
     @Test("Not found names the Show and the folder")
     func notFound() {
         #expect(ShowLinkWording.notFound(name: "2026-12-19 Show", folder: "Shows")
@@ -195,6 +207,18 @@ struct ShowLinkWordingTests {
     func notFoundNoFolder() {
         #expect(ShowLinkWording.notFound(name: "2026-12-19 Show", folder: nil)
                 == "Couldn't find \"2026-12-19 Show\" in this folder.")
+    }
+
+    @Test("Not found has a shorter line for the player's narrow column that keeps the Show and the folder")
+    func notFoundShort() {
+        #expect(ShowLinkWording.notFoundShort(name: "Nope", folder: "ShowRecorder Drive")
+                == "No \"Nope\" in ShowRecorder Drive.")
+        #expect(ShowLinkWording.notFoundShort(name: "2026-12-19 Show", folder: nil) == "No \"2026-12-19 Show\" in this folder.")
+        // Shorter than the full line, which stays the VoiceOver label.
+        #expect(ShowLinkWording.notFoundShort(name: "Nope", folder: "ShowRecorder Drive").count
+                < ShowLinkWording.notFound(name: "Nope", folder: "ShowRecorder Drive").count)
+        // The name and folder are cleaned as everywhere else.
+        #expect(ShowLinkWording.notFoundShort(name: "a\u{202E}b", folder: "F\u{200B}") == "No \"ab\" in F.")
     }
 
     @Test("The banner says which Show ShowRecorder sent, with an action to show its Takes")
@@ -238,7 +262,8 @@ struct ShowLinkWordingTests {
 
     @Test("No line has an em dash or a curly quote", arguments: [
         ShowLinkWording.malformed, ShowLinkWording.waitingForFolder(name: "A"),
-        ShowLinkWording.nextStep(.chooseOtherCopy, missingDrive: true), ShowLinkWording.nextStep(.changeFolder, missingDrive: false), ShowLinkWording.notFound(name: "A", folder: "B"), ShowLinkWording.sent(name: "A"),
+        ShowLinkWording.nextStep(.chooseOtherCopy, missingDrive: true), ShowLinkWording.nextStep(.chooseOtherCopy, missingDrive: false, short: true), ShowLinkWording.nextStep(.changeFolder, missingDrive: false), ShowLinkWording.notFound(name: "A", folder: "B"),
+        ShowLinkWording.notFoundShort(name: "A", folder: "B"), ShowLinkWording.sent(name: "A"),
         ShowLinkWording.showItsTakes, ShowLinkWording.gone, ShowLinkWording.showRecorderHint(onMac: true, onPad: false),
         ShowLinkWording.showRecorderHint(onMac: false, onPad: false),
     ])
