@@ -472,7 +472,16 @@ struct PlayerScreen: View {
     }
 
     private func play() {
-        if isCurrent {
+        if isCurrent, !player.isPlaying {
+            // Paused: after a Restore, or with a Mixer set up since it loaded, the switch is offered again (#166,
+            // #167). The read awaits the network, so it resumes only if still paused.
+            let player = player
+            Task {
+                await flow.playAgain(content.folder, stems: content.stems.map(\.usbChannels), outputs: player.outputsBeforePlay()) {
+                    if !player.isPlaying { player.togglePause() }
+                }
+            }
+        } else if isCurrent {
             player.togglePause()
         } else {
             player.asked(for: content)

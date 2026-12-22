@@ -29,6 +29,8 @@ public final class StartFlow {
     @ObservationIgnored private var loaded: StartStep?
     /// The notice of what's loaded is the hand-set list with no Mixer set up (#9).
     @ObservationIgnored private var loadedByHand = false
+    /// What's loaded was started with Play without switching, which holds until something else starts (#166).
+    @ObservationIgnored private var loadedDeclined = false
 
     public init(session: SwitchSession) {
         self.session = session
@@ -67,6 +69,18 @@ public final class StartFlow {
         }
     }
 
+    /// Play on what's loaded and paused (#166, #167). With a Mixer set up, no switch pending and Play without switching
+    /// not chosen for it, goes through `play` again (read, ask, switch), so a Restore or a Mixer set up since it
+    /// loaded is offered the switch. Otherwise `resume` at once, sending nothing. `resume` goes on from the position.
+    public func playAgain(_ folder: URL, stems: [[Int]], outputs: Int? = nil, previewMixing: Bool = false,
+                          resume: @escaping @MainActor () -> Void) async {
+        guard session.host != nil, session.pending == nil, !loadedDeclined else {
+            resume()
+            return
+        }
+        await play(folder, stems: stems, outputs: outputs, previewMixing: previewMixing, start: resume)
+    }
+
     /// Switches the inputs asked about, then plays, saying so when the Mixer doesn't confirm the switch.
     public func switchAndPlay() async {
         guard let asking, let host = session.host else { return }
@@ -89,6 +103,7 @@ public final class StartFlow {
         guard let asking else { return }
         self.asking = nil
         begin(asking.folder, notice: nil, asking.start)
+        loadedDeclined = true
     }
 
     /// Back to what's loaded, starting nothing.
@@ -109,6 +124,7 @@ public final class StartFlow {
     private func begin(_ folder: URL, notice: String?, byHand: Bool = false, _ start: @MainActor () -> Void) {
         start()
         loadedByHand = byHand
+        loadedDeclined = false
         step = .playing(folder, notice: notice)
         loaded = step
     }
