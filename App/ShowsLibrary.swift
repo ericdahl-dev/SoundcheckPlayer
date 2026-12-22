@@ -24,6 +24,9 @@ final class ShowsLibrary {
     /// What to say when the folder gives nothing to play; nil when it does.
     private(set) var emptyNote: String?
     private(set) var folderName: String?
+    /// The remembered folder's name when it was chosen but can't be reached now: its Drive unplugged or still mounting
+    /// (#209). Nil when it can be read, or when none was chosen.
+    private(set) var unreachableFolder: String?
     private(set) var problem: String?
     private(set) var isLoading = false
     /// The ShowRecorder Copy the folder lacks, for the optional second folder (#46): nil when it holds both Copies, or
@@ -85,9 +88,14 @@ final class ShowsLibrary {
     private func read() async {
         let (store, otherStore) = (store, otherStore)
         let found: (shows: [ShowSummary], folders: [StemFolderSummary], name: String?, missing: DestinationKind?, other: String?,
-                    alone: [ShowTake]?, note: String?)
+                    alone: [ShowTake]?, note: String?, unreachable: String?)
             = await Task.detached {
-                guard let access = store.beginAccess() else { return ([], [], nil, nil, nil, nil, nil) }
+                guard let access = store.beginAccess() else {
+                    // Asked only here, so a folder that opens isn't looked up twice on a slow Drive.
+                    var unreachable: String?
+                    if case .unavailable(.notConnected(let name)) = store.status() { unreachable = name }
+                    return ([], [], nil, nil, nil, nil, nil, unreachable)
+                }
                 let other = otherStore.beginAccess()
                 defer { access.end(); other?.end() }
                 let missing = ShowRecorderFolder(picked: access.folder).missingCopy
@@ -96,7 +104,7 @@ final class ShowsLibrary {
                 let stems = StemFolderScan.stemFolders(in: access.folder)
                 let name = access.folder.lastPathComponent
                 return (folder.shows(), stems, name, missing, otherName,
-                        folder.aloneTakes(), folder.emptyNote(named: name, hasStems: !stems.isEmpty))
+                        folder.aloneTakes(), folder.emptyNote(named: name, hasStems: !stems.isEmpty), nil)
             }.value
         shows = found.shows
         stemFolders = found.folders
@@ -105,6 +113,7 @@ final class ShowsLibrary {
         folderName = found.name
         missingCopy = found.missing
         otherFolderName = found.other
+        unreachableFolder = found.unreachable
     }
 
     /// The Takes of `show`, each opened from the Copy best to play (one without Gaps when there is one, #5), with the
