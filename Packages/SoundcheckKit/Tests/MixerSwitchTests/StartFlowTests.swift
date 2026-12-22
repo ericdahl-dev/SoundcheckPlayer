@@ -307,7 +307,6 @@ struct StartFlowTests {
         #expect(session.pending == nil)
         #expect(await mixer.state == onPreamps)
 
-        #expect(flow.playAgainReads, "the mini player asks only when Play again would read (#222)")
         let resumed = FakePlayer()
         await flow.playAgain(take1, stems: [[1, 2, 3, 4]], resume: resumed.start(take1))
         #expect(flow.step == .asking(take1, oneToFour))
@@ -316,7 +315,6 @@ struct StartFlowTests {
         #expect(resumed.started.count == 1)
         #expect(session.pending != nil)
         #expect(player.started == [take1], "resumed, not started again from the top")
-        #expect(!flow.playAgainReads, "switched again: the next Play resumes without asking (#222)")
     }
 
     @Test("A Mixer set up after the item loaded is offered the switch on the next Play (#167)")
@@ -328,7 +326,6 @@ struct StartFlowTests {
         #expect(await mixer.traffic == 0)
         session.host = "fake"
 
-        #expect(flow.playAgainReads, "the mini player asks only when Play again would read (#222)")
         let resumed = FakePlayer()
         await flow.playAgain(take1, stems: [[1, 2, 3, 4]], resume: resumed.start(take1))
         #expect(flow.step == .asking(take1, oneToFour))
@@ -343,7 +340,6 @@ struct StartFlowTests {
         await flow.switchAndPlay()
         let traffic = await mixer.traffic
 
-        #expect(!flow.playAgainReads, "the mini player asks only when Play again would read (#222)")
         let resumed = FakePlayer()
         await flow.playAgain(take1, stems: [[1, 2, 3, 4]], resume: resumed.start(take1))
         #expect(resumed.started.count == 1)
@@ -359,7 +355,6 @@ struct StartFlowTests {
         flow.playWithoutSwitching()
         let traffic = await mixer.traffic
 
-        #expect(!flow.playAgainReads, "the mini player asks only when Play again would read (#222)")
         let resumed = FakePlayer()
         await flow.playAgain(take1, stems: [[1, 2, 3, 4]], resume: resumed.start(take1))
         await flow.playAgain(take1, stems: [[1, 2, 3, 4]], resume: resumed.start(take1))
@@ -380,7 +375,6 @@ struct StartFlowTests {
         let loaded = flow.step
         session.host = "fake"
 
-        #expect(flow.playAgainReads, "the mini player asks only when Play again would read (#222)")
         let resumed = FakePlayer()
         await flow.playAgain(take1, stems: [[1, 2, 3, 4]], resume: resumed.start(take1))
         flow.cancel()
@@ -400,7 +394,6 @@ struct StartFlowTests {
         await flow.switchAndPlay()
         _ = await session.restore()
 
-        #expect(flow.playAgainReads, "the mini player asks only when Play again would read (#222)")
         let resumed = FakePlayer()
         await flow.playAgain(take2, stems: [[1, 2, 3, 4]], resume: resumed.start(take2))
         #expect(flow.step == .asking(take2, oneToFour))
@@ -418,7 +411,6 @@ struct StartFlowTests {
         let step = flow.step
         let traffic = await mixer.traffic
 
-        #expect(!flow.playAgainReads, "the mini player asks only when Play again would read (#222)")
         let resumed = FakePlayer()
         await flow.playAgain(take1, stems: [[1, 2]], resume: resumed.start(take1))
         #expect(resumed.started == [take1])
@@ -431,7 +423,6 @@ struct StartFlowTests {
         let flow = makeFlow(FakeMixer(onPreamps))
         await flow.play(take1, stems: [[1, 2, 3, 4]], outputs: 2, start: player.start(take1))
 
-        #expect(flow.playAgainReads, "the mini player asks only when Play again would read (#222)")
         let resumed = FakePlayer()
         await flow.playAgain(take1, stems: [[1, 2, 3, 4]], outputs: 18, resume: resumed.start(take1))
         #expect(flow.step == .asking(take1, oneToFour))

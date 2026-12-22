@@ -152,6 +152,8 @@ struct ContentView: View {
                 }
             }
         }
+        // The one switch question (#32), for Play on a player screen and on the mini player (#222).
+        .modifier(StartDialog(flow: routing.flow))
         .id(stackID)
         .task { await library.reload() }
         .environment(openSheets)
@@ -459,11 +461,9 @@ struct StemFolderView: View {
     }
 }
 
-/// Asks before switching the Mixer's inputs to USB, the same for a Take and a folder of Stems (#32). `isActive` false
-/// leaves the question to another screen: the mini player asks only for its own Play (#222).
+/// Asks before switching the Mixer's inputs to USB, the same for a Take and a folder of Stems (#32).
 struct StartDialog: ViewModifier {
     let flow: StartFlow
-    var isActive = true
 
     private var change: USBReturnRouting? {
         if case .asking(_, let change) = flow.step { change } else { nil }
@@ -472,7 +472,7 @@ struct StartDialog: ViewModifier {
     func body(content: Content) -> some View {
         content.confirmationDialog(
             change.map(SwitchWording.question) ?? "",
-            isPresented: Binding(get: { isActive && change != nil }, set: { if !$0 { flow.cancel() } }),
+            isPresented: Binding(get: { change != nil }, set: { if !$0 { flow.cancel() } }),
             titleVisibility: .visible
         ) {
             Button("Switch and play") { Task { await flow.switchAndPlay() } }

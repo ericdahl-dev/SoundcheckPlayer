@@ -118,7 +118,6 @@ struct PlayerScreen: View {
                 portrait
             }
         }
-        .modifier(StartDialog(flow: flow))
         .navigationTitle(content.title)
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
@@ -1241,9 +1240,6 @@ struct MiniPlayerBar: View {
     let player: Player
     let routing: MixerRouting
     @Environment(\.appearanceMode) private var mode
-    /// This bar's Play is reading or asking, so its dialog shows the question. Lists under a pushed screen keep their
-    /// bar, so the others leave it alone.
-    @State private var asking = false
 
     var body: some View {
         if player.nowPlaying.shows(loaded: player.takeFolder), let content = player.nowPlaying.content {
@@ -1285,27 +1281,21 @@ struct MiniPlayerBar: View {
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
             .padding(.horizontal, 16)
             .padding(.bottom, 4)
-            .modifier(StartDialog(flow: routing.flow, isActive: asking))
-            .onChange(of: routing.flow.step) { _, step in
-                if case .asking? = step {} else if case .reading? = step {} else { asking = false }
-            }
         }
     }
 
-    /// Pause, or a resume, at once. After a Restore or a Mixer set up since Play, the switch is offered first (#222).
+    /// As the player screen's Play: Pause at once; Play on the paused item through the start flow, which resumes at
+    /// once unless a Restore or a Mixer set up since Play means offering the switch first (#222).
     private func play(_ content: PlayerContent) {
-        let flow = routing.flow
-        guard !player.isPlaying, flow.playAgainReads else {
+        guard !player.isPlaying else {
             player.togglePause()
             return
         }
-        asking = true
-        let player = player
+        let (player, flow) = (player, routing.flow)
         Task {
             await flow.playAgain(content.folder, stems: content.stems.map(\.usbChannels), outputs: player.outputsBeforePlay()) {
                 if player.takeFolder == content.folder, !player.isPlaying { player.togglePause() }
             }
-            if case .asking? = flow.step {} else { asking = false }
         }
     }
 }
