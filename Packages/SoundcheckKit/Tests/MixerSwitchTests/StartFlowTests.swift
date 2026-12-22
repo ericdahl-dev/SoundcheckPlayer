@@ -292,5 +292,95 @@ struct StartFlowTests {
         #expect(player.started == [take1])
         #expect(flow.step == .playing(take1, notice: nil))
     }
+
+    // MARK: Play again on what's loaded (#166, #167)
+
+    @Test("After Restore, Play on the paused Take reads and asks again, and resumes nothing until answered (#166)")
+    func playAgainAfterRestore() async {
+        let mixer = FakeMixer(onPreamps)
+        let session = SwitchSession(host: "fake", store: MemoryStore(), pause: .zero) { _ in mixer }
+        let flow = StartFlow(session: session)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        await flow.switchAndPlay()
+        #expect(session.pending != nil)
+        _ = await session.restore()
+        #expect(session.pending == nil)
+        #expect(await mixer.state == onPreamps)
+
+        let resumed = FakePlayer()
+        await flow.playAgain(take1, stems: [[1, 2, 3, 4]], resume: resumed.start(take1))
+        #expect(flow.step == .asking(take1, oneToFour))
+        #expect(resumed.started.count == 0)
+        await flow.switchAndPlay()
+        #expect(resumed.started.count == 1)
+        #expect(session.pending != nil)
+        #expect(player.started == [take1], "resumed, not started again from the top")
+    }
+
+    @Test("A Mixer set up after the item loaded is offered the switch on the next Play (#167)")
+    func playAgainAfterSetUp() async {
+        let mixer = FakeMixer(onPreamps)
+        let session = SwitchSession(host: nil, store: MemoryStore(), pause: .zero) { _ in mixer }
+        let flow = StartFlow(session: session)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        #expect(await mixer.traffic == 0)
+        session.host = "fake"
+
+        let resumed = FakePlayer()
+        await flow.playAgain(take1, stems: [[1, 2, 3, 4]], resume: resumed.start(take1))
+        #expect(flow.step == .asking(take1, oneToFour))
+        #expect(resumed.started.count == 0)
+    }
+
+    @Test("While a switch is pending, Play again resumes at once and sends nothing (#166)")
+    func playAgainWhilePending() async {
+        let mixer = FakeMixer(onPreamps)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        await flow.switchAndPlay()
+        let traffic = await mixer.traffic
+
+        let resumed = FakePlayer()
+        await flow.playAgain(take1, stems: [[1, 2, 3, 4]], resume: resumed.start(take1))
+        #expect(resumed.started.count == 1)
+        #expect(flow.step == .playing(take1, notice: nil))
+        #expect(await mixer.traffic == traffic)
+    }
+
+    @Test("After Play without switching, Play again resumes at once for the rest of that play, and asks for a new one")
+    func playAgainAfterDeclined() async {
+        let mixer = FakeMixer(onPreamps)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        flow.playWithoutSwitching()
+        let traffic = await mixer.traffic
+
+        let resumed = FakePlayer()
+        await flow.playAgain(take1, stems: [[1, 2, 3, 4]], resume: resumed.start(take1))
+        await flow.playAgain(take1, stems: [[1, 2, 3, 4]], resume: resumed.start(take1))
+        #expect(resumed.started.count == 2)
+        #expect(await mixer.traffic == traffic)
+        #expect(flow.step == .playing(take1, notice: nil))
+
+        await flow.play(take2, stems: [[1, 2, 3, 4]], start: player.start(take2))
+        #expect(flow.step == .asking(take2, oneToFour), "a new play asks again")
+    }
+
+    @Test("Cancel at the question asked again resumes nothing and stays with what's loaded (#166)")
+    func playAgainCancel() async {
+        let mixer = FakeMixer(onPreamps)
+        let session = SwitchSession(host: nil, store: MemoryStore(), pause: .zero) { _ in mixer }
+        let flow = StartFlow(session: session)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        let loaded = flow.step
+        session.host = "fake"
+
+        let resumed = FakePlayer()
+        await flow.playAgain(take1, stems: [[1, 2, 3, 4]], resume: resumed.start(take1))
+        flow.cancel()
+        #expect(resumed.started.count == 0)
+        #expect(flow.step == loaded)
+        #expect(await mixer.written.isEmpty)
+    }
 }
 #endif
