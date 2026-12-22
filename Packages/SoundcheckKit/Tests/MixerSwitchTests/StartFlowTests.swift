@@ -120,6 +120,28 @@ struct StartFlowTests {
         #expect(await mixer.state == onPreamps)
     }
 
+    @Test("The own-speaker notice goes once what's loaded plays to more than 2 outputs, and stays otherwise (#214)")
+    func ownSpeakerThenInterface() async {
+        let mixer = FakeMixer(onPreamps)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], outputs: 2, start: player.start(take1))
+        #expect(flow.switchNotice(for: take1) == SwitchWording.ownSpeaker, "the outputs aren't passed")
+        #expect(flow.switchNotice(for: take1, outputs: nil) == SwitchWording.ownSpeaker, "not known")
+        #expect(flow.switchNotice(for: take1, outputs: 2) == SwitchWording.ownSpeaker, "still the own speaker")
+        #expect(flow.switchNotice(for: take1, outputs: 18) == nil, "Output changed to the XR18 while playing")
+        #expect(flow.switchNotice(for: take2, outputs: 2) == nil, "another Take")
+        #expect(await mixer.traffic == 0)
+    }
+
+    @Test("Other notices stay whatever the outputs, since only the own-speaker one depends on them (#214)")
+    func otherNoticeIgnoresOutputs() async {
+        let mixer = FakeMixer(onPreamps)
+        await mixer.set(answers: false)
+        let flow = makeFlow(mixer)
+        await flow.play(take1, stems: [[1]], outputs: 18, start: player.start(take1))
+        #expect(flow.switchNotice(for: take1, outputs: 18) == "Mixer not found. Playing without switching inputs.")
+    }
+
     @Test("Past 2 outputs, or with the outputs not known yet, Play still asks first, exactly as before (#164)",
           arguments: [3, 18, nil] as [Int?])
     func pastOwnSpeaker(outputs: Int?) async {

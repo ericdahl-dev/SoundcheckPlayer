@@ -98,9 +98,11 @@ public final class StartFlow {
 
     /// What `folder`'s player screen says under its chips once it plays (#124): the Mixer wasn't found, didn't confirm
     /// the switch, or wasn't switched and why. Nil with nothing to say, for another Take or folder, and with no Mixer
-    /// set up: that list of returns to set by hand is the Mixer sheet's, behind its chip (#65).
-    public func switchNotice(for folder: URL) -> String? {
+    /// set up: that list of returns to set by hand is the Mixer sheet's, behind its chip (#65). `outputs` is what
+    /// `folder` plays to now: past 2, the own-speaker notice from Play no longer holds, as Output changed (#214).
+    public func switchNotice(for folder: URL, outputs: Int? = nil) -> String? {
         guard case .playing(folder, let notice) = step, !loadedByHand else { return nil }
+        if notice == SwitchWording.ownSpeaker, let outputs, !HandSetReturns.isOwnSpeaker(outputs: outputs) { return nil }
         return notice
     }
 

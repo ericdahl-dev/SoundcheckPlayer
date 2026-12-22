@@ -107,7 +107,7 @@ struct PlayerScreen: View {
             unplayableChannels: current ? lanes.filter { $0.kind == .unplayable }.count : 0,
             stemCount: content.stems.count,
             switchUnconfirmed: routing.pending?.hasUnconfirmedUSB ?? false,
-            notice: flow.switchNotice(for: content.folder))
+            notice: flow.switchNotice(for: content.folder, outputs: current ? snapshot.output?.channelCount : nil))
     }
 
     var body: some View {
