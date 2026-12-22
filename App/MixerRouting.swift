@@ -28,6 +28,8 @@ final class MixerRouting {
     let flow: StartFlow
     private(set) var found: [FoundMixer] = []
     private(set) var isSearching = false
+    /// Whether the app is at the front, for Find mixers' retry after the Local Network prompt (#216).
+    let front = FindMixersFront()
     /// How the last switch or restore went.
     private(set) var message: String?
     /// How the last Find mixers went, kept apart from switch results.
@@ -203,7 +205,11 @@ final class MixerRouting {
         defer { isSearching = false }
         // The X32's port is asked only where its switch is offered (#104).
         let ports = Self.switchesX32 ? [Self.xAirPort, Self.x32Port] : [Self.xAirPort]
-        found = await MixerScanner.scan(hosts: network.hosts, ports: ports)
+        // An empty first search retries once, since the Local Network prompt loses its replies (#216).
+        found = await FindMixersRetry.search(
+            store: .standard, front: front,
+            pause: { try? await Task.sleep(for: FindMixersRetry.pause) },
+            scan: { await MixerScanner.scan(hosts: network.hosts, ports: ports) }).found
         let nobody = Self.switchesX32 ? "No mixer answered on this network." : "No X-Air mixer answered on this network."
         searchMessage = found.isEmpty ? nobody : nil
     }
