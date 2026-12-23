@@ -121,7 +121,7 @@ export default function Home() {
               <div className="span-5 stack-6">
                 <h2 id="record-h">First, record the show</h2>
                 <p className="t-lead">
-                  ShowRecorder records every channel of the show on an iPhone or iPad, each on its own track. Play
+                  ShowRecorder, from the maker of SoundcheckPlayer, records every channel of the show on an iPhone or iPad, each on its own track. Play
                   the Take back with SoundcheckPlayer, or bring Stems from your DAW.
                 </p>
                 <a className="link" href={showRecorderLink("/", "home-section")}>
