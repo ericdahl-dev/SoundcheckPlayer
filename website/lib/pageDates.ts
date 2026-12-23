@@ -9,7 +9,7 @@ export type PageDate = { lastModified: string; sources: string[]; fingerprint: s
 
 export const PAGE_DATES: Record<string, PageDate> = {
   "/": {
-    lastModified: "2026-12-12",
+    lastModified: "2026-12-23",
     sources: [
       "app/page.tsx",
       "components/BetaSignup.tsx",
@@ -18,7 +18,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/questions.ts",
       "lib/screenshots.ts",
     ],
-    fingerprint: "791122f1778eb518",
+    fingerprint: "ef223ddaf52a732e",
   },
   "/privacy": {
     lastModified: "2026-12-03",

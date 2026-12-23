@@ -110,7 +110,14 @@ describe("the landing page", () => {
   it("tags every link to showrecorder.app", () => {
     const sr = hrefs.filter((h) => h.includes("showrecorder.app"));
     expect(sr.length).toBeGreaterThan(0);
-    for (const h of sr) expect(h).toMatch(/\?utm_source=soundcheckplayer&utm_campaign=landing$/);
+    for (const h of sr) expect(h).toMatch(/\?utm_source=soundcheckplayer&utm_campaign=(landing|home-section)$/);
+  });
+
+  it("has a ShowRecorder section with its own tagged button and a screenshot", () => {
+    const section = html.match(/<section[^>]*id="record"[\s\S]*?<\/section>/)?.[0] ?? "";
+    expect(section).toMatch(/<h2[^>]*>First, record the show</);
+    expect(section).toMatch(/href="https:\/\/showrecorder\.app\/\?utm_source=soundcheckplayer&(amp;)?utm_campaign=home-section"/);
+    expect(section).toMatch(/<img[^>]*alt="ShowRecorder on iPhone/);
   });
 
   it("has privacy and support in the footer", () => {
@@ -143,7 +150,7 @@ describe("the landing page", () => {
     expect(srcs.length).toBeGreaterThan(0);
     for (const s of srcs) {
       expect(s).toMatch(
-        /^\/images\/(ipad|iphone|folder-picker)-[a-z0-9-]+-dark\.jpg$|^\/images\/app-icon-256\.png$/,
+        /^\/images\/(ipad|iphone|folder-picker|showrecorder)-[a-z0-9-]+-dark\.jpg$|^\/images\/app-icon-256\.png$/,
       );
       expect(existsSync(path.join(ROOT, "public", s))).toBe(true);
     }

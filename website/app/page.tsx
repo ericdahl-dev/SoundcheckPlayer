@@ -4,7 +4,7 @@ import { Arrow, SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SITE_BETA_LIST, SITE_CHAT, SITE_VISITS } from "@/lib/privacy";
 import { questions } from "@/lib/questions";
-import { GUIDE_SHOTS, SHOTS } from "@/lib/screenshots";
+import { GUIDE_SHOTS, SHOTS, type Shot } from "@/lib/screenshots";
 import { AUDIO_FORMATS, betaCta, showRecorderLink } from "@/lib/site";
 import { homeFaqJsonLd, jsonLdText, softwareApplicationJsonLd, websiteJsonLd } from "@/lib/structuredData";
 
@@ -21,6 +21,15 @@ const ctaTrack = { "data-track": "join_beta_clicked", "data-track-destination": 
    moments: liquid-type, on the statement "Mix the band without the band."
    Every claim on this page was checked against the app's code at v0.12.0 (App/ and Packages/). Hardware: the app has
    been run on a real XR18, from an iPhone and from a Mac, and on nothing else. */
+
+// ShowRecorder's own iPhone frame, copied from ShowRecorder's website/public/images/iphone-dark-01-recording.jpg
+// (600 x 1303). It is kept out of SHOTS: those are SoundcheckPlayer's, and the page's structured data lists them.
+const RECORDING_SHOT: Shot = {
+  dark: "/images/showrecorder-recording-dark.jpg",
+  width: 600,
+  height: 1303,
+  alt: "ShowRecorder on iPhone recording Show 6:21, Take 06: a meter for each of 18 USB channels from Kick to Clk, with the time, a Stop button and a Marker button.",
+};
 
 export default function Home() {
   const faq = questions();
@@ -101,6 +110,28 @@ export default function Home() {
                 </a>
                 .
               </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ShowRecorder (split-text-left): first, record the show. Where the Stems come from. */}
+        <section className="section" id="record" aria-labelledby="record-h">
+          <div className="wrap">
+            <div className="grid grid--top">
+              <div className="span-5 stack-6">
+                <h2 id="record-h">First, record the show</h2>
+                <p className="t-lead">
+                  ShowRecorder records every channel of the show on an iPhone or iPad, each on its own track. Play
+                  the Take back with SoundcheckPlayer.
+                </p>
+                <a className="btn btn--secondary" href={showRecorderLink("/", "home-section")}>
+                  See ShowRecorder
+                  <Arrow />
+                </a>
+              </div>
+              <div className="frame frame--split frame--shot span-6 start-7">
+                <Screenshot shot={RECORDING_SHOT} />
+              </div>
             </div>
           </div>
         </section>
