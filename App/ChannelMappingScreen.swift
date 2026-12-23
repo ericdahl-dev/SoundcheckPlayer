@@ -32,11 +32,10 @@ struct ChannelMappingScreen: View {
                             row(assignment, in: mapping,
                                 flagged: Set(collisions.keys).union(mapping.channelsPastOutputs))
                         }
+                    } header: {
+                        if isLoaded { Text("This folder keeps its old channels until you play another Take or folder.").textCase(nil) }
                     } footer: {
-                        VStack(alignment: .leading, spacing: 8) {
-                            if isLoaded { Text("This folder keeps its old channels until you play another Take or folder.") }
-                            guessNote
-                        }
+                        guessNote
                     }
                     Section {
                         Button("Reset to automatic") { change { await library.resetToAutomatic(folder) } }
