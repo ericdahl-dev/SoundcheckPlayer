@@ -452,7 +452,8 @@ struct StemFolderView: View {
     var body: some View {
         PlayerScreen(content: content, player: player, routing: routing, start: { play() }, editChannels: { showingChannels = true })
             .sheet(isPresented: $showingChannels, onDismiss: { Task { assignments = await library.assignments(for: folder) } }) {
-                ChannelMappingScreen(folder: folder, library: library, outputCount: player.snapshot.output?.channelCount)
+                ChannelMappingScreen(folder: folder, library: library, outputCount: player.snapshot.output?.channelCount,
+                                     isLoaded: player.takeFolder == folder.folder)
                     .showLinkMessageInSheet()
             }
             .countsAsOpen(showingChannels)
