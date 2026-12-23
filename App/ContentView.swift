@@ -296,10 +296,10 @@ struct ContentView: View {
     private func unreachable(_ name: String) -> some View {
         VStack(spacing: 16) {
             Image(systemName: "folder.badge.questionmark").font(.system(size: 48)).foregroundStyle(.tint)
-            Text("Can't reach \"\(name)\". If it's on a Drive, plug it in and try again, or choose another folder.")
+            Text("Can't reach \"\(name)\". If it's on a Drive, plug it in and try again, or choose a folder.")
                 .multilineTextAlignment(.center)
             Button("Try again") { Task { await library.reload() } }.buttonStyle(.borderedProminent)
-            Button("Choose another folder") { choose(.main) }
+            Button("Choose folder") { choose(.main) }
         }
         .padding(24)
         .frame(maxWidth: 520)
