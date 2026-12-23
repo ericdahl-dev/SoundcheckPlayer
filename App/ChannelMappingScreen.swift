@@ -47,6 +47,7 @@ struct ChannelMappingScreen: View {
             .toolbar { Button("Done") { dismiss() } }
             .task { await reload() }
         }
+        .macListSheetSize()
     }
 
     private func row(_ assignment: ChannelAssignment, in mapping: StemMapping, flagged: Set<Int>) -> some View {
