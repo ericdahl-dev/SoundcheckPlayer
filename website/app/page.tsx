@@ -28,7 +28,7 @@ const RECORDING_SHOT: Shot = {
   dark: "/images/showrecorder-recording-dark.jpg",
   width: 600,
   height: 1303,
-  alt: "ShowRecorder on iPhone recording Show 6:21, Take 06: a meter for each of 18 USB channels from Kick to Clk, with the time, a Stop button and a Marker button.",
+  alt: "ShowRecorder on iPhone recording Take 06, 6:21 into the show: a meter for each of 18 USB channels from Kick to Clk, with the time, a Stop button and a Marker button.",
 };
 
 export default function Home() {
@@ -122,11 +122,10 @@ export default function Home() {
                 <h2 id="record-h">First, record the show</h2>
                 <p className="t-lead">
                   ShowRecorder records every channel of the show on an iPhone or iPad, each on its own track. Play
-                  the Take back with SoundcheckPlayer.
+                  the Take back with SoundcheckPlayer, or bring Stems from your DAW.
                 </p>
-                <a className="btn btn--secondary" href={showRecorderLink("/", "home-section")}>
+                <a className="link" href={showRecorderLink("/", "home-section")}>
                   See ShowRecorder
-                  <Arrow />
                 </a>
               </div>
               <div className="frame frame--split frame--shot span-6 start-7">
