@@ -22,7 +22,7 @@ public enum SwitchWording {
             + "nothing plays on, and takes USB instead of its input \(restore)"
     }
 
-    /// Why an X32 or M32 wasn't switched, said before the list of USB returns to set by hand.
+    /// Why an X32 or M32 wasn't switched, the whole notice (#162).
     public static let blocksNotOffered =
         "This mixer is an X32 or M32, and this app doesn't switch its inputs yet, so nothing was switched."
 
