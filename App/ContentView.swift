@@ -101,6 +101,10 @@ struct ContentView: View {
                         }
                     }
                     .refreshable { await library.reload() }
+                } else if let name = library.unreachableFolder {
+                    // A folder was chosen but can't be opened: a Drive unplugged or still mounting, or the folder moved or
+                    // deleted. Say so, not the welcome (#209).
+                    ScrollView { unreachable(name).frame(maxWidth: .infinity) }
                 } else {
                     // The whole welcome when it fits; scrolling, not cut short, on a landscape iPhone (UX-38).
                     ViewThatFits(in: .vertical) {
@@ -282,6 +286,20 @@ struct ContentView: View {
                 .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.secondary)
             // Below the picker's hint, which stays right after "Choose folder" (Eric's review, 2026-12-20).
             ShowRecorderButton(player: player).font(.footnote)
+        }
+        .padding(24)
+        .frame(maxWidth: 520)
+    }
+
+    /// The first screen when the chosen folder can't be reached (#209). Nothing watches for the Drive, so "Try again"
+    /// reads the folder once more after it's plugged in.
+    private func unreachable(_ name: String) -> some View {
+        VStack(spacing: 16) {
+            Image(systemName: "folder.badge.questionmark").font(.system(size: 48)).foregroundStyle(.tint)
+            Text("Can't reach \"\(name)\". If it's on a Drive, plug it in and try again, or choose a folder.")
+                .multilineTextAlignment(.center)
+            Button("Try again") { Task { await library.reload() } }.buttonStyle(.borderedProminent)
+            Button("Choose folder") { choose(.main) }
         }
         .padding(24)
         .frame(maxWidth: 520)
