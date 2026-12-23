@@ -156,6 +156,8 @@ struct ContentView: View {
                 }
             }
         }
+        // The one switch question (#32), for Play on a player screen and on the mini player (#222).
+        .modifier(StartDialog(flow: routing.flow))
         .id(stackID)
         .task { await library.reload() }
         .environment(openSheets)

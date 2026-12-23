@@ -133,6 +133,7 @@ struct DebugPreviewScreen: View {
                 Text("No Take in \(DebugPreview.takeFolder?.path ?? "the preview folder").")
             }
         }
+        .modifier(StartDialog(flow: routing.flow))
         .appearanceRoot()
         .task {
             DebugPreview.turnIfAsked()

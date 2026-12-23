@@ -118,7 +118,6 @@ struct PlayerScreen: View {
                 portrait
             }
         }
-        .modifier(StartDialog(flow: flow))
         .navigationTitle(content.title)
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
@@ -1236,7 +1235,7 @@ private struct MixerSheetView: View {
 }
 
 /// The bar at the foot of the Take and folder lists (#67): what's loaded, playing or paused, with Play/Pause; a tap
-/// goes back to its player screen.
+/// goes back to its player screen. Play on a paused item goes through the start flow as on the player screen (#222).
 struct MiniPlayerBar: View {
     let player: Player
     let routing: MixerRouting
@@ -1265,7 +1264,7 @@ struct MiniPlayerBar: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(content.title), \(line)")
                 .accessibilityHint("Opens the player")
-                Button { player.togglePause() } label: {
+                Button { play(content) } label: {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(tones.primary)
@@ -1273,6 +1272,7 @@ struct MiniPlayerBar: View {
                         .background(tones.quietFill, in: Circle())
                 }
                 .buttonStyle(.plain)
+                .disabled(routing.flow.step == .reading(content.folder))
                 .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
             }
             .padding(.leading, 14)
@@ -1281,6 +1281,21 @@ struct MiniPlayerBar: View {
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
             .padding(.horizontal, 16)
             .padding(.bottom, 4)
+        }
+    }
+
+    /// As the player screen's Play: Pause at once; Play on the paused item through the start flow, which resumes at
+    /// once unless a Restore or a Mixer set up since Play means offering the switch first (#222).
+    private func play(_ content: PlayerContent) {
+        guard !player.isPlaying else {
+            player.togglePause()
+            return
+        }
+        let (player, flow) = (player, routing.flow)
+        Task {
+            await flow.playAgain(content.folder, stems: content.stems.map(\.usbChannels), outputs: player.outputsBeforePlay()) {
+                if player.takeFolder == content.folder, !player.isPlaying { player.togglePause() }
+            }
         }
     }
 }
