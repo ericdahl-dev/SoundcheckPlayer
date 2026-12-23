@@ -33,7 +33,7 @@ struct ChannelMappingScreen: View {
                                 flagged: Set(collisions.keys).union(mapping.channelsPastOutputs))
                         }
                     } header: {
-                        if isLoaded { Text("This folder keeps its old channels until you play another Take or folder.").textCase(nil) }
+                        if isLoaded { Text("This folder keeps its old channels until you play another Take or folder.").textCase(nil).fixedSize(horizontal: false, vertical: true) }
                     } footer: {
                         guessNote
                     }
@@ -56,6 +56,7 @@ struct ChannelMappingScreen: View {
              + "track numbers, the files go in order from channel 1. Tap a file to change its channels. "
              + (outputCount.map { "Checked against the interface's \($0) outputs." }
                 ?? "No interface needed: pick channels 1 to \(ChannelRules.defaultChannelLimit) now, and plug in at the gig."))
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func row(_ assignment: ChannelAssignment, in mapping: StemMapping, flagged: Set<Int>) -> some View {
