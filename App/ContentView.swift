@@ -101,6 +101,10 @@ struct ContentView: View {
                         }
                     }
                     .refreshable { await library.reload() }
+                } else if let name = library.unreachableFolder {
+                    // A folder was chosen but can't be opened: a Drive unplugged or still mounting, or the folder moved or
+                    // deleted. Say so, not the welcome (#209).
+                    ScrollView { unreachable(name).frame(maxWidth: .infinity) }
                 } else {
                     // The whole welcome when it fits; scrolling, not cut short, on a landscape iPhone (UX-38).
                     ViewThatFits(in: .vertical) {
@@ -289,6 +293,20 @@ struct ContentView: View {
         .frame(maxWidth: 520)
     }
 
+    /// The first screen when the chosen folder can't be reached (#209). Nothing watches for the Drive, so "Try again"
+    /// reads the folder once more after it's plugged in.
+    private func unreachable(_ name: String) -> some View {
+        VStack(spacing: 16) {
+            Image(systemName: "folder.badge.questionmark").font(.system(size: 48)).foregroundStyle(.tint)
+            Text("Can't reach \"\(name)\". If it's on a Drive, plug it in and try again, or choose a folder.")
+                .multilineTextAlignment(.center)
+            Button("Try again") { Task { await library.reload() } }.buttonStyle(.borderedProminent)
+            Button("Choose folder") { choose(.main) }
+        }
+        .padding(24)
+        .frame(maxWidth: 520)
+    }
+
     /// How to use the folder picker on this platform.
     private static var folderPickerHint: String {
         #if os(macOS)
@@ -436,7 +454,8 @@ struct StemFolderView: View {
     var body: some View {
         PlayerScreen(content: content, player: player, routing: routing, start: { play() }, editChannels: { showingChannels = true })
             .sheet(isPresented: $showingChannels, onDismiss: { Task { assignments = await library.assignments(for: folder) } }) {
-                ChannelMappingScreen(folder: folder, library: library, outputCount: player.snapshot.output?.channelCount)
+                ChannelMappingScreen(folder: folder, library: library, outputCount: player.snapshot.output?.channelCount,
+                                     isLoaded: player.takeFolder == folder.folder)
                     .showLinkMessageInSheet()
             }
             .countsAsOpen(showingChannels)

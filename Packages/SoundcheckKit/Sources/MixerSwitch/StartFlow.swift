@@ -64,9 +64,9 @@ public final class StartFlow {
             // Play without switching (#64), the simpler of the brief's two choices: the first Mixer is restored first.
             begin(folder, notice: SwitchSession.otherMixerNote(other) + " Playing without switching inputs.", start)
         case .blocksNotOffered:
-            // An X32 or M32 where this build doesn't switch (#104): say so, with the returns to set by hand.
-            let byHand = HandSetReturns(stems: stems, outputs: outputs, previewMixing: previewMixing)
-            begin(folder, notice: byHand.note(why: SwitchWording.blocksNotOffered), start)
+            // An X32 or M32 where this build doesn't switch (#104): say so. A Mixer is set up, so like the Mixer sheet
+            // it lists no returns to set by hand (#162).
+            begin(folder, notice: SwitchWording.blocksNotOffered, start)
         }
     }
 

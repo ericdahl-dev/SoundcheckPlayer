@@ -95,20 +95,15 @@ struct X32SwitchTests {
         #expect(store.saved == nil)
     }
 
-    @Test("With the rule off, Play on an X32 starts at once, says why nothing was switched, and lists the returns to set by hand")
+    @Test("With the rule off, Play on an X32 starts at once and says why nothing was switched, listing no returns")
     func ruleOffPlays() async {
         let mixer = FakeX32()
         let flow = StartFlow(session: session(mixer, rule: false))
-        await flow.play(take, stems: [[1], [2], [9, 10]], start: player.start(take))
+        await flow.play(take, stems: [[1], [2], [9, 10]], outputs: 18, start: player.start(take))
         #expect(player.started == [take])
-        #expect(flow.step == .playing(take, notice: """
-            This mixer is an X32 or M32, and this app doesn't switch its inputs yet, so nothing was switched. On the mixer, set these to their USB return:
-            • Channel 1
-            • Channel 2
-            • Channels 9-10, a stereo pair
-            """))
-        // A Mixer is set up, so no hand-set chip or Mixer sheet list carries this: the player screen says it (#124).
-        #expect(flow.switchNotice(for: take)?.hasPrefix(SwitchWording.blocksNotOffered) == true)
+        // A Mixer is set up, so the Mixer sheet lists no returns to set by hand: the notice doesn't either (#162).
+        #expect(flow.step == .playing(take, notice: SwitchWording.blocksNotOffered))
+        #expect(flow.switchNotice(for: take) == SwitchWording.blocksNotOffered)
         #expect(await mixer.writes.isEmpty)
         #expect(store.saved == nil, "nothing to restore")
     }
