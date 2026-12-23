@@ -32,10 +32,16 @@ struct ChannelMappingScreen: View {
                             row(assignment, in: mapping,
                                 flagged: Set(collisions.keys).union(mapping.channelsPastOutputs))
                         }
+                        #if os(macOS)
+                        // macOS draws a List section footer on one line, so the note is a row there (#232).
+                        guessNote.font(.footnote).foregroundStyle(.secondary)
+                        #endif
                     } header: {
-                        if isLoaded { Text("This folder keeps its old channels until you play another Take or folder.").textCase(nil).fixedSize(horizontal: false, vertical: true) }
+                        if isLoaded { Text("This folder keeps its old channels until you play another Take or folder.").textCase(nil) }
                     } footer: {
+                        #if !os(macOS)
                         guessNote
+                        #endif
                     }
                     Section {
                         Button("Reset to automatic") { change { await library.resetToAutomatic(folder) } }
@@ -57,7 +63,6 @@ struct ChannelMappingScreen: View {
              + "track numbers, the files go in order from channel 1. Tap a file to change its channels. "
              + (outputCount.map { "Checked against the interface's \($0) outputs." }
                 ?? "No interface needed: pick channels 1 to \(ChannelRules.defaultChannelLimit) now, and plug in at the gig."))
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func row(_ assignment: ChannelAssignment, in mapping: StemMapping, flagged: Set<Int>) -> some View {
