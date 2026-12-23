@@ -48,6 +48,7 @@ struct ChannelMappingScreen: View {
             .toolbar { Button("Done") { dismiss() } }
             .task { await reload() }
         }
+        .macListSheetSize()
     }
 
     private var guessNote: some View {
