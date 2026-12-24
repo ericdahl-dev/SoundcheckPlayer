@@ -1,9 +1,11 @@
 name: Release
 
-# Tag a version (v0.1.0, …) on main to archive SoundcheckPlayer for iOS and for macOS, sign both and upload them to
-# TestFlight, for internal testers only. Adapted from ShowRecorder's release workflow, with the same secrets (copied
-# from Infisical, showrecorder prod) and the same fixed Apple Distribution and Mac Installer certificates, so no run
-# creates a certificate. Pull requests and forks never run this: it only fires on a tag pushed to this repository.
+# release/1.0 copy: tag a version (v1.0.3, …) on release/1.0 to archive SoundcheckPlayer for macOS only, sign it and
+# upload it to TestFlight, for internal testers only. No iOS build from this branch, so an iPhone build from the 1.0.1
+# code never replaces a newer one in TestFlight. Tags on main run main's copy of this file, which builds both.
+# Adapted from ShowRecorder's release workflow, with the same secrets (copied from Infisical, showrecorder prod) and
+# the same fixed Apple Distribution and Mac Installer certificates, so no run creates a certificate. Pull requests and
+# forks never run this: it only fires on a tag pushed to this repository.
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
@@ -23,10 +25,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: ios
-            destination: generic/platform=iOS
-            profile_type: IOS_APP_STORE
-            profile_name: SoundcheckPlayer CI App Store
           - platform: macos
             destination: generic/platform=macOS
             profile_type: MAC_APP_STORE
@@ -49,9 +47,9 @@ jobs:
 
       - name: Check the tag
         run: |
-          # Only from main, so a stray tag on a feature branch can't ship.
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::Tag ${GITHUB_REF_NAME} is not on main. Tag a commit that has been merged."
+          # Only from release/1.0, so a stray tag on a feature branch can't ship.
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/release/1.0; then
+            echo "::error::Tag ${GITHUB_REF_NAME} is not on release/1.0. Tag a commit that has been merged there."
             exit 1
           fi
           # Re-running a tag gets a new, higher build number. The marketing version is the tag.
