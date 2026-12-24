@@ -990,6 +990,7 @@ private struct ChannelsSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .appearanceRoot()
+        .macListSheetSize()
     }
 }
 
@@ -1016,12 +1017,23 @@ private struct MarkersSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .appearanceRoot()
+        .macListSheetSize()
     }
 }
 
 extension View {
     /// Warning text on a sheet, 4.5:1 or better in every appearance.
     func warningText() -> some View { modifier(WarningText()) }
+
+    /// A size for a sheet that is a List, on the Mac only. A Mac sheet sizes to its content, and a List has no height of
+    /// its own: without this the Channels sheet opened with only its title and Done (#230). iPhone and iPad unchanged.
+    @ViewBuilder func macListSheetSize() -> some View {
+        #if os(macOS)
+        frame(minWidth: 480, minHeight: 560)
+        #else
+        self
+        #endif
+    }
 }
 
 private struct WarningText: ViewModifier {

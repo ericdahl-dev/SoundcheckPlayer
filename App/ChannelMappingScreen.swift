@@ -29,12 +29,14 @@ struct ChannelMappingScreen: View {
                             row(assignment, in: mapping,
                                 flagged: Set(collisions.keys).union(mapping.channelsPastOutputs))
                         }
+                        #if os(macOS)
+                        // macOS draws a List section footer on one line, so the note is a row there (#232).
+                        guessNote.font(.footnote).foregroundStyle(.secondary)
+                        #endif
                     } footer: {
-                        // How the first guess was made, so a file on another number than its own isn't a surprise (UX-25).
-                        Text("A file numbered 5 plays on channel 5, a stereo file on two side by side. When the numbers are "
-                             + "track numbers, the files go in order from channel 1. Tap a file to change its channels. "
-                             + (outputCount.map { "Checked against the interface's \($0) outputs." }
-                                ?? "No interface needed: pick channels 1 to \(ChannelRules.defaultChannelLimit) now, and plug in at the gig."))
+                        #if !os(macOS)
+                        guessNote
+                        #endif
                     }
                     Section {
                         Button("Reset to automatic") { change { await library.resetToAutomatic(folder) } }
@@ -47,6 +49,15 @@ struct ChannelMappingScreen: View {
             .toolbar { Button("Done") { dismiss() } }
             .task { await reload() }
         }
+        .macListSheetSize()
+    }
+
+    private var guessNote: some View {
+        // How the first guess was made, so a file on another number than its own isn't a surprise (UX-25).
+        Text("A file numbered 5 plays on channel 5, a stereo file on two side by side. When the numbers are "
+             + "track numbers, the files go in order from channel 1. Tap a file to change its channels. "
+             + (outputCount.map { "Checked against the interface's \($0) outputs." }
+                ?? "No interface needed: pick channels 1 to \(ChannelRules.defaultChannelLimit) now, and plug in at the gig."))
     }
 
     private func row(_ assignment: ChannelAssignment, in mapping: StemMapping, flagged: Set<Int>) -> some View {
