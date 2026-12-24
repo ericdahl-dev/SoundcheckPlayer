@@ -32,10 +32,16 @@ struct ChannelMappingScreen: View {
                             row(assignment, in: mapping,
                                 flagged: Set(collisions.keys).union(mapping.channelsPastOutputs))
                         }
+                        #if os(macOS)
+                        // macOS draws a List section footer on one line, so the note is a row there (#232).
+                        guessNote.font(.footnote).foregroundStyle(.secondary)
+                        #endif
                     } header: {
                         if isLoaded { Text("This folder keeps its old channels until you play another Take or folder.").textCase(nil) }
                     } footer: {
+                        #if !os(macOS)
                         guessNote
+                        #endif
                     }
                     Section {
                         Button("Reset to automatic") { change { await library.resetToAutomatic(folder) } }
