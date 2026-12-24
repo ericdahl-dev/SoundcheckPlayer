@@ -418,6 +418,22 @@ struct StartFlowTests {
         #expect(await mixer.traffic == traffic)
     }
 
+    @Test("After Edit channels on the paused item, Play again plans the switch from the channels it plays on (#225)")
+    func playAgainAfterEditChannels() async {
+        let mixer = FakeMixer(onPreamps)
+        let session = SwitchSession(host: "fake", store: MemoryStore(), pause: .zero) { _ in mixer }
+        let flow = StartFlow(session: session)
+        await flow.play(take1, stems: [[1, 2, 3, 4]], start: player.start(take1))
+        await flow.switchAndPlay()
+        _ = await session.restore()
+
+        // The sheet closed with new channels, but the loaded item still plays on 1-4.
+        let resumed = FakePlayer()
+        await flow.playAgain(take1, stems: [[5, 6]], resume: resumed.start(take1))
+        #expect(flow.step == .asking(take1, oneToFour))
+        #expect(resumed.started.isEmpty)
+    }
+
     @Test("Played on the own speaker, Play again on the interface is offered the switch (#214)")
     func playAgainAfterOwnSpeaker() async {
         let flow = makeFlow(FakeMixer(onPreamps))
