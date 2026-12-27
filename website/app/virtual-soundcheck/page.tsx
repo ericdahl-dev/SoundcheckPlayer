@@ -76,7 +76,8 @@ export default function VirtualSoundcheckPage() {
               <h2 id="how">{HOWTO_TITLE}</h2>
               <p>
                 {SITE_NAME} plays the Stems from an iPhone or Mac into the Mixer over USB, each on its own channel. It
-                has been tested on a real XR18, from an iPhone and from a Mac, and on a real MR18. Playing from an iPad has not been confirmed on real hardware yet.
+                has been tested on a real XR18, from an iPhone and from a Mac, and on a real MR18. Playing from an iPad
+                has not been confirmed on real hardware yet.
               </p>
               <ol className="steps">
                 {STEPS.map((step) => (

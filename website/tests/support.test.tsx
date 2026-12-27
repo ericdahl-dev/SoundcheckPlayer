@@ -9,7 +9,7 @@ import { MR18_TIED_TO_A_DEVICE } from "./guideChecks";
 import { expectNoInventedClaims, renderPage } from "./render";
 
 // /support is the app's support address for the App Store. Its FAQ says only what the app does today. Real-hardware
-// testing so far (Eric, 2026-12-03): the XR18, from an iPhone and from a Mac (Eric, 2026-12-03), and an MR18 (Eric, 2026-12-20). The iPad is not.
+// testing so far: the XR18, from an iPhone and from a Mac (Eric, 2026-12-03), and an MR18 (Eric, 2026-12-20). The iPad is not.
 
 const page = renderPage(<SupportPage />);
 

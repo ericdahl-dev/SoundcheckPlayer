@@ -5,7 +5,8 @@ import { GUIDES_BY_MIXER } from "@/lib/virtualSoundcheck";
 import { describeGuide } from "./guideChecks";
 
 // /virtual-soundcheck/iphone: a virtual soundcheck from an iPhone, with no laptop (Eric, 2026-12-05). Tested: the XR18
-// from an iPhone and from a Mac. The iPad and the MR18 are named, never as tested.
+// from an iPhone and from a Mac, and an MR18 (Eric, 2026-12-20; which device played into it is unknown). The iPad is
+// named, never as tested.
 
 const page = describeGuide({ guide: IPHONE_GUIDE, page: <IphonePage />, metadata, campaign: "virtual-soundcheck-iphone" });
 

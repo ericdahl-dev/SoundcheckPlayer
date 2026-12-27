@@ -3,9 +3,9 @@ import { XR18_GUIDE } from "@/lib/guides/xr18";
 import { plain } from "@/lib/guide";
 import { describeGuide } from "./guideChecks";
 
-// /virtual-soundcheck/xr18: the one Mixer family SoundcheckPlayer switches by itself today, and the only Mixer it has
-// been run on (an XR18, from an iPhone and from a Mac; Eric, 2026-12-03, and an MR18; Eric, 2026-12-20, with no record
-// of which device played into it). Nothing has been run from an iPad.
+// /virtual-soundcheck/xr18: the one Mixer family SoundcheckPlayer switches by itself today, and the Mixers it has been
+// run on (an XR18, from an iPhone and from a Mac; Eric, 2026-12-03, and an MR18; Eric, 2026-12-20, with no record of
+// which device played into it). Nothing has been run from an iPad.
 
 const page = describeGuide({ guide: XR18_GUIDE, page: <Xr18Page />, metadata, campaign: "virtual-soundcheck-xr18" });
 

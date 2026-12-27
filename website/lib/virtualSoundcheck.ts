@@ -96,7 +96,7 @@ export const GUIDES_BY_MIXER: GuideLink[] = [
   {
     href: "/virtual-soundcheck/xr18",
     text: "XR18 and MR18",
-    note: "the app switches the channels to USB and back. Tested on a real XR18.",
+    note: "the app switches the channels to USB and back. Tested on a real XR18 and on a real MR18.",
     menu: "Switched to USB for you",
   },
   {

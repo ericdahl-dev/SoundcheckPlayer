@@ -8,8 +8,9 @@ import { expectNoInventedClaims, renderPage } from "./render";
 
 // The checks every guide under /virtual-soundcheck shares (lib/guides/*.ts, drawn by components/GuidePage.tsx). Each
 // guide's own test file calls this, then checks its own facts.
-// Eric, 2026-12-20: SoundcheckPlayer has been run on a real MR18, but nobody recorded which device played into it. A
-// sentence about the MR18 must not name an iPhone, an iPad or a Mac after it, or put it beside the XR18 as "both".
+// Eric, 2026-12-20: SoundcheckPlayer has been run on a real MR18, but nobody recorded which device played into it. This
+// catches a sentence that names an iPhone, an iPad or a Mac after the MR18, or that puts the MR18 beside the XR18
+// ("XR18 and MR18", "both"). It does not catch a device named before the MR18; the copy and review cover that.
 export const MR18_TIED_TO_A_DEVICE = /XR18 (and|or) (a real )?MR18|\bboth\b|MR18[^.]*\b(iPhone|iPad|Mac)\b/i;
 
 export function describeGuide(
