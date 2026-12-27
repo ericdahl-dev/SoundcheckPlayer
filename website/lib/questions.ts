@@ -7,8 +7,8 @@ import { AUDIO_FORMATS, TESTFLIGHT_URL } from "@/lib/site";
 // Rules for this file:
 // - Every sentence restates something the page already says, or a fact noted beside it. No new claims: no mixer the
 //   page doesn't name (the X32 and M32 only as the iPhone and iPad beta's, as the page says), and nothing about what comes later.
-// - Real hardware (Eric, 2026-12-03): the app has been run on an XR18 only, from an iPhone and from a Mac. The MR18
-//   is supported but has not been run, and neither has an iPad, so no answer says the app was run on either.
+// - Real hardware: an XR18, from an iPhone and from a Mac (Eric, 2026-12-03), and a real MR18 (Eric, 2026-12-20). Which
+//   device played into the MR18 is unknown, so no answer ties it to one. An iPad has not been run, so no answer says it was.
 // - Requirements are what project.yml targets: iOS 26 (iPadOS 26 on an iPad) and macOS 26.
 // - No price, and no word about the App Store: the app is in testing and neither is decided.
 // - "virtual soundcheck" describes what the app does. It is never the app's name (Yamaha's trademark).
@@ -32,7 +32,7 @@ export function questions(testflightUrl: string | null = TESTFLIGHT_URL): Questi
       // The player and Mixer sections (Stems over USB, each on its own channel; switches to USB, Restore), the close
       // (in testing) and the real hardware noted above.
       q: "Can I run a virtual soundcheck on an XR18 or MR18 from an iPhone?",
-      a: "Yes, that is what it is built for. It plays your Stems from the iPhone into the Mixer over USB, each on its own channel. It switches the channels it plays on to USB first, and Restore puts them back. It has been run on a real XR18, from an iPhone and from a Mac. The MR18 has not been run on real hardware yet. The app is in testing now.",
+      a: "Yes, that is what it is built for. It plays your Stems from the iPhone into the Mixer over USB, each on its own channel. It switches the channels it plays on to USB first, and Restore puts them back. It has been run on a real XR18, from an iPhone and from a Mac, and on a real MR18. The app is in testing now.",
     },
     {
       // ShowRecorder: showrecorder.app ("records every USB Channel a mixer sends to its own file, on an iPhone or

@@ -3,9 +3,9 @@ import { XR18_GUIDE } from "@/lib/guides/xr18";
 import { plain } from "@/lib/guide";
 import { describeGuide } from "./guideChecks";
 
-// /virtual-soundcheck/xr18: the one Mixer family SoundcheckPlayer switches by itself today, and the only Mixer it has
-// been run on (an XR18, from an iPhone and from a Mac; Eric, 2026-12-03). The MR18 is switched the same way but has
-// not been run, and neither has an iPad.
+// /virtual-soundcheck/xr18: the one Mixer family SoundcheckPlayer switches by itself today, and the Mixers it has been
+// run on (an XR18, from an iPhone and from a Mac; Eric, 2026-12-03, and an MR18; Eric, 2026-12-20, with no record of
+// which device played into it). Nothing has been run from an iPad.
 
 const page = describeGuide({ guide: XR18_GUIDE, page: <Xr18Page />, metadata, campaign: "virtual-soundcheck-xr18" });
 
@@ -15,9 +15,9 @@ describe("the XR18 and MR18 guide's facts", () => {
     expect(XR18_GUIDE.title).toMatch(/XR18 and MR18/);
   });
 
-  it("says what was run on real hardware, and that the MR18 and the iPad were not", () => {
-    expect(page.text).toContain("It has been tested on a real XR18, from an iPhone and from a Mac.");
-    expect(page.text).toMatch(/MR18[^.]*has not been tested on real hardware yet\./);
+  it("says what was run on real hardware: the XR18, the MR18, and that the iPad was not", () => {
+    expect(page.text).toContain("It has been tested on a real XR18, from an iPhone and from a Mac, and on a real MR18.");
+    expect(page.text).not.toMatch(/MR18[^.]*has not been tested/);
     expect(page.text).toMatch(/Playing from an iPad has not been confirmed on real hardware yet\./);
   });
 
@@ -74,8 +74,8 @@ describe("the XR18 and MR18 guide's facts", () => {
     expect(XR18_GUIDE.sources[0].covers).toMatch(/the XR12 and XR16 have no USB audio interface/);
   });
 
-  it("still says the MR18 is untested and the iPad unconfirmed", () => {
-    expect(XR18_GUIDE.faq.find((e) => e.id === "mr18")?.answer).toMatch(/MR18 has not been tested on real hardware yet/);
+  it("says the MR18 was tested, without a device, and the iPad is unconfirmed", () => {
+    expect(XR18_GUIDE.faq.find((e) => e.id === "mr18")?.answer).toMatch(/it has been tested on a real MR18\./);
     expect(XR18_GUIDE.faq.find((e) => e.id === "ipad")?.answer).toMatch(/iPad has not been confirmed on real hardware yet/);
   });
 });

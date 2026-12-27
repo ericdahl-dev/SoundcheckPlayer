@@ -5,7 +5,8 @@ import { GUIDES_BY_MIXER } from "@/lib/virtualSoundcheck";
 import { describeGuide } from "./guideChecks";
 
 // /virtual-soundcheck/iphone: a virtual soundcheck from an iPhone, with no laptop (Eric, 2026-12-05). Tested: the XR18
-// from an iPhone and from a Mac. The iPad and the MR18 are named, never as tested.
+// from an iPhone and from a Mac, and an MR18 (Eric, 2026-12-20; which device played into it is unknown). The iPad is
+// named, never as tested.
 
 const page = describeGuide({ guide: IPHONE_GUIDE, page: <IphonePage />, metadata, campaign: "virtual-soundcheck-iphone" });
 
@@ -17,9 +18,9 @@ describe("the iPhone guide's facts", () => {
     expect(GUIDES_BY_MIXER.map((g) => g.href)).not.toContain("/virtual-soundcheck/iphone");
   });
 
-  it("says what was run on real hardware: an XR18 from an iPhone and from a Mac, not the MR18 or the iPad", () => {
-    expect(page.text).toContain("It has been tested on a real XR18, from an iPhone and from a Mac.");
-    expect(page.text).toMatch(/The MR18 has not been tested on real hardware yet\./);
+  it("says what was run on real hardware: an XR18 from an iPhone and from a Mac, and an MR18, not the iPad", () => {
+    expect(page.text).toContain("It has been tested on a real XR18, from an iPhone and from a Mac, and on a real MR18.");
+    expect(page.text).not.toMatch(/MR18 has not been tested/);
     expect(page.text).toMatch(/Playing from an iPad has not been confirmed on real hardware yet\./);
   });
 

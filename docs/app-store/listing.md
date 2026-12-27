@@ -137,7 +137,7 @@ SoundcheckPlayer is not affiliated with or endorsed by Behringer or Music Tribe.
 
 ### Kept out of the copy
 
-- **MR18.** The app and the site name it beside the XR18 (same X Air driver), and it has not been run on real hardware (Eric, 2026-12-03). The description names only the XR18 (open question 4).
+- **MR18.** The app and the site name it beside the XR18 (same X Air driver), and it has now been run on a real MR18 (Eric, 2026-12-20; which device played into it was not recorded, so none is named). Until 2026-12-20 it had not been run on real hardware. The description still names only the XR18 (open question 4).
 - **X32, M32 and WING.** The app has no switching for them. They would use the hand-set list like any other mixer, and I found no record of a real-hardware playback test, so no model is named.
 - **iPad and Mac.** Both build in CI, and the release workflow uploads both to TestFlight. Real-hardware playback so far (Eric, 2026-12-03): the XR18 from an iPhone (#13) and the XR18 from a Mac. The iPad has not been run. The description names all three devices, as the site does: cut "or Mac" and the Mac lines if the Mac does not ship at the same time (open question 5).
 - **Changing a ShowRecorder Take's channels.** ADR 0001 allows it, but the app offers "Edit channels" only on a folder of Stems.
@@ -264,6 +264,7 @@ Each has my recommendation first.
    - (a) Keep it (recommended)
    - (b) Replace it with "rehearsal" to follow the no-repeat rule to the letter
 4. **MR18 in the description.**
+   - Note (Eric, 2026-12-20): SoundcheckPlayer has now been run on a real MR18, so option (a)'s condition is met. The device that played into it was not recorded. The description is unchanged; this is open again.
    - (a) Leave it out until someone has played into a real MR18 (recommended)
    - (b) Name it beside the XR18, as the app and the site do
 5. **The Mac.**

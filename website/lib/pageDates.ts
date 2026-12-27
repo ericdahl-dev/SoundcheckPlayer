@@ -9,7 +9,7 @@ export type PageDate = { lastModified: string; sources: string[]; fingerprint: s
 
 export const PAGE_DATES: Record<string, PageDate> = {
   "/": {
-    lastModified: "2026-12-23",
+    lastModified: "2026-12-27",
     sources: [
       "app/page.tsx",
       "components/BetaSignup.tsx",
@@ -18,7 +18,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/questions.ts",
       "lib/screenshots.ts",
     ],
-    fingerprint: "5035ba52f2396c70",
+    fingerprint: "ed2610c39df4a5a8",
   },
   "/privacy": {
     lastModified: "2026-12-03",
@@ -26,12 +26,12 @@ export const PAGE_DATES: Record<string, PageDate> = {
     fingerprint: "f5fb58e22e924264",
   },
   "/support": {
-    lastModified: "2026-12-12",
+    lastModified: "2026-12-27",
     sources: ["app/support/page.tsx", "components/ChatButton.tsx", "lib/faq.ts"],
-    fingerprint: "fbf14299cc555e20",
+    fingerprint: "52f08b385d8301da",
   },
   "/virtual-soundcheck": {
-    lastModified: "2026-12-12",
+    lastModified: "2026-12-27",
     sources: [
       "app/virtual-soundcheck/page.tsx",
       "components/GuidePage.tsx",
@@ -42,10 +42,10 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/screenshots.ts",
       "lib/virtualSoundcheck.ts",
     ],
-    fingerprint: "dcb045b4f52df4fe",
+    fingerprint: "98794653af2b6270",
   },
   "/virtual-soundcheck/xr18": {
-    lastModified: "2026-12-12",
+    lastModified: "2026-12-27",
     sources: [
       "app/virtual-soundcheck/xr18/page.tsx",
       "components/GuidePage.tsx",
@@ -57,7 +57,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/screenshots.ts",
       "lib/virtualSoundcheck.ts",
     ],
-    fingerprint: "2a32021d53e4e4c7",
+    fingerprint: "c2201f537635507d",
   },
   "/virtual-soundcheck/x32": {
     lastModified: "2026-12-12",
@@ -72,7 +72,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/screenshots.ts",
       "lib/virtualSoundcheck.ts",
     ],
-    fingerprint: "944d1d49659f34d9",
+    fingerprint: "282c530d4a524e4a",
   },
   "/virtual-soundcheck/wing": {
     lastModified: "2026-12-12",
@@ -87,10 +87,10 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/screenshots.ts",
       "lib/virtualSoundcheck.ts",
     ],
-    fingerprint: "2b0b42b5a2f1bdaf",
+    fingerprint: "77240b5e59e81ccb",
   },
   "/virtual-soundcheck/iphone": {
-    lastModified: "2026-12-12",
+    lastModified: "2026-12-27",
     sources: [
       "app/virtual-soundcheck/iphone/page.tsx",
       "components/GuidePage.tsx",
@@ -103,7 +103,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/screenshots.ts",
       "lib/virtualSoundcheck.ts",
     ],
-    fingerprint: "4ecea4fb17ad827a",
+    fingerprint: "1d07eea2d0b9a341",
   },
 };
 

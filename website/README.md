@@ -48,11 +48,11 @@ changes.
   Buttondown), that the home page's privacy section uses the same words and links to it, and that it makes no
   claims nobody checked: no price, no law it "complies" with, no ratings.
 - `tests/support.test.tsx` renders `/support` and checks each FAQ entry, that only the XR18 from an iPhone
-  and a Mac is called tested (not the MR18 or the iPad), that the contact comes from `SUPPORT_CONTACT_URL`, and that the questions are marked up as FAQPage structured data, word for word what the page shows.
+  and a Mac, and the MR18, are called tested (not the iPad), and that a sentence naming the MR18 does not name an iPhone, iPad or Mac after it, that the contact comes from `SUPPORT_CONTACT_URL`, and that the questions are marked up as FAQPage structured data, word for word what the page shows.
 - `tests/layout.test.tsx` checks that the width, header, type scale and hero order are showrecorder.app's (#100), so
   the two sites' headers and titles line up.
 - `tests/guideChecks.tsx` holds the checks every guide by Mixer shares (HowTo and FAQPage data word for word, tagged
-  links, sources, the trademark notes, nothing called tested but the XR18 from an iPhone and a Mac, sitemap, page date
+  links, sources, the trademark notes, nothing called tested but the XR18 from an iPhone and a Mac and the MR18 (never tied to a device: the check catches a device named after the MR18, or the MR18 beside the XR18), sitemap, page date
   and llms.txt); `tests/xr18Guide.test.tsx` and the other guide tests call it, then check their own facts.
 - `tests/virtualSoundcheck.test.tsx` renders `/virtual-soundcheck` and checks that its HowTo and FAQPage structured
   data say exactly what the page says, the trademark note, the tagged showrecorder.app links, the canonical address and
@@ -215,5 +215,6 @@ was checked.
 - The website part shares its words with the home page's privacy section (`SITE_VISITS`, `SITE_BETA_LIST`,
   `SITE_CHAT`). Change `lib/analytics.ts`, the sign-up or `lib/chat.ts` and those words together.
 - The FAQ (`lib/faq.ts`) is plain data, so it can be marked up as structured data. It calls tested only the XR18,
-  from an iPhone and a Mac (Eric, 2026-12-03; the MR18 and the iPad are not tested), names no other mixer, and gives no price.
+  from an iPhone and a Mac (Eric, 2026-12-03), and an MR18 (Eric, 2026-12-20; which device played into it is unknown, so
+  no sentence ties them; the iPad is not tested), names no other mixer, and gives no price.
 - nginx serves `out/privacy.html` at `/privacy` (`try_files $uri $uri.html`); CI's Docker step asks for both pages.

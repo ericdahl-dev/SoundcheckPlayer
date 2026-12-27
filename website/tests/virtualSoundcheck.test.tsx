@@ -17,6 +17,7 @@ import {
 } from "@/lib/virtualSoundcheck";
 import { GuideStep } from "@/components/GuideStep";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MR18_TIED_TO_A_DEVICE } from "./guideChecks";
 import { expectNoInventedClaims, renderPage } from "./render";
 
 // /virtual-soundcheck: a guide for a live-sound engineer. Every fact on it has a source in the app's code or docs
@@ -125,16 +126,15 @@ describe("the virtual soundcheck guide", () => {
   });
 
   it("says what was tested on real hardware and nothing more", () => {
-    // Eric, 2026-12-03: the only real-hardware runs are the XR18 from an iPhone and the XR18 from a Mac. The MR18 is
-    // supported (the same X Air driver) but has not been run, and neither has an iPad.
-    expect(page.text).toMatch(/tested on a real XR18, from an iPhone and from a Mac\./);
+    // Eric, 2026-12-03: the XR18 from an iPhone and from a Mac. Eric, 2026-12-20: and a real MR18, with no record of
+    // which device played into it (so no sentence may tie the MR18 to one). Nothing has been run from an iPad.
+    expect(page.text).toContain("tested on a real XR18, from an iPhone and from a Mac, and on a real MR18.");
     for (const sentence of page.text.split(/(?<=[.?])\s+/).filter((s) => /MR18/.test(s))) {
-      if (/\btested\b/i.test(sentence)) expect(sentence).toMatch(/not been tested/);
+      if (/\btested\b/i.test(sentence)) expect(sentence).not.toMatch(MR18_TIED_TO_A_DEVICE);
     }
     const structured = JSON.stringify([faqJsonLd(), howToJsonLd()]);
     expect(structured).not.toMatch(/tested on both|XR18 and MR18, from/);
-    // The MR18 question moved to the XR18 and MR18 guide, which owns it; this page still says it in its own words.
-    expect(page.mainText).toMatch(/The MR18 has not been tested on real hardware yet/);
+    expect(page.mainText).not.toMatch(/The MR18 has not been tested/);
     for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
     // Other Mixers appear only as links to their own guides (Eric, 2026-12-05: the WING guide, hand-set list only).
     expect(page.text).not.toMatch(/Allen|Soundcraft|PreSonus|Mackie/i);

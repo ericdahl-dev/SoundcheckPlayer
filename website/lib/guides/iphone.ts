@@ -6,8 +6,9 @@ import { CHOOSE_FOLDER_STEP, MIX_STEP, PICK_STEP } from "@/lib/virtualSoundcheck
 // /virtual-soundcheck/iphone: a virtual soundcheck from an iPhone, with no laptop (Eric, 2026-12-05).
 //
 // Rules for this file:
-// - Real-hardware testing (Eric, 2026-12-03): the XR18 only, from an iPhone and from a Mac. The MR18 says "not
-//   tested", the iPad "not confirmed". Name no iPhone model or connector: none was recorded with the test.
+// - Real-hardware testing: the XR18, from an iPhone and from a Mac (Eric, 2026-12-03), and a real MR18 (Eric,
+//   2026-12-20; which device played into it is unknown, so never tie the MR18 to an iPhone or a Mac). The iPad says
+//   "not confirmed". Name no iPhone model or connector: none was recorded with the test.
 // - The requirements are project.yml's deployment targets (iOS 26, iPadOS 26, macOS 26).
 // - What a phone can't do restates the main guide's comparison (lib/virtualSoundcheck.ts, COMPARISON): it only plays.
 // - "Which Mixers" is the home page's answer, word for word (lib/questions.ts).
@@ -25,7 +26,7 @@ export const IPHONE_GUIDE: Guide = {
     "Play a show's multitrack into the Mixer from an iPhone, with no laptop and no DAW. Each Stem on its own channel over USB. What you need, step by step.",
   lead: "A laptop with a DAW is the usual way to play a show back into the Mixer. SoundcheckPlayer does the playback from an iPhone instead: the Stems go into the Mixer over USB, each on its own channel.",
   intro: [
-    "It has been tested on a real XR18, from an iPhone and from a Mac. The MR18 has not been tested on real hardware yet. Playing from an iPad has not been confirmed on real hardware yet.",
+    "It has been tested on a real XR18, from an iPhone and from a Mac, and on a real MR18. Playing from an iPad has not been confirmed on real hardware yet.",
   ],
   before: [
     {

@@ -20,7 +20,8 @@ const ctaTrack = { "data-track": "join_beta_clicked", "data-track-destination": 
          Outfit (shared with showrecorder.app)
    moments: liquid-type, on the statement "Mix the band without the band."
    Every claim on this page was checked against the app's code at v0.12.0 (App/ and Packages/). Hardware: the app has
-   been run on a real XR18, from an iPhone and from a Mac, and on nothing else. */
+   been run on a real XR18, from an iPhone and from a Mac (Eric, 2026-12-03), and on a real MR18 (Eric, 2026-12-20; no
+   record of which device played into it, so no line ties the MR18 to one). Not on an iPad, an X32 or M32 desk or a WING. */
 
 // ShowRecorder's own iPhone frame, copied from ShowRecorder's website/public/images/iphone-dark-01-recording.jpg
 // (600 x 1303). It is kept out of SHOTS: those are SoundcheckPlayer's, and the page's structured data lists them.
@@ -217,7 +218,7 @@ export default function Home() {
                 <ul className="rows mixer-rows">
                   <li>
                     <span className="rows__name">X Air (XR18 and MR18)</span>
-                    <p>Switched for you. Run on a real XR18, from an iPhone and from a Mac. The MR18 has not been run on real hardware yet.</p>
+                    <p>Switched for you. Run on a real XR18, from an iPhone and from a Mac, and on a real MR18.</p>
                   </li>
                   <li>
                     <span className="rows__name">X32 and M32</span>

@@ -6,9 +6,9 @@ import { CHOOSE_FOLDER_STEP, MIX_STEP, PICK_STEP } from "@/lib/virtualSoundcheck
 // /virtual-soundcheck until it became the guide for any Mixer (Eric, 2026-12-05).
 //
 // Rules for this file (as for lib/virtualSoundcheck.ts):
-// - Real-hardware testing (Eric, 2026-12-03): the XR18 only, from an iPhone and from a Mac. The MR18 is switched the
-//   same way (the same X Air driver, App/MixerRouting.swift) but has not been run, and neither has an iPad: say "not
-//   tested" for the MR18 and "not confirmed" for the iPad.
+// - Real-hardware testing: the XR18, from an iPhone and from a Mac (Eric, 2026-12-03), and a real MR18 (Eric,
+//   2026-12-20). The MR18 is switched the same way (the same X Air driver, App/MixerRouting.swift). Which device
+//   played into the MR18 is unknown: never tie it to an iPhone or a Mac. An iPad has not been run: say "not confirmed".
 // - App words are quoted from the app. Mixer-side facts come from Behringer's and Midas's manuals (SOURCES below), as
 //   read for ShowRecorder's XR18 recording guide (ShowRecorder website/app/guides/record/xr18/content.mdx).
 // - Capitalize the glossary words (GLOSSARY.md): Stem, Take, Show, Marker, Mixer, Folder of Stems.
@@ -22,7 +22,7 @@ export const XR18_GUIDE: Guide = {
     "Play a show's Stems into a Behringer XR18 or Midas MR18 over USB from an iPhone or Mac. SoundcheckPlayer switches the channels to USB and back.",
   lead: "SoundcheckPlayer plays a multitrack into an XR18 or MR18 over USB, each Stem on its own channel. It switches those channels to USB for you, after it asks, and Restore puts them back.",
   intro: [
-    "It has been tested on a real XR18, from an iPhone and from a Mac. The MR18 is switched the same way, but it has not been tested on real hardware yet. Playing from an iPad has not been confirmed on real hardware yet.",
+    "It has been tested on a real XR18, from an iPhone and from a Mac, and on a real MR18. The MR18 is switched the same way. Playing from an iPad has not been confirmed on real hardware yet.",
     "For any other Mixer, see [How to do a virtual soundcheck](/virtual-soundcheck).",
   ],
   before: [
@@ -97,7 +97,7 @@ export const XR18_GUIDE: Guide = {
       id: "mr18",
       heading: "The MR18",
       paragraphs: [
-        "The Midas MR18 is Midas's version of the XR18, with 18 x 18 USB on a type B port. SoundcheckPlayer switches it the same way as an XR18. It has not been tested on a real MR18 yet.",
+        "The Midas MR18 is Midas's version of the XR18, with 18 x 18 USB on a type B port. SoundcheckPlayer switches it the same way as an XR18, and it has been tested on a real MR18.",
       ],
     },
   ],
@@ -112,7 +112,7 @@ export const XR18_GUIDE: Guide = {
       id: "mr18",
       question: "Does it work with an MR18?",
       answer:
-        "SoundcheckPlayer is built to switch an MR18 to USB and back the same way as an XR18. The MR18 has not been tested on real hardware yet; the XR18 has.",
+        "Yes. SoundcheckPlayer switches an MR18 to USB and back the same way as an XR18, and it has been tested on a real MR18.",
     },
     // Behringer's manual (SOURCES): "the X18 and XR18 feature an 18x18 USB audio/MIDI interface, and the XR12 and XR16
     // allow 2-track stereo recording", to a flash drive on a type A port (ShowRecorder

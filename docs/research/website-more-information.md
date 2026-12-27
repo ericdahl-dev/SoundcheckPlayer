@@ -9,7 +9,7 @@ and `/virtual-soundcheck/xr18` (#177), `/virtual-soundcheck/x32` (#178), `/virtu
 `/virtual-soundcheck/iphone` (#180), `/llms-full.txt` (#181), a Guides group in the nav and footer (#182), the
 `/support` fixes (#176), and on showrecorder.app links from 16 mixer guides plus llms.txt (ShowRecorder #1358,
 #1359) and the Lightning wording (ShowRecorder #1355, #1356). Item 5 became the general guide at `/virtual-soundcheck`; item 6 (exporting Stems from a DAW) is not built. The open
-questions at the end were answered then.
+questions at the end were answered then. The MR18 has been run on real hardware since (Eric, 2026-12-20), so the fix suggested around line 200 is out of date.
 
 Eric's request: the site "needs More information sections, like how ShowRecorder has." Later context from Eric,
 relayed by the coordinator: the goal is "a slightly larger footprint for SEO and marketing purposes." So this note
