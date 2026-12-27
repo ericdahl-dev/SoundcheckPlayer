@@ -34,8 +34,8 @@ describe("llms.txt", () => {
     expect(body).toMatch(/iPhone, iPad and Mac/);
     expect(body).toMatch(/over USB/);
     expect(body).toMatch(/XR18 and MR18/);
-    // Eric, 2026-12-03: only the XR18 has been run on real hardware; the MR18 and the iPad have not.
-    expect(body).toMatch(/Run on real hardware so far: an XR18, from an iPhone and from a Mac\. The MR18 and the iPad have not been run on real hardware\./);
+    // Eric, 2026-12-03 and 2026-12-20: an XR18 (from an iPhone and a Mac) and an MR18 have been run on real hardware; the iPad has not.
+    expect(body).toMatch(/Run on real hardware so far: an XR18, from an iPhone and from a Mac, and an MR18\. The iPad has not been run on real hardware\./);
     expect(body).toMatch(/switches .*to USB/);
     expect(body).toMatch(/Restore/);
     expect(body).toMatch(/hand-set list/);

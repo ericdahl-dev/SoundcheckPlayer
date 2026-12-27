@@ -2,8 +2,9 @@
 //
 // Rules for this list:
 // - Say only what the app does today, checked in the app's code, the glossary, ADR 0001 and the spec (issue #1).
-// - Real-hardware testing so far (Eric, 2026-12-03): the XR18 only, from an iPhone and from a Mac. The MR18 is
-//   supported (the same X Air driver) but has not been run, and neither has an iPad, so nothing says either was tested.
+// - Real-hardware testing so far: the XR18, from an iPhone and from a Mac (Eric, 2026-12-03), and a real MR18 (Eric,
+//   2026-12-20). Which device played into the MR18 is unknown, so no sentence ties the MR18 to an iPhone or a Mac.
+//   An iPad has not been run, so nothing says it was tested.
 // - Switching exists for the X Air Mixers, and in the iPhone and iPad beta for the X32 and M32 by blocks of 8
 //   (X32SwitchAvailability: Debug and TestFlight builds; a Mac's TestFlight build can't be told from its receipt, so
 //   only iOS), not yet run on a real desk. Name no other mixer and promise nothing that is not built.
@@ -76,7 +77,7 @@ export function supportFaq(testflightUrl: string | null = TESTFLIGHT_URL): FaqEn
       id: "tested",
       question: "Which Mixers has it been tested with?",
       answer: [
-        "So far SoundcheckPlayer has been tested on real hardware with the XR18, playing from an iPhone and from a Mac. The MR18 has not been tested on real hardware yet. Playing from an iPad has not been confirmed on real hardware yet.",
+        "So far SoundcheckPlayer has been tested on real hardware with the XR18, playing from an iPhone and from a Mac. It has also been tested on a real MR18. Playing from an iPad has not been confirmed on real hardware yet.",
         "On an XR18 or MR18 the app switches the channels to USB for you. It switches an X32 or M32 too, in blocks of 8 inputs, but only in the iPhone and iPad beta, and that has not been run on a real desk yet. For any other Mixer, leave the Mixer address empty: the app switches nothing and shows a hand-set list.",
       ],
     },

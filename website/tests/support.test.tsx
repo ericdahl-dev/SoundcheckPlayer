@@ -5,10 +5,11 @@ import { CONTACT_EMAIL, SUPPORT_CONTACT_URL } from "@/lib/site";
 import { supportFaqJsonLd } from "@/lib/structuredData";
 import { XR18_GUIDE } from "@/lib/guides/xr18";
 import { CHOOSE_FOLDER_STEP, STEPS } from "@/lib/virtualSoundcheck";
+import { MR18_TIED_TO_A_DEVICE } from "./guideChecks";
 import { expectNoInventedClaims, renderPage } from "./render";
 
 // /support is the app's support address for the App Store. Its FAQ says only what the app does today. Real-hardware
-// testing so far (Eric, 2026-12-03): the XR18 only, from an iPhone and from a Mac. The MR18 and the iPad are not.
+// testing so far (Eric, 2026-12-03): the XR18, from an iPhone and from a Mac (Eric, 2026-12-03), and an MR18 (Eric, 2026-12-20). The iPad is not.
 
 const page = renderPage(<SupportPage />);
 
@@ -85,10 +86,12 @@ describe("the support page", () => {
     expect(page.text).toMatch(/SoundcheckPlayer\.json/);
   });
 
-  it("calls tested only what the owner tested: the XR18, from an iPhone and a Mac, and not the MR18 or the iPad", () => {
+  it("calls tested only what the owner tested: the XR18, from an iPhone and a Mac, and the MR18, never the iPad", () => {
     const tested = FAQ.find((entry) => entry.id === "tested")?.answer.join(" ") ?? "";
     expect(tested).toMatch(/tested on real hardware with the XR18, playing from an iPhone and from a Mac\./);
-    expect(tested).toMatch(/MR18[^.]*not been tested/);
+    expect(tested).toContain("It has also been tested on a real MR18.");
+    expect(tested).not.toMatch(/MR18 has not been tested/);
+    for (const sentence of tested.split(/(?<=[.?])\s+/).filter((s) => /MR18/.test(s) && /\btested\b/.test(s))) expect(sentence).not.toMatch(MR18_TIED_TO_A_DEVICE);
     expect(tested).toMatch(/iPad[^.]*not been confirmed/);
     for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);
     // Switching exists for the X Air Mixers, and the X32 and M32 in the beta. No other mixer is named, and nothing is promised.

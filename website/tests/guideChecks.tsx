@@ -8,6 +8,10 @@ import { expectNoInventedClaims, renderPage } from "./render";
 
 // The checks every guide under /virtual-soundcheck shares (lib/guides/*.ts, drawn by components/GuidePage.tsx). Each
 // guide's own test file calls this, then checks its own facts.
+// Eric, 2026-12-20: SoundcheckPlayer has been run on a real MR18, but nobody recorded which device played into it. A
+// sentence about the MR18 must not name an iPhone, an iPad or a Mac after it, or put it beside the XR18 as "both".
+export const MR18_TIED_TO_A_DEVICE = /XR18 (and|or) (a real )?MR18|\bboth\b|MR18[^.]*\b(iPhone|iPad|Mac)\b/i;
+
 export function describeGuide(
   { guide, page: element, metadata, campaign }: { guide: Guide; page: React.ReactElement; metadata: Metadata; campaign: string },
 ) {
@@ -107,12 +111,14 @@ export function describeGuide(
       expectNoInventedClaims(page.text);
       expect(page.text).not.toMatch(/coming soon|planned|roadmap|will support|in a future|later version|soon\b/i);
       expect(page.text).not.toMatch(/works with (any|every|all)|all mixers|fully tested|guarantee/i);
-      // Tested hardware (Eric, 2026-12-03): the XR18, from an iPhone and from a Mac, and nothing else. A sentence
-      // that says "tested" or "run on" about anything else says it was not.
+      // Tested hardware: an XR18, from an iPhone and from a Mac (Eric, 2026-12-03), and an MR18 (Eric, 2026-12-20).
+      // A sentence that says "tested" or "run on" about anything else says it was not.
       for (const sentence of page.text.split(/(?<=[.?])\s+/)) {
         // A question claims nothing; its answer, a statement, is checked.
         if (sentence.endsWith("?") || !/\btested\b|\bbeen run\b|\brun on\b/i.test(sentence)) continue;
-        if (/MR18|iPad|X32|M32|WING/.test(sentence)) expect(sentence).toMatch(/\bnot\b|\bno\b|\bnobody\b/i);
+        if (/iPad|X32|M32|WING/.test(sentence)) expect(sentence).toMatch(/\bnot\b|\bno\b|\bnobody\b/i);
+        // Which device played into the MR18 was not recorded: never tie the MR18 to an iPhone, an iPad or a Mac.
+        if (/MR18/.test(sentence)) expect(sentence).not.toMatch(MR18_TIED_TO_A_DEVICE);
       }
       // The iPad is never called tested at all, even in the negative: "not confirmed" (as on /support).
       for (const sentence of page.text.split(/[.?] /).filter((s) => /iPad/.test(s))) expect(sentence).not.toMatch(/\btested\b/i);

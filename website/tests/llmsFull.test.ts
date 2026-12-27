@@ -45,7 +45,7 @@ describe("llms-full.txt", () => {
 
   it("opens like llms.txt: the name, the one-sentence answer and the facts", () => {
     expect(body.startsWith(`# SoundcheckPlayer\n\n> ${SUMMARY}\n`)).toBe(true);
-    expect(body).toMatch(/Run on real hardware so far: an XR18, from an iPhone and from a Mac\. The MR18 and the iPad have not been run on real hardware\./);
+    expect(body).toMatch(/Run on real hardware so far: an XR18, from an iPhone and from a Mac, and an MR18\. The iPad has not been run on real hardware\./);
   });
 
   it("carries the home page's and /support's questions", () => {

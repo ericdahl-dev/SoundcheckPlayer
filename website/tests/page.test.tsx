@@ -64,6 +64,8 @@ describe("the landing page", () => {
 
   it("says only what's true today: X Air switching, a hand-set list, the formats, preview and the two sources", () => {
     expect(text).toMatch(/X Air \(XR18 and MR18\)/);
+    expect(text).toContain("Run on a real XR18, from an iPhone and from a Mac, and on a real MR18.");
+    expect(text).not.toMatch(/MR18 has not been run/);
     expect(text).toMatch(/switches .*to USB/i);
     expect(text).toMatch(/Restore/);
     expect(text).toMatch(/hand-set list/i);

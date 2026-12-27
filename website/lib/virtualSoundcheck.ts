@@ -10,8 +10,9 @@ import { AUDIO_FORMATS, TESTFLIGHT_URL, betaCta, showRecorderLink } from "@/lib/
 // - "virtual soundcheck" is lowercase and only describes what the app does. VIRTUAL SOUNDCHECK is Yamaha's US
 //   trademark (reg. 3535630; see the repo's CLAUDE.md), so it is never the app's name and never implies a Yamaha link.
 // - Every fact has a source in the app's code or docs, noted next to it. Say nothing that is not built today.
-// - Real-hardware testing so far (Eric, 2026-12-03): the XR18 only, from an iPhone and from a Mac. The MR18 is
-//   supported (the same X Air driver) but has not been run, and neither has an iPad, so nothing says either was tested.
+// - Real-hardware testing so far: the XR18, from an iPhone and from a Mac (Eric, 2026-12-03), and a real MR18 (Eric,
+//   2026-12-20). Which device played into the MR18 is unknown, so no sentence ties it to an iPhone or a Mac. An iPad has
+//   not been run, so nothing says it was tested.
 // - Switching exists for the X Air Mixers (and, in the iPhone and iPad beta only, the X32 and M32). Name another Mixer only to link its
 //   guide, and promise nothing.
 // - No price, no App Store link, no ratings or quotes, no em dashes, no exclamation points.
