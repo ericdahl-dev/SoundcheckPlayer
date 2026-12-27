@@ -12,6 +12,13 @@ export const GUIDE_PAGES: (Omit<(typeof GUIDES_BY_MIXER)[number], "note"> & { gr
     group: "guide",
     footer: "On an iPhone, no laptop",
   },
+  {
+    href: "/virtual-soundcheck/export-stems-from-daw",
+    text: "Export Stems from a DAW",
+    menu: "One numbered file for each channel",
+    group: "guide",
+    footer: "Export Stems from a DAW",
+  },
 ];
 
 // Site-wide (lib/pageDates.ts, SITE_WIDE_SOURCES): a change to the menus moves no page's date. tests/guidesNav.test.tsx

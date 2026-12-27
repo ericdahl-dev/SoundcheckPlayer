@@ -116,6 +116,9 @@ export default function VirtualSoundcheckPage() {
               <p>
                 {`Export one file per channel. ${SITE_NAME} plays ${FORMATS}. Files are converted to the interface's rate as they play. Start a file's name with its channel number, like "01 Kick", and it plays on that channel.`}
               </p>
+              <p>
+                <a href="/virtual-soundcheck/export-stems-from-daw">How to export Stems from Reaper, Logic Pro or Pro Tools</a>
+              </p>
             </div>
           </section>
 

@@ -1,5 +1,6 @@
 import { FAQ } from "@/lib/faq";
 import { type Guide, type QuestionEntry, type Step, parts } from "@/lib/guide";
+import { EXPORT_STEMS_GUIDE } from "@/lib/guides/exportStems";
 import { IPHONE_GUIDE } from "@/lib/guides/iphone";
 import { WING_GUIDE } from "@/lib/guides/wing";
 import { X32_GUIDE } from "@/lib/guides/x32";
@@ -80,6 +81,7 @@ export function llmsTxt(testflightUrl: string | null = TESTFLIGHT_URL): string {
     `- [X32 and M32 virtual soundcheck from iPhone or Mac](${page("virtual-soundcheck/x32")}): the steps on a Behringer X32 or Midas M32 with a USB card. The app shows a hand-set list of the channels to put on the card; switching them for you is in the iPhone and iPad beta and has not been run on a real desk.`,
     `- [WING virtual soundcheck from an iPhone or Mac](${page("virtual-soundcheck/wing")}): the steps on a Behringer WING with the hand-set list: the app shows the channels to play on, and you patch their ALT inputs to USB Audio on the WING. SoundcheckPlayer does not switch a WING and has not been run on one.`,
     `- [A virtual soundcheck on an iPhone, without a laptop](${page("virtual-soundcheck/iphone")}): playing a show's Stems into the mixer from an iPhone, what you need, Preview, and what a phone can't do that a laptop with a DAW can. Tested from an iPhone and a Mac on a real XR18; the iPad has not been confirmed on real hardware.`,
+    `- [Export Stems from a DAW for a virtual soundcheck](${page("virtual-soundcheck/export-stems-from-daw")}): how to export a multitrack from Reaper, Logic Pro or Pro Tools as one numbered file for each channel, and what SoundcheckPlayer reads: the formats, the numbers, stereo files and folders. Nobody has recorded running these exports through the app.`,
     `- [Privacy](${page("privacy")}): what the app does with your information (it collects none and uses only the local network, for the mixer), how the site counts visits (PostHog, no cookies) and where the beta list is kept (Buttondown).`,
     "",
     "## Optional",
@@ -173,7 +175,7 @@ export function llmsFullTxt(testflightUrl: string | null = TESTFLIGHT_URL): stri
     "",
     "### Where the multitrack comes from",
     "",
-    `Record it with ShowRecorder (${showRecorderLink("/", "llms-full")}), which records every channel the mixer sends over USB, each to its own file, on an iPhone or iPad. Or export one file per channel from a DAW. ${SITE_NAME} plays ${FORMATS}. Files are converted to the interface's rate as they play. Start a file's name with its channel number, like "01 Kick", and it plays on that channel.`,
+    `Record it with ShowRecorder (${showRecorderLink("/", "llms-full")}), which records every channel the mixer sends over USB, each to its own file, on an iPhone or iPad. Or export one file per channel from a DAW. ${SITE_NAME} plays ${FORMATS}. Files are converted to the interface's rate as they play. Start a file's name with its channel number, like "01 Kick", and it plays on that channel. How to export from Reaper, Logic Pro or Pro Tools: ${SITE_URL}/virtual-soundcheck/export-stems-from-daw`,
     "",
     ...[RECORD_SECTION, LIMITS_SECTION].flatMap((section) => [
       `### ${section.heading}`,
@@ -189,7 +191,7 @@ export function llmsFullTxt(testflightUrl: string | null = TESTFLIGHT_URL): stri
     ...fullQuestions(virtualSoundcheckFaq(testflightUrl)),
     `"virtual soundcheck" is used here only to describe playing a recording back through a mixer. ${SITE_NAME} is not affiliated with Yamaha.`,
     "",
-    ...[XR18_GUIDE, X32_GUIDE, WING_GUIDE, IPHONE_GUIDE].flatMap(fullGuide),
+    ...[XR18_GUIDE, X32_GUIDE, WING_GUIDE, IPHONE_GUIDE, EXPORT_STEMS_GUIDE].flatMap(fullGuide),
     `${SITE_NAME} is not affiliated with or endorsed by Behringer, Midas, Klark Teknik or Music Tribe. X Air, XR18, MR18, X32, M32 and WING are trademarks of their owners and are named only to describe compatibility.`,
     "",
   ].join("\n");
