@@ -5,6 +5,7 @@ import { metadata as privacyMetadata } from "@/app/privacy/page";
 import { metadata as supportMetadata } from "@/app/support/page";
 import { metadata as guideMetadata } from "@/app/virtual-soundcheck/page";
 import { metadata as iphoneMetadata } from "@/app/virtual-soundcheck/iphone/page";
+import { metadata as exportStemsMetadata } from "@/app/virtual-soundcheck/export-stems-from-daw/page";
 import { metadata as wingMetadata } from "@/app/virtual-soundcheck/wing/page";
 import { metadata as x32Metadata } from "@/app/virtual-soundcheck/x32/page";
 import { metadata as xr18Metadata } from "@/app/virtual-soundcheck/xr18/page";
@@ -65,6 +66,7 @@ describe("every page's title", () => {
     "/virtual-soundcheck/x32": x32Metadata.title,
     "/virtual-soundcheck/wing": wingMetadata.title,
     "/virtual-soundcheck/iphone": iphoneMetadata.title,
+    "/virtual-soundcheck/export-stems-from-daw": exportStemsMetadata.title,
   };
 
   it("covers every page in the sitemap", () => {

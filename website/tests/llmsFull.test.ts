@@ -1,5 +1,6 @@
 import { GET } from "@/app/llms-full.txt/route";
 import { FAQ } from "@/lib/faq";
+import { EXPORT_STEMS_GUIDE } from "@/lib/guides/exportStems";
 import { IPHONE_GUIDE } from "@/lib/guides/iphone";
 import { WING_GUIDE } from "@/lib/guides/wing";
 import { X32_GUIDE } from "@/lib/guides/x32";
@@ -13,7 +14,7 @@ import { LIMITS_SECTION, RECORD_SECTION, STEPS, virtualSoundcheckFaq } from "@/l
 
 const body = llmsFullTxt();
 const links = [...body.matchAll(/https?:\/\/[^\s)]+/g)].map((m) => m[0]);
-const GUIDES = [XR18_GUIDE, X32_GUIDE, WING_GUIDE, IPHONE_GUIDE];
+const GUIDES = [XR18_GUIDE, X32_GUIDE, WING_GUIDE, IPHONE_GUIDE, EXPORT_STEMS_GUIDE];
 
 describe("llms-full.txt", () => {
   it("carries the main guide's what-to-record and limits sections, links tagged llms-full", () => {

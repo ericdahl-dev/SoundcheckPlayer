@@ -47,6 +47,7 @@ export function supportFaq(testflightUrl: string | null = TESTFLIGHT_URL): FaqEn
         "For a ShowRecorder recording, any of these works: the ShowRecorder folder under On My iPhone or On My iPad, or its Drive folder; one Show; or one Take.",
         "For Stems from a DAW, choose the folder the audio files are in, or a folder of such folders.",
       ],
+      link: { text: "Stems from a DAW", href: "/virtual-soundcheck/export-stems-from-daw" },
     },
     {
       id: "formats",

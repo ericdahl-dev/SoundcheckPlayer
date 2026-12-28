@@ -28,7 +28,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
   "/support": {
     lastModified: "2026-12-27",
     sources: ["app/support/page.tsx", "components/ChatButton.tsx", "lib/faq.ts"],
-    fingerprint: "52f08b385d8301da",
+    fingerprint: "0a0eb3a0d251e965",
   },
   "/virtual-soundcheck": {
     lastModified: "2026-12-27",
@@ -42,7 +42,7 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/screenshots.ts",
       "lib/virtualSoundcheck.ts",
     ],
-    fingerprint: "98794653af2b6270",
+    fingerprint: "2c78b108a05053b4",
   },
   "/virtual-soundcheck/xr18": {
     lastModified: "2026-12-27",
@@ -104,6 +104,21 @@ export const PAGE_DATES: Record<string, PageDate> = {
       "lib/virtualSoundcheck.ts",
     ],
     fingerprint: "1d07eea2d0b9a341",
+  },
+  "/virtual-soundcheck/export-stems-from-daw": {
+    lastModified: "2026-12-27",
+    sources: [
+      "app/virtual-soundcheck/export-stems-from-daw/page.tsx",
+      "components/GuidePage.tsx",
+      "components/GuideStep.tsx",
+      "components/Rich.tsx",
+      "components/Screenshot.tsx",
+      "lib/guide.ts",
+      "lib/guides/exportStems.ts",
+      "lib/screenshots.ts",
+      "lib/virtualSoundcheck.ts",
+    ],
+    fingerprint: "5dd636df7a4d6228",
   },
 };
 
