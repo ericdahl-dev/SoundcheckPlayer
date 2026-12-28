@@ -130,10 +130,26 @@ describe("the export Stems guide's facts", () => {
     const reaper = page.main.match(/<h2 id="reaper">[\s\S]*?<h2 id="logic">/)?.[0] ?? "";
     expect(reaper.indexOf("Consolidate/Export Tracks")).toBeLessThan(reaper.indexOf("File, Render"));
     expect(reaper).toContain("exactly one file for each track");
-    expect(reaper).toMatch(/Our advice, not the guide(?:'|&#x27;)s: if a track has a silence longer than that/);
+    expect(reaper).toMatch(/Our advice, not the guide(?:'|&#x27;)s: if a track has a silence longer than that, even before its first sound/);
     expect(reaper).not.toMatch(/does not say how these files are named/);
     expect(page.mainText).toMatch(/Our advice: WAV and 24-bit, if they are offered\./);
-    expect(page.mainText).toMatch(/Our advice: to keep the DAW's processing out of the files, make the inserts inactive first\./);
+    expect(page.mainText).toMatch(/Our advice: to keep the DAW's processing out of the files, make the inserts on audio tracks inactive first\. Leave an Instrument track's instrument active\./);
+  });
+
+  it("ends each DAW section with a link back to step 3, Check the folder, and Reaper's comes before Render", () => {
+    expect(EXPORT_STEMS_GUIDE.howTo.id).toBe("how");
+    expect(EXPORT_STEMS_GUIDE.howTo.steps[2].name).toBe("Check the folder.");
+    for (const id of ["reaper", "logic", "protools"]) {
+      const section = EXPORT_STEMS_GUIDE.after.find((x) => x.id === id)!;
+      const carry = "Then carry on from step 3 of [the steps](#how).";
+      expect(section.bullets).toContain(carry);
+      expect(section.bullets!.indexOf(carry)).toBe(id === "reaper" ? section.bullets!.length - 2 : section.bullets!.length - 1);
+    }
+    expect(page.main).toContain('href="#how"');
+  });
+
+  it("puts the Go straight to line above the not-tried line", () => {
+    expect(page.mainText.indexOf("Go straight to")).toBeLessThan(page.mainText.indexOf("We haven't tried"));
   });
 
   it("says what has not been tried once, in our own voice, and what the makers' pages leave open where it matters", () => {
